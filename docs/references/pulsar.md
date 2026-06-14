@@ -27,6 +27,14 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Create topic: `bin/pulsar-admin topics create persistent://codex/default/smoke`
 - List topics: `bin/pulsar-admin topics list codex/default`
 
+## Admin REST API
+
+- List tenants: `GET /admin/v2/tenants`
+- List namespaces: `GET /admin/v2/namespaces/{tenant}`
+- List persistent topics: `GET /admin/v2/persistent/{tenant}/{namespace}`
+- Create non-partitioned persistent topic: `PUT /admin/v2/persistent/{tenant}/{namespace}/{topic}`
+- Delete non-partitioned persistent topic: `DELETE /admin/v2/persistent/{tenant}/{namespace}/{topic}`
+
 ## Client CLI
 
 - Produce: `bin/pulsar-client produce persistent://codex/default/smoke -m "hello" -n 1`

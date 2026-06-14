@@ -50,6 +50,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Keep storage migration explicit so old fork data cannot silently corrupt new Pulsar profiles.
    - Verify: focused Go tests for profile persistence and import/export.
 
+4a. Pulsar admin client foundation
+   - Add a small REST client for tenant, namespace, and topic discovery.
+   - Verify: default tests plus local Pulsar admin integration smoke.
+   - Commit: `feat(pulsar): add admin client`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
