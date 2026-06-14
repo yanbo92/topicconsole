@@ -11,20 +11,6 @@ import (
 	"kafkalet/internal/pulsaradmin"
 )
 
-func TestShortTopicName(t *testing.T) {
-	tests := map[string]string{
-		"persistent://codex/default/orders": "orders",
-		"orders":                            "orders",
-		" ":                                 "",
-	}
-
-	for input, want := range tests {
-		if got := shortTopicName(input); got != want {
-			t.Fatalf("shortTopicName(%q) = %q, want %q", input, got, want)
-		}
-	}
-}
-
 func TestListTopicsMapsAndSortsTopicNames(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/admin/v2/persistent/codex/default" {

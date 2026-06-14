@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"sort"
-	"strings"
 
 	"kafkalet/internal/broker"
 	"kafkalet/internal/pulsaradmin"
+	"kafkalet/internal/pulsartopic"
 )
 
 func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]broker.Topic, error) {
@@ -18,7 +18,7 @@ func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespac
 
 	topics := make([]broker.Topic, 0, len(fullNames))
 	for _, fullName := range fullNames {
-		name := shortTopicName(fullName)
+		name := pulsartopic.ShortName(fullName)
 		if name == "" {
 			continue
 		}
@@ -29,15 +29,4 @@ func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespac
 		return topics[i].Name < topics[j].Name
 	})
 	return topics, nil
-}
-
-func shortTopicName(fullName string) string {
-	fullName = strings.TrimSpace(fullName)
-	if fullName == "" {
-		return ""
-	}
-	if i := strings.LastIndex(fullName, "/"); i >= 0 {
-		return fullName[i+1:]
-	}
-	return fullName
 }

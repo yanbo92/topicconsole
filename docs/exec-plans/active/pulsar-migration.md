@@ -125,6 +125,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): observe messages with reader`
    - Status: complete
 
+7b. Pulsar topic name qualification
+   - Qualify short UI topic names into `persistent://tenant/namespace/topic` before produce and observe calls.
+   - Keep topic list displaying short names while sharing one helper for short/full conversions.
+   - Verify: topic name tests, local Pulsar smoke, and full local verification.
+   - Commit: `fix(pulsar): qualify short topic names`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
