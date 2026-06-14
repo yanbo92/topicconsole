@@ -22,7 +22,7 @@
 | Path | Responsibility | Notes |
 | --- | --- | --- |
 | `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
-| `internal/broker` | Kafka client factory, pool, metadata, produce, timeouts, caches | Uses `franz-go`; pooled per broker and credential. |
+| `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
 | `internal/config` | OS config path resolution | Owns `profiles.json` and `plugins.json` locations. |
 | `internal/plugin` | Decoder plugin model and persistence | Plugins are stored in user config, scripts execute in the frontend JS engine. |
 | `internal/profile` | Profile and broker data model, JSON storage, keychain and encrypted fallback secrets | This is the source of truth for user connection config. |

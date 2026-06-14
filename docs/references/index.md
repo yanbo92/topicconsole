@@ -6,7 +6,7 @@ This directory points at upstream systems that materially shape the repo.
 
 - Wails v2 docs: <https://wails.io>
 - Wails config schema used by `wails.json`: <https://wails.io/docs/reference/project-config>
-- `franz-go` Kafka client: <https://github.com/twmb/franz-go>
+- Apache Pulsar Go client: <https://github.com/apache/pulsar-client-go>
 - Apache Pulsar migration notes: [pulsar.md](pulsar.md)
 - Confluent Schema Registry API: <https://docs.confluent.io/platform/current/schema-registry/develop/api.html>
 - `go-keyring`: <https://github.com/zalando/go-keyring>

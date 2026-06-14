@@ -171,7 +171,7 @@ wails build        # production build for current platform
 | Layer | Technology |
 |---|---|
 | Native window & RPC bridge | [Wails v2](https://wails.io) |
-| Kafka client | [franz-go](https://github.com/twmb/franz-go) |
+| Pulsar client | [pulsar-client-go](https://github.com/apache/pulsar-client-go) |
 | Schema Registry / Avro | [goavro](https://github.com/linkedin/goavro) |
 | OS keychain | [go-keyring](https://github.com/zalando/go-keyring) |
 | UI components | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS |

@@ -4,8 +4,6 @@ import (
 	"encoding/base64"
 	"time"
 	"unicode/utf8"
-
-	"github.com/twmb/franz-go/pkg/kgo"
 )
 
 // Mode indicates how messages are read from Kafka.
@@ -49,16 +47,4 @@ func safeString(b []byte) string {
 		return string(b)
 	}
 	return base64.StdEncoding.EncodeToString(b)
-}
-
-// convertHeaders converts franz-go record headers to our Header type.
-func convertHeaders(headers []kgo.RecordHeader) []Header {
-	result := make([]Header, 0, len(headers))
-	for _, h := range headers {
-		result = append(result, Header{
-			Key:   h.Key,
-			Value: safeString(h.Value),
-		})
-	}
-	return result
 }
