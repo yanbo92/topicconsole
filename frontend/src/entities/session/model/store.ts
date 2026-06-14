@@ -16,7 +16,7 @@ export interface StreamSession {
   topic: string
   startOffset: string
   mode: 'observer' | 'consumer'
-  groupId?: string
+  subscriptionName?: string
   messages: PulsarMessage[]
 }
 

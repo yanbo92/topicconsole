@@ -27,7 +27,7 @@ import { StartConsumer } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 
 const schema = z.object({
-  groupId: z.string().min(1, 'Subscription name is required'),
+  subscriptionName: z.string().min(1, 'Subscription name is required'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -56,13 +56,13 @@ export function ConsumeDialog({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { groupId: '' },
+    defaultValues: { subscriptionName: '' },
   })
 
-  const onSubmit = async ({ groupId }: FormValues) => {
+  const onSubmit = async ({ subscriptionName }: FormValues) => {
     setError(null)
     try {
-      const sessionId = await StartConsumer(profileId, brokerId, topic, groupId, startOffset)
+      const sessionId = await StartConsumer(profileId, brokerId, topic, subscriptionName, startOffset)
       addSession({
         id: sessionId,
         profileId,
@@ -71,7 +71,7 @@ export function ConsumeDialog({
         topic,
         startOffset,
         mode: 'consumer',
-        groupId,
+        subscriptionName,
       })
       onOpenChange(false)
       form.reset()
@@ -102,7 +102,7 @@ export function ConsumeDialog({
 
             <FormField
               control={form.control}
-              name="groupId"
+              name="subscriptionName"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Subscription Name</FormLabel>

@@ -28,7 +28,7 @@ type ObserverOpts struct {
 
 // ConsumerOpts configures a new Pulsar subscription session.
 type ConsumerOpts struct {
-	GroupID string
+	SubscriptionName string
 	// StartOffset: "latest" (default) | "earliest"
 	// Applied only when the subscription cursor has no position yet.
 	StartOffset string
@@ -80,7 +80,7 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.GroupID, opts.StartOffset,
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.SubscriptionName, opts.StartOffset,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)

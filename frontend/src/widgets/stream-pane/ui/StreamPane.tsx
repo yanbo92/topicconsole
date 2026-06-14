@@ -169,7 +169,7 @@ function StreamPaneInner() {
         <span className="text-muted-foreground">{session.brokerName}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground capitalize">
-          {session.mode === 'consumer' ? `subscription: ${session.groupId}` : session.startOffset}
+          {session.mode === 'consumer' ? `subscription: ${session.subscriptionName}` : session.startOffset}
         </span>
         <span className="ml-1 tabular-nums text-muted-foreground/60">
           ({hasFilter ? `${messages.length}/` : ''}{allMessages.length.toLocaleString()})

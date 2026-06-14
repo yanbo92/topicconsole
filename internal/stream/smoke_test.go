@@ -152,7 +152,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 		},
-	}, "", topic, ConsumerOpts{GroupID: subscription, StartOffset: "earliest"})
+	}, "", topic, ConsumerOpts{SubscriptionName: subscription, StartOffset: "earliest"})
 	if err != nil {
 		t.Fatalf("start consumer: %v", err)
 	}

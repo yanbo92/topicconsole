@@ -12,7 +12,7 @@ interface TabItem {
   kind: TabKind
   topic: string
   mode?: 'observer' | 'consumer'
-  groupId?: string
+  subscriptionName?: string
 }
 
 export function SessionTabBar() {
@@ -27,7 +27,7 @@ export function SessionTabBar() {
     kind: 'stream',
     topic: s.topic,
     mode: s.mode,
-    groupId: s.groupId,
+    subscriptionName: s.subscriptionName,
   }))
 
   const searchTabs: TabItem[] = Object.values(searchSessions).map((s) => ({
@@ -84,9 +84,9 @@ export function SessionTabBar() {
             <Eye className="h-3 w-3 shrink-0 text-primary/70" />
           )}
           <span className="max-w-[120px] truncate font-mono">{tab.topic}</span>
-          {tab.kind === 'stream' && tab.mode === 'consumer' && tab.groupId && (
+          {tab.kind === 'stream' && tab.mode === 'consumer' && tab.subscriptionName && (
             <span className="text-muted-foreground/60 truncate max-w-[80px]">
-              {tab.groupId}
+              {tab.subscriptionName}
             </span>
           )}
           {tab.kind === 'search' && (

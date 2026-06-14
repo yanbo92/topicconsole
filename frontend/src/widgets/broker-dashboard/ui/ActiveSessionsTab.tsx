@@ -45,8 +45,8 @@ export function ActiveSessionsTab({ brokerId }: Props) {
           )}
           <div className="flex-1 min-w-0 text-left">
             <span className="font-mono text-foreground/90">{session.topic}</span>
-            {session.mode === 'consumer' && session.groupId && (
-              <span className="ml-2 text-muted-foreground">subscription: {session.groupId}</span>
+            {session.mode === 'consumer' && session.subscriptionName && (
+              <span className="ml-2 text-muted-foreground">subscription: {session.subscriptionName}</span>
             )}
           </div>
           <span className="tabular-nums text-muted-foreground shrink-0">
