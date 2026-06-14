@@ -1,0 +1,77 @@
+# Kafka-to-Pulsar Migration
+
+## Goal
+
+Turn this fork into a Pulsar desktop client with the same local-first shape as the original app, while removing Kafka-specific behavior, terminology, dependencies, and docs in small verified commits.
+
+## Assumptions
+
+- Product direction: this becomes a Pulsar-focused tool, not a dual Kafka/Pulsar client.
+- Working name can stay `kafkalet` during early migration until the UI and packaging rename lands in a dedicated commit.
+- Local integration tests must create their own Pulsar environment with Docker.
+- The canonical local topic for integration smoke tests is `persistent://codex/default/smoke`.
+- Pulsar client service URL for local tests is `pulsar://localhost:6650`; admin HTTP URL is `http://localhost:8080`.
+
+## Source Notes
+
+- Apache Pulsar standalone Docker exposes broker port `6650` and admin/web port `8080`.
+- Pulsar tenant and namespace setup uses `pulsar-admin tenants create <tenant>` and `pulsar-admin namespaces create <tenant>/<namespace>`.
+- Topics are fully qualified as `(persistent|non-persistent)://tenant/namespace/topic`.
+- The Go client is `github.com/apache/pulsar-client-go/pulsar`, created with `pulsar.NewClient(pulsar.ClientOptions{URL: "pulsar://localhost:6650"})`.
+- Producer send uses `client.CreateProducer(pulsar.ProducerOptions{Topic: ...})` and `producer.Send(ctx, &pulsar.ProducerMessage{Payload: ...})`.
+- Reader-based observe mode should map to `client.CreateReader(...)` because Pulsar readers do not maintain subscription cursor state.
+- Subscription-based consume mode should map to Pulsar consumers and acknowledge messages explicitly.
+
+## Phases
+
+1. Harness foundation
+   - Add this execution plan and Pulsar reference notes.
+   - Verify: `make harness-check`
+   - Commit: `docs(pulsar): add migration execution plan`
+
+2. Local Pulsar integration harness
+   - Add Docker-backed scripts or compose config to start standalone Pulsar.
+   - Bootstrap tenant `codex`, namespace `default`, and topic `persistent://codex/default/smoke`.
+   - Produce and consume a test message with Pulsar CLI.
+   - Verify: local script starts Pulsar, creates resources, sends and consumes a message, then leaves clear cleanup instructions.
+   - Commit: `test(pulsar): add local standalone smoke harness`
+
+3. Backend dependency spike
+   - Add the Go Pulsar client dependency in isolation.
+   - Add a tiny internal package or test helper that connects to local Pulsar and performs produce/read against the smoke topic.
+   - Verify: Go test gated by an opt-in env var so normal `make verify` remains stable without Docker.
+   - Commit: `test(pulsar): verify Go client against local standalone`
+
+4. Domain model migration
+   - Replace Kafka-shaped profile fields with Pulsar service/admin URL concepts.
+   - Keep storage migration explicit so old fork data cannot silently corrupt new Pulsar profiles.
+   - Verify: focused Go tests for profile persistence and import/export.
+
+5. Backend feature migration
+   - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
+   - Replace stream observe with Pulsar reader sessions.
+   - Replace consume with Pulsar subscription sessions.
+   - Replace produce with Pulsar producer.
+   - Verify each feature against Docker Pulsar before commit.
+
+6. UI and terminology migration
+   - Replace Kafka terminology in user-facing UI and docs.
+   - Adapt topic metadata views to Pulsar tenant/namespace/topic/subscription concepts.
+   - Remove Kafka-only features that do not map cleanly, such as partition ISR/leader views.
+   - Verify with `make verify` and Wails browser smoke tests.
+
+7. Cleanup
+   - Remove Kafka dependencies, `franz-go`, Kafka-specific docs, and stale generated bindings.
+   - Rename package/product surfaces when functionality is Pulsar-first enough to avoid confusion.
+   - Verify: `make verify`, local Pulsar integration smoke, Wails browser smoke.
+
+## Micro-Commit Rule
+
+Each commit should have one small behavioral purpose and one matching verification result. Do not batch independent migration work into a single commit.
+
+## Current Open Questions
+
+- Final product name and config directory name.
+- Which Pulsar auth modes are required first: token, OAuth2, mTLS, or unauthenticated only.
+- Whether Schema Registry/Avro plugin behavior should be replaced by Pulsar Schema support or deferred.
+- Whether search by timestamp should use Pulsar message publish time, event time, or message ID positioning.
