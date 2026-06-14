@@ -40,14 +40,14 @@ function OffsetInputs({
         <Input
           value={value.offsetMin}
           onChange={(e) => onChange({ ...value, offsetMin: e.target.value })}
-          placeholder="offset ≥"
+          placeholder="entry ≥"
           className="h-6 text-xs font-mono flex-1"
           inputMode="numeric"
         />
         <Input
           value={value.offsetMax}
           onChange={(e) => onChange({ ...value, offsetMax: e.target.value })}
-          placeholder="offset ≤"
+          placeholder="entry ≤"
           className="h-6 text-xs font-mono flex-1"
           inputMode="numeric"
         />

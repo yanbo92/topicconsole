@@ -26,11 +26,11 @@ type ObserverOpts struct {
 	Registry *schema.Registry
 }
 
-// ConsumerOpts configures a new consumer group session.
+// ConsumerOpts configures a new Pulsar subscription session.
 type ConsumerOpts struct {
 	GroupID string
 	// StartOffset: "latest" (default) | "earliest"
-	// Applied only when the group has no committed offsets yet.
+	// Applied only when the subscription cursor has no position yet.
 	StartOffset string
 	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
 	Registry *schema.Registry
@@ -76,7 +76,7 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 	return sessionID, nil
 }
 
-// StartConsumer starts a new consumer group session and returns the session ID.
+// StartConsumer starts a new Pulsar subscription session and returns the session ID.
 func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
@@ -114,7 +114,7 @@ func buildDecode(reg *schema.Registry) func([]byte) string {
 	}
 }
 
-// CommitSession commits all marked-but-not-yet-committed offsets for a consumer session.
+// CommitSession acknowledges all pending messages for a subscription session.
 // Returns an error if the session is not found or is not a consumer session.
 func (m *Manager) CommitSession(ctx context.Context, sessionID string) error {
 	m.mu.RLock()

@@ -6,15 +6,15 @@ import (
 	"unicode/utf8"
 )
 
-// Mode indicates how messages are read from Kafka.
+// Mode indicates how messages are read from Pulsar.
 type Mode int
 
 const (
-	ModeObserver Mode = iota // read without consumer group (no commits)
-	ModeConsumer             // join a consumer group, commit offsets
+	ModeObserver Mode = iota // read with a reader and no durable cursor
+	ModeConsumer             // read with a subscription and acknowledge messages
 )
 
-// KafkaMessage is the payload sent to the frontend via Wails events.
+// KafkaMessage is the legacy payload shape sent to the frontend via Wails events.
 type KafkaMessage struct {
 	Topic     string    `json:"topic"`
 	Partition int32     `json:"partition"`
@@ -25,7 +25,7 @@ type KafkaMessage struct {
 	Headers   []Header  `json:"headers"`
 }
 
-// Header is a single Kafka record header.
+// Header is a single message header.
 type Header struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`

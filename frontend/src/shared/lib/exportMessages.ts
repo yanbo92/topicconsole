@@ -18,7 +18,7 @@ export function exportAsJson(messages: KafkaMessage[], topic: string) {
 
 export function exportAsCsv(messages: KafkaMessage[], topic: string) {
   const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
-  const header = 'partition,offset,timestamp,key,value,headers'
+  const header = 'partition,entryId,timestamp,key,value,headers'
   const rows = messages.map((m) =>
     [
       m.partition,

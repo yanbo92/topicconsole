@@ -37,7 +37,6 @@ function isValidJson(str: string): boolean {
 const schema = z.object({
   key: z.string(),
   value: z.string().min(1, 'Value is required'),
-  partition: z.number().int().min(-1),
   headers: z.array(z.object({ key: z.string(), value: z.string() })),
 })
 
@@ -63,7 +62,7 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { key: '', value: '', partition: -1, headers: [] },
+    defaultValues: { key: '', value: '', headers: [] },
   })
 
   const watchedValue = useWatch({ control, name: 'value' })
@@ -75,7 +74,7 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
     try {
       await ProduceMessage(profileId, brokerId, {
         topic,
-        partition: data.partition,
+        partition: -1,
         key: data.key,
         value: data.value,
         headers: data.headers,
@@ -102,22 +101,9 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2 space-y-1">
-              <Label htmlFor="key">Key</Label>
-              <Input id="key" placeholder="(empty)" {...register('key')} />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="partition">Partition</Label>
-              <Input
-                id="partition"
-                type="number"
-                min={-1}
-                {...register('partition', { valueAsNumber: true })}
-                className="tabular-nums"
-              />
-              <p className="text-[10px] text-muted-foreground">-1 = auto</p>
-            </div>
+          <div className="space-y-1">
+            <Label htmlFor="key">Key</Label>
+            <Input id="key" placeholder="(empty)" {...register('key')} />
           </div>
 
           <div className="space-y-1">

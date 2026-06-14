@@ -82,7 +82,7 @@ export function MessageDetailDialog({ message, decodedValue, open, onOpenChange 
               <p className="font-mono">{message.partition}</p>
             </div>
             <div>
-              <span className="text-muted-foreground">Offset</span>
+              <span className="text-muted-foreground">Entry ID</span>
               <p className="font-mono">{message.offset}</p>
             </div>
           </div>

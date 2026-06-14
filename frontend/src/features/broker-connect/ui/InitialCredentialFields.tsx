@@ -161,7 +161,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
                       <span className="text-muted-foreground">(space-separated, optional)</span>
                     </FormLabel>
                     <FormControl>
-                      <Input placeholder="kafka openid" {...field} />
+                      <Input placeholder="openid" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

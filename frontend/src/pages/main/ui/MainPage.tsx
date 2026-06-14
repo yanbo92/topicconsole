@@ -101,7 +101,7 @@ export function MainPage() {
             <div className="flex h-full items-center justify-center">
               <div className="space-y-3 text-center">
                 <p className="text-sm text-muted-foreground">
-                  No profiles yet. Add one to connect to a Kafka cluster.
+                  No profiles yet. Add one to connect to a Pulsar cluster.
                 </p>
                 <Button onClick={() => setView('settings')}>Get Started</Button>
               </div>
