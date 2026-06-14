@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { ProfileBar } from '@widgets/profile-bar'
 import { Sidebar } from '@widgets/sidebar'
 import { StreamPane, SessionTabBar } from '@widgets/stream-pane'
-import { GroupLagPanel } from '@widgets/group-lag-panel'
+import { SubscriptionPanel } from '@widgets/subscription-panel'
 import { BrokerDashboard } from '@widgets/broker-dashboard'
 import { SettingsPage } from '@pages/settings'
 import { Button } from '@/shared/ui/button'
@@ -133,7 +133,7 @@ export function MainPage() {
                   <div className="flex flex-1 flex-col min-h-0 overflow-hidden">
                     <SessionTabBar />
                     <StreamPane />
-                    <GroupLagPanel />
+                    <SubscriptionPanel />
                   </div>
                 </>
               )}

@@ -166,6 +166,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Verify: stream tests, local Pulsar subscription ack smoke, frontend lint/build, Wails browser smoke, and full local verification.
    - Commit: `feat(pulsar): consume with subscriptions`
    - Status: complete
+10b. Pulsar subscriptions dashboard and active session panel
+   - Replace the Consumer Groups dashboard tab with a Pulsar subscriptions list backed by the admin API.
+   - Replace the Kafka lag/reset panel with a read-only active subscription panel.
+   - Verify: metadata tests, local Pulsar subscriptions smoke, frontend lint/build, Wails browser smoke, and full local verification.
+   - Commit: `feat(pulsar): show subscriptions`
+   - Status: complete
 
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.

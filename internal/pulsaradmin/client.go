@@ -69,6 +69,15 @@ func (c *Client) DeleteTopic(ctx context.Context, tenant, namespace, topic strin
 	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
 }
 
+func (c *Client) ListSubscriptions(ctx context.Context, tenant, namespace, topic string) ([]string, error) {
+	var subscriptions []string
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/subscriptions"
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &subscriptions); err != nil {
+		return nil, err
+	}
+	return subscriptions, nil
+}
+
 func (c *Client) doJSON(ctx context.Context, method, path string, body any, out any) error {
 	var reader io.Reader
 	if body != nil {

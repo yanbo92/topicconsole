@@ -2,12 +2,15 @@ package pulsarmeta
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/apache/pulsar-client-go/pulsar"
 	"kafkalet/internal/pulsaradmin"
+	"kafkalet/internal/pulsarconn"
 )
 
 func TestLocalPulsarMetaSmoke(t *testing.T) {
@@ -32,5 +35,55 @@ func TestLocalPulsarMetaSmoke(t *testing.T) {
 	}
 	if !slices.Contains(names, "smoke") {
 		t.Fatalf("topic names = %v, want smoke", names)
+	}
+}
+
+func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
+	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar metadata integration test")
+	}
+
+	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = pulsarconn.DefaultServiceURL
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	runID := time.Now().UnixNano()
+	topicName := fmt.Sprintf("subscription-smoke-%d", runID)
+	topic := "persistent://codex/default/" + topicName
+	subscriptionName := fmt.Sprintf("codex-sub-%d", runID)
+
+	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	defer func() {
+		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
+			t.Logf("delete topic %s: %v", topicName, err)
+		}
+	}()
+
+	client, err := pulsar.NewClient(pulsar.ClientOptions{URL: serviceURL})
+	if err != nil {
+		t.Fatalf("create pulsar client: %v", err)
+	}
+	defer client.Close()
+
+	consumer, err := client.Subscribe(pulsar.ConsumerOptions{
+		Topic:                       topic,
+		SubscriptionName:            subscriptionName,
+		SubscriptionInitialPosition: pulsar.SubscriptionPositionEarliest,
+	})
+	if err != nil {
+		t.Fatalf("create subscription: %v", err)
+	}
+	consumer.Close()
+
+	subscriptions, err := ListSubscriptions(ctx, admin, "codex", "default")
+	if err != nil {
+		t.Fatalf("list subscriptions: %v", err)
+	}
+	if !slices.Contains(subscriptions, Subscription{Topic: topicName, Name: subscriptionName}) {
+		t.Fatalf("subscriptions = %#v, want %s/%s", subscriptions, topicName, subscriptionName)
 	}
 }

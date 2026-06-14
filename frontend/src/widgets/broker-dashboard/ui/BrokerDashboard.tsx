@@ -8,7 +8,7 @@ import { EventsOn, SwitchBrokerCredential } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { CredentialFormDialog } from '@features/broker-connect'
 import { TopicsTab } from './TopicsTab'
-import { ConsumerGroupsTab } from './ConsumerGroupsTab'
+import { SubscriptionsTab } from './SubscriptionsTab'
 import { ActiveSessionsTab } from './ActiveSessionsTab'
 
 interface Props {
@@ -103,7 +103,7 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <TabsList className="mx-3 mt-2 self-start h-8">
           <TabsTrigger value="topics" className="text-xs px-3 py-1">Topics</TabsTrigger>
-          <TabsTrigger value="consumer-groups" className="text-xs px-3 py-1">Consumer Groups</TabsTrigger>
+          <TabsTrigger value="subscriptions" className="text-xs px-3 py-1">Subscriptions</TabsTrigger>
           <TabsTrigger value="sessions" className="text-xs px-3 py-1">Sessions</TabsTrigger>
         </TabsList>
 
@@ -116,9 +116,9 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
           />
         </TabsContent>
 
-        <TabsContent value="consumer-groups" className="flex-1 min-h-0 mt-0">
-          <ConsumerGroupsTab
-            key={`cg-${refreshKey}`}
+        <TabsContent value="subscriptions" className="flex-1 min-h-0 mt-0">
+          <SubscriptionsTab
+            key={`subscriptions-${refreshKey}`}
             profileId={profileId}
             brokerId={brokerId}
           />
