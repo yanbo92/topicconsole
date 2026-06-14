@@ -17,17 +17,13 @@ func TestLocalPulsarSmoke(t *testing.T) {
 
 	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
 	if serviceURL == "" {
-		serviceURL = "pulsar://localhost:6650"
+		serviceURL = DefaultServiceURL
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	client, err := pulsar.NewClient(pulsar.ClientOptions{
-		URL:               serviceURL,
-		OperationTimeout:  10 * time.Second,
-		ConnectionTimeout: 10 * time.Second,
-	})
+	client, err := NewClient(Config{ServiceURL: serviceURL})
 	if err != nil {
 		t.Fatalf("create Pulsar client: %v", err)
 	}
