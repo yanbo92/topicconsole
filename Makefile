@@ -68,7 +68,7 @@ pulsar-smoke: ## Produce and consume one message on local Pulsar
 	./scripts/pulsar-local.sh smoke
 
 pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
-	KAFKALET_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce -run 'TestLocalPulsar.*Smoke' -count=1
+	KAFKALET_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-down: ## Stop local Pulsar standalone
 	./scripts/pulsar-local.sh down

@@ -118,6 +118,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): produce messages with pulsar`
    - Status: complete
 
+7a. Pulsar observer read path
+   - Replace observer sessions with Pulsar readers for latest/earliest reads.
+   - Defer timestamp seek with an explicit unsupported error instead of falling back to Kafka offsets.
+   - Verify: stream tests, local Pulsar produce/read observer smoke, and full local verification.
+   - Commit: `feat(pulsar): observe messages with reader`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.

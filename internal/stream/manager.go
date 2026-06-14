@@ -59,26 +59,9 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 
 // StartObserver starts a new observer session and returns the session ID.
 func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts ObserverOpts) (string, error) {
-	var consumeOpts []kgo.Opt
-	if len(opts.PartitionOffsets) > 0 {
-		partitions := map[string]map[int32]kgo.Offset{topic: {}}
-		for p, off := range opts.PartitionOffsets {
-			partitions[topic][p] = kgo.NewOffset().At(off)
-		}
-		consumeOpts = []kgo.Opt{kgo.ConsumePartitions(partitions)}
-	} else {
-		startOffset := kgo.NewOffset().AtEnd()
-		if opts.StartOffset == "earliest" {
-			startOffset = kgo.NewOffset().AtStart()
-		}
-		consumeOpts = []kgo.Opt{
-			kgo.ConsumeTopics(topic),
-			kgo.ConsumeResetOffset(startOffset),
-		}
-	}
-
 	sessionID := uuid.NewString()
-	obs, err := newObserver(m.ctx, sessionID, b, password, consumeOpts,
+	cfg := b.EffectivePulsarConfig()
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, topic, opts.StartOffset,
 		buildDecode(opts.Registry),
 		func(msg KafkaMessage) { m.emit("stream:"+sessionID, msg) },
 	)

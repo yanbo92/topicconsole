@@ -4,17 +4,19 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sort"
+	"time"
 
-	"github.com/twmb/franz-go/pkg/kgo"
-	"kafkalet/internal/broker"
-	"kafkalet/internal/profile"
+	"github.com/apache/pulsar-client-go/pulsar"
+	"kafkalet/internal/pulsarconn"
 )
 
-// ObserverSession reads a topic without joining a consumer group.
+// ObserverSession reads a Pulsar topic without creating a durable subscription.
 // No offsets are committed; the broker has no record of this client reading.
 type ObserverSession struct {
 	id     string
-	client *kgo.Client
+	client pulsar.Client
+	reader pulsar.Reader
 	cancel context.CancelFunc
 }
 
@@ -22,28 +24,44 @@ func (s *ObserverSession) ID() string { return s.id }
 
 func (s *ObserverSession) Stop() { s.cancel() }
 
-// newObserver creates an ObserverSession and starts the poll goroutine.
-// consumeOpts must include exactly one of kgo.ConsumeTopics or kgo.ConsumePartitions.
+// newObserver creates an ObserverSession and starts the reader goroutine.
 // decode converts raw record value bytes to a display string (e.g. Avro → JSON).
 // emit is called for each received message and must be goroutine-safe.
 func newObserver(
 	appCtx context.Context,
 	sessionID string,
-	b profile.Broker,
-	password string,
-	consumeOpts []kgo.Opt,
+	serviceURL string,
+	topic string,
+	startOffset string,
 	decode func([]byte) string,
 	emit func(KafkaMessage),
 ) (*ObserverSession, error) {
-	client, err := broker.NewClient(b, password, consumeOpts...)
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
 	if err != nil {
 		return nil, fmt.Errorf("observer %s: %w", sessionID, err)
+	}
+
+	startMessageID := pulsar.LatestMessageID()
+	startInclusive := false
+	if startOffset == "earliest" {
+		startMessageID = pulsar.EarliestMessageID()
+		startInclusive = true
+	}
+
+	reader, err := client.CreateReader(pulsar.ReaderOptions{
+		Topic:                   topic,
+		StartMessageID:          startMessageID,
+		StartMessageIDInclusive: startInclusive,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("observer %s: create Pulsar reader: %w", sessionID, err)
 	}
 
 	sessCtx, cancel := context.WithCancel(appCtx)
 	s := &ObserverSession{
 		id:     sessionID,
 		client: client,
+		reader: reader,
 		cancel: cancel,
 	}
 
@@ -53,28 +71,52 @@ func newObserver(
 
 func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(KafkaMessage)) {
 	defer s.client.Close()
+	defer s.reader.Close()
 
 	for {
-		fetches := s.client.PollFetches(ctx)
-
+		msg, err := s.reader.Next(ctx)
 		if ctx.Err() != nil {
 			return
 		}
+		if err != nil {
+			slog.Warn("observer read error", "err", err)
+			continue
+		}
 
-		fetches.EachError(func(t string, p int32, err error) {
-			slog.Warn("observer fetch error", "topic", t, "partition", p, "err", err)
-		})
-
-		fetches.EachRecord(func(r *kgo.Record) {
-			emit(KafkaMessage{
-				Topic:     r.Topic,
-				Partition: r.Partition,
-				Offset:    r.Offset,
-				Key:       safeString(r.Key),
-				Value:     decode(r.Value),
-				Timestamp: r.Timestamp,
-				Headers:   convertHeaders(r.Headers),
-			})
+		emit(KafkaMessage{
+			Topic:     msg.Topic(),
+			Partition: pulsarPartition(msg.ID()),
+			Offset:    msg.ID().EntryID(),
+			Key:       msg.Key(),
+			Value:     decode(msg.Payload()),
+			Timestamp: pulsarTimestamp(msg),
+			Headers:   convertProperties(msg.Properties()),
 		})
 	}
+}
+
+func pulsarPartition(id pulsar.MessageID) int32 {
+	partition := id.PartitionIdx()
+	if partition < 0 {
+		return 0
+	}
+	return partition
+}
+
+func pulsarTimestamp(msg pulsar.Message) time.Time {
+	if eventTime := msg.EventTime(); !eventTime.IsZero() {
+		return eventTime
+	}
+	return msg.PublishTime()
+}
+
+func convertProperties(properties map[string]string) []Header {
+	headers := make([]Header, 0, len(properties))
+	for key, value := range properties {
+		headers = append(headers, Header{Key: key, Value: value})
+	}
+	sort.Slice(headers, func(i, j int) bool {
+		return headers[i].Key < headers[j].Key
+	})
+	return headers
 }
