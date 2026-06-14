@@ -80,6 +80,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): add pulsar connection form fields`
    - Status: complete
 
+6b. Pulsar produce path
+   - Replace App produce with Pulsar producer sends while reusing the current produce request shape.
+   - Verify: pulsarproduce tests, local Pulsar produce/read integration smoke, and full local verification.
+   - Commit: `feat(pulsar): produce messages with pulsar`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.

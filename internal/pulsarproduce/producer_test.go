@@ -1,0 +1,21 @@
+package pulsarproduce
+
+import (
+	"reflect"
+	"testing"
+
+	"kafkalet/internal/broker"
+)
+
+func TestPropertiesFromHeaders(t *testing.T) {
+	got := propertiesFromHeaders([]broker.ProduceHeader{
+		{Key: "trace", Value: "abc"},
+		{Key: "", Value: "ignored"},
+		{Key: "source", Value: "codex"},
+	})
+
+	want := map[string]string{"trace": "abc", "source": "codex"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("properties = %#v, want %#v", got, want)
+	}
+}
