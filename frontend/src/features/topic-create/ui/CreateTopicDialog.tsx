@@ -23,8 +23,6 @@ interface Props {
 
 export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onCreated }: Props) {
   const [name, setName] = useState('')
-  const [partitions, setPartitions] = useState('1')
-  const [replicationFactor, setReplicationFactor] = useState('1')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -37,12 +35,10 @@ export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onC
     try {
       await CreateTopic(profileId, brokerId, {
         name: trimmed,
-        partitions: parseInt(partitions, 10) || 1,
-        replicationFactor: parseInt(replicationFactor, 10) || 1,
+        partitions: 1,
+        replicationFactor: 1,
       })
       setName('')
-      setPartitions('1')
-      setReplicationFactor('1')
       onCreated()
       onOpenChange(false)
     } catch (err) {
@@ -55,8 +51,6 @@ export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onC
   const handleOpenChange = (v: boolean) => {
     if (!v) {
       setName('')
-      setPartitions('1')
-      setReplicationFactor('1')
       setError(null)
     }
     onOpenChange(v)
@@ -81,28 +75,9 @@ export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onC
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="partitions">Partitions</Label>
-              <Input
-                id="partitions"
-                type="number"
-                min={1}
-                value={partitions}
-                onChange={(e) => setPartitions(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="replication">Replication Factor</Label>
-              <Input
-                id="replication"
-                type="number"
-                min={1}
-                value={replicationFactor}
-                onChange={(e) => setReplicationFactor(e.target.value)}
-              />
-            </div>
-          </div>
+          <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            Creates a non-partitioned persistent topic in the broker&apos;s configured tenant and namespace.
+          </p>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

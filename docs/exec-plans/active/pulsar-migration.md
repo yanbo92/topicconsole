@@ -139,6 +139,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): manage topics via admin api`
    - Status: complete
 
+8b. Pulsar topic create form
+   - Remove Kafka partition and replication inputs from the create topic dialog.
+   - Submit the currently supported non-partitioned persistent topic request shape.
+   - Verify: frontend lint/build and full local verification.
+   - Commit: `feat(pulsar): simplify topic create form`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
