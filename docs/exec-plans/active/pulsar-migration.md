@@ -24,6 +24,38 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
 
 ## Phases
 
+## Priority Queue
+
+1. Observe/read messages with Pulsar reader
+   - Why: completes the core local loop: connect → list topics → produce → read.
+   - Slice: `StartObserver` only; defer timestamp seek and subscription consume.
+   - Verify: unit conversion tests, local Pulsar produce/read observer smoke, `make verify`.
+
+2. Topic create/delete via Pulsar Admin REST
+   - Why: lets the UI manage the same topic set it can list and produce to.
+   - Slice: create/delete non-partitioned persistent topics in configured tenant/namespace.
+   - Verify: admin REST unit tests, local Pulsar create/list/delete smoke, `make verify`.
+
+3. Disable or replace Kafka-only metadata/config views
+   - Why: current partition leader/ISR/config screens are misleading for Pulsar.
+   - Slice: hide unsupported panels or replace with Pulsar-safe namespace/topic facts.
+   - Verify: frontend lint/build plus Wails browser smoke.
+
+4. Pulsar subscription consume
+   - Why: durable cursor/ack workflow maps to Pulsar subscriptions, but has different semantics from Kafka groups.
+   - Slice: `StartConsumer` with explicit ack on commit or immediate ack policy decision.
+   - Verify: local Pulsar subscription smoke with produced messages and ack state.
+
+5. Search
+   - Why: valuable but depends on reader positioning and message-id/time semantics.
+   - Slice: search from earliest with bounded limit first; timestamp search after semantics are decided.
+   - Verify: local Pulsar seeded-topic search smoke.
+
+6. Terminology and dependency cleanup
+   - Why: safe only after core paths no longer need Kafka packages.
+   - Slice: rename user-facing broker/Kafka language, then remove franz-go once all usages are gone.
+   - Verify: `make verify`, Wails browser smoke, dependency graph check.
+
 1. Harness foundation
    - Add this execution plan and Pulsar reference notes.
    - Verify: `make harness-check`
