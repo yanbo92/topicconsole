@@ -29,9 +29,9 @@ export function TopicInfoDialog({ topic, open, onOpenChange }: Props) {
             producing, and observing.
           </p>
           <p className="text-muted-foreground">
-            Kafka-only leader, ISR, consumer group lag, and mutable topic config views
-            have been removed. Pulsar topic details will be added as admin metadata
-            support expands.
+            Legacy leader, ISR, group lag, and mutable topic config views have been
+            removed. Pulsar topic details will be added as admin metadata support
+            expands.
           </p>
         </div>
       </DialogContent>

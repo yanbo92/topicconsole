@@ -3,7 +3,7 @@ layout: default
 title: kafkalet
 ---
 
-> A desktop Kafka client for developers who want clarity, not complexity.
+> A desktop Pulsar client for developers who want clarity, not complexity.
 
 [![Build](https://github.com/sneiko/kafkalet/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/kafkalet/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
@@ -13,13 +13,13 @@ title: kafkalet
 
 ## Why kafkalet?
 
-Most Kafka GUIs are heavy, slow, or require a running server. kafkalet is a **single self-contained binary (~15 MB)** that connects directly to your brokers.
+Most streaming GUIs are heavy, slow, or require a running server. kafkalet is a **single self-contained binary (~15 MB)** that connects directly to your Pulsar brokers.
 
 | | kafkalet | Others |
 |---|---|---|
 | Install size | ~15 MB binary | 200–500 MB + JVM / Docker |
 | Startup | Instant | 5–30 seconds |
-| No side effects mode | **Observer** — reads without joining a group | Rare or absent |
+| No side effects mode | **Observer** — reads without creating a durable subscription | Rare or absent |
 | Credentials | OS keychain — never written to disk | Config files |
 | Platforms | macOS · Windows · Linux | Often macOS/Linux only |
 
@@ -31,9 +31,8 @@ Most Kafka GUIs are heavy, slow, or require a running server. kafkalet is a **si
 
 ### Stream messages in real time
 
-- **Observer mode** — read without joining a consumer group, zero side effects on your cluster
-- **Consumer mode** — join a group and commit offsets when you're ready
-- **Seek to timestamp** — jump to any point in topic history by wall-clock time
+- **Observer mode** — read with a Pulsar reader, without creating a durable subscription
+- **Subscription mode** — consume through a Pulsar subscription and acknowledge when you're ready
 - **Live regex filter** — filter key/value while the stream is running
 - **Multi-tab** — stream multiple topics side by side
 - **Export** — save the message buffer to JSON or CSV
@@ -41,30 +40,27 @@ Most Kafka GUIs are heavy, slow, or require a running server. kafkalet is a **si
 
 ### Admin operations
 
-- Browse topics, partitions, leaders and in-sync replicas
-- Create / delete topics; alter any topic config entry
-- Consumer group lag per partition; reset offsets to earliest, latest, or timestamp
-- Consumer group members — view client IDs, hosts, and assigned topics
-- Delete consumer groups
-- Produce messages with key, value, headers, and target partition
-- Cluster health: broker count, under-replicated and offline partitions
+- Browse Pulsar topics in the configured tenant and namespace
+- Create / delete non-partitioned persistent topics
+- View namespace-level topic, producer, consumer, subscription, and backlog counts
+- List topic subscriptions from Pulsar Admin
+- Produce messages with key, value, and headers
 
-### Authentication — everything covered
+### Connection profiles
 
-- SASL PLAIN · SCRAM-SHA-256/512 · OAUTHBEARER (static token & client credentials)
-- TLS server verification · mTLS mutual certificates
+- Pulsar service/admin URLs with tenant and namespace settings
+- Multiple named credentials per broker — swap active credentials from the sidebar
 - Passwords and tokens stored exclusively in the **OS keychain**
 
 ### Topic organisation
 
 - **Pinned topics** — star your most-used topics so they always appear first
 - **Topic groups** — organise topics into named folders
-- **Advanced search** — regex filtering and minimum partition count filter
+- **Advanced search** — scan from the beginning with bounded matches and regex filters
 
 ### Profile system
 
-- Group brokers by environment: `production`, `staging`, `dev`
-- Multiple named credentials per broker — swap active credentials from the sidebar
+- Group Pulsar brokers by environment: `production`, `staging`, `dev`
 - Hot-swap profiles in one click: streams stop, new profile connects automatically
 - Import / export settings as JSON backup (includes topic groups and pinned topics)
 
@@ -81,7 +77,7 @@ Most Kafka GUIs are heavy, slow, or require a running server. kafkalet is a **si
 
 ![Observe topic dialog](screenshots/Screenshot-1.png)
 
-Start from the latest offset, replay from the beginning, or seek directly to a date/time — without touching any consumer group offset.
+Start from the latest message or replay from the beginning without creating a durable subscription cursor.
 
 ---
 
@@ -89,7 +85,7 @@ Start from the latest offset, replay from the beginning, or seek directly to a d
 
 ![Produce message dialog](screenshots/Screenshot-3.png)
 
-Send test messages with a custom key, JSON value, headers, and target partition directly from the stream view.
+Send test messages with a custom key, JSON value, and headers directly from the stream view.
 
 ---
 
@@ -97,7 +93,7 @@ Send test messages with a custom key, JSON value, headers, and target partition 
 
 ![Message detail view](screenshots/Screenshot-4.png)
 
-Click any row to open the full message: topic, partition, offset, timestamp, key, and pretty-printed JSON value — with one-click copy.
+Click any row to open the full message: topic, partition, entry ID, timestamp, key, and pretty-printed JSON value — with one-click copy.
 
 ---
 
@@ -134,10 +130,10 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 1. Launch kafkalet — the main window opens with an empty sidebar.
 2. Press **⌘,** (macOS) or **Ctrl+,** (Windows/Linux) to open Settings.
 3. Click **New Profile**, name it (e.g. `Production`).
-4. Click **Add Broker**, fill in the address and auth details, then **Test Connection**.
+4. Click **Add Broker**, fill in the Pulsar service/admin URLs and namespace details, then **Test Connection**.
 5. Save and close Settings. Your broker appears in the sidebar.
 6. Expand the broker to see topics.
-7. Click a topic → **Observe** (no group, no commits) or **Consume** (join a group).
+7. Click a topic → **Observe** (reader, no durable cursor) or **Consume** (subscription with ack).
 
 | Shortcut | Action |
 |---|---|

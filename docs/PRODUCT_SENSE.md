@@ -2,7 +2,7 @@
 
 ## Product Promise
 
-`kafkalet` should feel like a lightweight developer tool, not a heavy Kafka control plane. The README establishes the core promise: direct broker connectivity, fast startup, low side effects, and secure local credential handling.
+`kafkalet` should feel like a lightweight developer tool, not a heavy Pulsar control plane. The README establishes the core promise: direct broker connectivity, fast startup, low side effects, and secure local credential handling.
 
 ## Principles To Preserve
 
@@ -16,8 +16,8 @@
 
 1. Create and switch between environment-scoped profiles such as prod, staging, and dev.
 2. Add brokers, test connectivity, and manage multiple credentials per broker.
-3. Inspect topics and messages without consumer-group side effects when desired.
-4. Join a consumer group intentionally when offset commit behavior is wanted.
+3. Inspect topics and messages without durable subscription side effects when desired.
+4. Use a Pulsar subscription intentionally when acknowledgement/cursor behavior is wanted.
 5. Search, decode, and export messages with enough context to debug real systems.
 6. Perform focused admin tasks without turning the app into an all-purpose platform console.
 
@@ -30,6 +30,6 @@
 
 ## Non-Goals For This Repo
 
-- Running or provisioning Kafka clusters
+- Running or provisioning Pulsar clusters
 - Multi-user cloud collaboration features
 - A general-purpose enterprise governance console

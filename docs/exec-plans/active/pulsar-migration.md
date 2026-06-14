@@ -173,23 +173,52 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): show subscriptions`
    - Status: complete
 
+10c. Pulsar namespace stats
+   - Replace Kafka cluster stats with Pulsar namespace-level topic, producer, consumer, subscription, and backlog counts.
+   - Verify: metadata tests, local Pulsar smoke, frontend lint/build, and full local verification.
+   - Commit: `feat(pulsar): show namespace stats`
+   - Status: complete
+
+10d. Pulsar reader-backed search
+   - Replace Kafka search with Pulsar reader search from earliest, bounded by the requested match limit.
+   - Keep timestamp search deferred because publish-time/event-time/message-ID semantics need a product decision.
+   - Verify: local Pulsar seeded-topic search smoke, frontend lint/build, and full local verification.
+   - Commit: `feat(pulsar): search with reader`
+   - Status: complete
+
+10e. Kafka dependency removal
+   - Remove Kafka runtime packages and the `franz-go` dependency after Pulsar-backed paths replaced them.
+   - Verify: dependency graph check, Go tests, frontend lint/build, local Pulsar Go smoke, and full local verification.
+   - Commit: `chore(pulsar): remove kafka client dependency`
+   - Status: complete
+
+10f. User-facing terminology cleanup
+   - Remove visible Kafka/consumer group/offset/partition-produce wording that no longer matches the Pulsar implementation.
+   - Keep legacy internal API field names where changing them would require a broader generated-binding/type migration.
+   - Verify: frontend lint/build, Go tests, and diff check.
+   - Commit: `chore(pulsar): clean kafka ui terminology`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
    - Replace consume with Pulsar subscription sessions.
    - Replace produce with Pulsar producer.
    - Verify each feature against Docker Pulsar before commit.
+   - Status: complete for no-decision P0 runtime paths.
 
 6. UI and terminology migration
    - Replace Kafka terminology in user-facing UI and docs.
    - Adapt topic metadata views to Pulsar tenant/namespace/topic/subscription concepts.
    - Remove Kafka-only features that do not map cleanly, such as partition ISR/leader views.
    - Verify with `make verify` and Wails browser smoke tests.
+   - Status: complete for no-decision P0 surfaces; final product naming remains open.
 
 7. Cleanup
    - Remove Kafka dependencies, `franz-go`, Kafka-specific docs, and stale generated bindings.
    - Rename package/product surfaces when functionality is Pulsar-first enough to avoid confusion.
    - Verify: `make verify`, local Pulsar integration smoke, Wails browser smoke.
+   - Status: complete for dependency removal; product/package rename remains open.
 
 ## Micro-Commit Rule
 
@@ -201,3 +230,4 @@ Each commit should have one small behavioral purpose and one matching verificati
 - Which Pulsar auth modes are required first: token, OAuth2, mTLS, or unauthenticated only.
 - Whether Schema Registry/Avro plugin behavior should be replaced by Pulsar Schema support or deferred.
 - Whether search by timestamp should use Pulsar message publish time, event time, or message ID positioning.
+- Whether legacy frontend/backend field names such as `groupID`, `KafkaMessage`, `partition`, and `offset` should be migrated now or kept as compatibility shims until generated binding churn is acceptable.

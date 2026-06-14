@@ -53,13 +53,13 @@
 - `App` should orchestrate, not contain business logic.
 - Long-lived background work must have an explicit shutdown path on app shutdown and profile switch.
 - Frontend code should not reach into generated Wails bindings directly; keep the indirection through `@shared/api`.
-- User-destructive Kafka actions should remain explicit product actions, not hidden side effects.
+- User-destructive Pulsar actions should remain explicit product actions, not hidden side effects.
 - Repo-local docs should explain recurring architecture and product choices that an agent cannot infer from filenames alone.
 
 ## Common Change Routing
 
 - Add or change a Wails API method: `app.go`, related `internal/*`, then `make generate`.
 - Change profile storage or secret handling: `internal/profile/`, `internal/config/`, then update `docs/SECURITY.md`.
-- Change Kafka runtime behavior: `internal/broker/`, `internal/stream/`, `internal/search/`, then update `docs/RELIABILITY.md`.
+- Change Pulsar runtime behavior: `internal/pulsar*`, `internal/stream/`, `internal/search/`, then update `docs/RELIABILITY.md`.
 - Change settings workflows: `frontend/src/pages/settings/`, relevant `features/broker-connect/`, maybe `entities/profile/`.
 - Change stream UI behavior: `frontend/src/widgets/stream-pane/`, `entities/message/`, and session stores.

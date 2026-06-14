@@ -23,7 +23,7 @@ This repo supports a browser-based smoke test path for Codex through Wails dev m
 - This path is the closest Codex can get to an end-to-end local self-test using the in-app browser.
 - It exercises the real Wails dev bridge, so profile CRUD and other bound Go methods can work.
 - It still does not replace native window behavior checks that depend on the actual desktop shell.
-- Real Kafka integration checks still require valid local broker credentials and careful environment setup.
+- Real Pulsar integration checks should use the Docker-backed local harness unless a specific external cluster is required.
 
 ## Expected Use In Codex
 

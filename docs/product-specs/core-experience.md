@@ -2,15 +2,15 @@
 
 ## Target User
 
-A developer or operator who needs to inspect or interact with Kafka clusters quickly from a desktop app without setting up a heavyweight local stack.
+A developer or operator who needs to inspect or interact with Pulsar clusters quickly from a desktop app without setting up a heavyweight local stack.
 
 ## Core Flows
 
 1. Create or switch an environment profile.
 2. Add a broker, configure auth/TLS, and test the connection before saving.
 3. Browse topics and open a broker dashboard.
-4. Observe a topic without consumer-group side effects.
-5. Consume with a group when offset commits are desired.
+4. Observe a topic without durable subscription side effects.
+5. Consume with a Pulsar subscription when acknowledgements are desired.
 6. Search history, inspect decoded messages, and export message buffers.
 7. Produce messages or run targeted admin tasks when needed.
 
