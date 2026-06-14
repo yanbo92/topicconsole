@@ -1,6 +1,7 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
-        harness-check verify generate clean help
+        harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke \
+        pulsar-down pulsar-clean generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -X main.Version=$(VERSION)
@@ -54,6 +55,23 @@ harness-check: ## Validate harness docs structure
 	./scripts/check-harness.sh
 
 verify: harness-check check frontend-lint frontend-build ## Run full local verification
+
+# ── Pulsar local integration ──────────────────────────────────────────────────
+
+pulsar-up: ## Start local Pulsar standalone with Docker
+	./scripts/pulsar-local.sh up
+
+pulsar-bootstrap: ## Create local Pulsar tenant/namespace/topic
+	./scripts/pulsar-local.sh bootstrap
+
+pulsar-smoke: ## Produce and consume one message on local Pulsar
+	./scripts/pulsar-local.sh smoke
+
+pulsar-down: ## Stop local Pulsar standalone
+	./scripts/pulsar-local.sh down
+
+pulsar-clean: ## Stop local Pulsar standalone and remove its data volume
+	./scripts/pulsar-local.sh clean
 
 # ── Frontend ───────────────────────────────────────────────────────────────────
 

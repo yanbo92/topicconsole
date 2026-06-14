@@ -10,11 +10,11 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
 - Working name can stay `kafkalet` during early migration until the UI and packaging rename lands in a dedicated commit.
 - Local integration tests must create their own Pulsar environment with Docker.
 - The canonical local topic for integration smoke tests is `persistent://codex/default/smoke`.
-- Pulsar client service URL for local tests is `pulsar://localhost:6650`; admin HTTP URL is `http://localhost:8080`.
+- Pulsar client service URL for local tests is `pulsar://localhost:6650`; host admin HTTP URL is `http://localhost:18081`.
 
 ## Source Notes
 
-- Apache Pulsar standalone Docker exposes broker port `6650` and admin/web port `8080`.
+- Apache Pulsar standalone Docker exposes broker port `6650` and admin/web port `8080`; this repo maps host admin port to `18081` to avoid common local conflicts.
 - Pulsar tenant and namespace setup uses `pulsar-admin tenants create <tenant>` and `pulsar-admin namespaces create <tenant>/<namespace>`.
 - Topics are fully qualified as `(persistent|non-persistent)://tenant/namespace/topic`.
 - The Go client is `github.com/apache/pulsar-client-go/pulsar`, created with `pulsar.NewClient(pulsar.ClientOptions{URL: "pulsar://localhost:6650"})`.
@@ -28,13 +28,15 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Add this execution plan and Pulsar reference notes.
    - Verify: `make harness-check`
    - Commit: `docs(pulsar): add migration execution plan`
+   - Status: complete
 
 2. Local Pulsar integration harness
    - Add Docker-backed scripts or compose config to start standalone Pulsar.
    - Bootstrap tenant `codex`, namespace `default`, and topic `persistent://codex/default/smoke`.
-   - Produce and consume a test message with Pulsar CLI.
+   - Produce and consume a test message with Pulsar CLI on a temporary topic.
    - Verify: local script starts Pulsar, creates resources, sends and consumes a message, then leaves clear cleanup instructions.
    - Commit: `test(pulsar): add local standalone smoke harness`
+   - Status: complete
 
 3. Backend dependency spike
    - Add the Go Pulsar client dependency in isolation.

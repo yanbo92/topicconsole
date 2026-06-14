@@ -1,0 +1,13 @@
+services:
+  pulsar:
+    image: ${PULSAR_IMAGE:-apachepulsar/pulsar:4.1.0}
+    container_name: ${PULSAR_CONTAINER_NAME:-kafkalet-pulsar}
+    command: bin/pulsar standalone
+    ports:
+      - "${PULSAR_BROKER_PORT:-6650}:6650"
+      - "${PULSAR_ADMIN_PORT:-18081}:8080"
+    volumes:
+      - pulsar-data:/pulsar/data
+
+volumes:
+  pulsar-data:

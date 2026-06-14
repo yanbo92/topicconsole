@@ -5,10 +5,19 @@ These notes pin the external Pulsar facts used by the migration plan.
 ## Local Standalone
 
 - Docker image: `apachepulsar/pulsar`
+- Repo default image tag: `apachepulsar/pulsar:4.1.0`
 - Standalone command: `bin/pulsar standalone`
 - Broker service URL: `pulsar://localhost:6650`
-- Admin HTTP URL: `http://localhost:8080`
-- Exposed Docker ports: `6650:6650` and `8080:8080`
+- Host admin HTTP URL: `http://localhost:18081`
+- Exposed Docker ports: `6650:6650` and `18081:8080`
+
+## Repo Commands
+
+- Start local standalone: `make pulsar-up`
+- Create smoke resources: `make pulsar-bootstrap`
+- Produce and consume one smoke message on a temporary topic: `make pulsar-smoke`
+- Stop container: `make pulsar-down`
+- Stop container and delete data volume: `make pulsar-clean`
 
 ## Admin CLI
 
