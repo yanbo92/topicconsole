@@ -1,5 +1,4 @@
-// ConsumerGroup represents a Kafka consumer group.
-// Lag data (per-partition) is populated in Phase 5 via ListConsumerGroups.
+// Legacy consumer group shapes are kept only for stale generated data compatibility.
 export interface ConsumerGroup {
   groupId: string
   topic: string
