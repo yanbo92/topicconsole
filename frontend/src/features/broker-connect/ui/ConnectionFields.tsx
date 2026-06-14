@@ -1,8 +1,5 @@
 import { type UseFormReturn } from 'react-hook-form'
-import { FolderOpen, X } from 'lucide-react'
 
-import { SelectCertificateFile } from '@shared/api'
-import { Button } from '@/shared/ui/button'
 import {
   FormControl,
   FormField,
@@ -11,7 +8,6 @@ import {
   FormMessage,
 } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
-import { Separator } from '@/shared/ui/separator'
 
 import { type FormValues } from '../lib/schemas'
 
@@ -29,7 +25,7 @@ export function ConnectionFields({ form }: ConnectionFieldsProps) {
           <FormItem>
             <FormLabel>Name</FormLabel>
             <FormControl>
-              <Input placeholder="kafka-prod" {...field} />
+              <Input placeholder="pulsar-local" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -38,184 +34,61 @@ export function ConnectionFields({ form }: ConnectionFieldsProps) {
 
       <FormField
         control={form.control}
-        name="addresses"
+        name="serviceURL"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Bootstrap Servers</FormLabel>
+            <FormLabel>Service URL</FormLabel>
             <FormControl>
-              <Input placeholder="broker1:9092, broker2:9092" {...field} />
+              <Input placeholder="pulsar://localhost:6650" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
         )}
       />
 
-      <Separator />
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        TLS
-      </p>
-
       <FormField
         control={form.control}
-        name="tlsEnabled"
+        name="adminURL"
         render={({ field }) => (
-          <FormItem className="flex items-center gap-2">
+          <FormItem>
+            <FormLabel>Admin URL</FormLabel>
             <FormControl>
-              <input
-                type="checkbox"
-                checked={field.value}
-                onChange={field.onChange}
-                className="h-4 w-4 rounded border-border"
-              />
+              <Input placeholder="http://localhost:18081" {...field} />
             </FormControl>
-            <FormLabel className="!mt-0">Enable TLS</FormLabel>
+            <FormMessage />
           </FormItem>
         )}
       />
 
-      {form.watch('tlsEnabled') && (
-        <div className="space-y-3 pl-3 border-l-2 border-muted">
-          <CertPathField form={form} name="tlsCaCertPath" label="CA Certificate" />
-          <CertPathField form={form} name="tlsClientCertPath" label="Client Certificate" />
-          <CertPathField form={form} name="tlsClientKeyPath" label="Client Key" />
-
-          <FormField
-            control={form.control}
-            name="tlsInsecureSkipVerify"
-            render={({ field }) => (
-              <FormItem className="flex items-center gap-2">
-                <FormControl>
-                  <input
-                    type="checkbox"
-                    checked={field.value}
-                    onChange={field.onChange}
-                    className="h-4 w-4 rounded border-border"
-                  />
-                </FormControl>
-                <FormLabel className="!mt-0">Skip certificate verification</FormLabel>
-              </FormItem>
-            )}
-          />
-          {form.watch('tlsInsecureSkipVerify') && (
-            <p className="text-xs text-amber-500">
-              Warning: Disabling certificate verification is insecure and should only be used for development.
-            </p>
+      <div className="grid grid-cols-2 gap-3">
+        <FormField
+          control={form.control}
+          name="tenant"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tenant</FormLabel>
+              <FormControl>
+                <Input placeholder="public" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-        </div>
-      )}
+        />
 
-      <Separator />
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        Schema Registry
-      </p>
-
-      <FormField
-        control={form.control}
-        name="srUrl"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel>
-              URL{' '}
-              <span className="text-muted-foreground">(optional — enables Avro decoding)</span>
-            </FormLabel>
-            <FormControl>
-              <Input placeholder="http://localhost:8081" {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
-      />
-
-      {form.watch('srUrl').trim() && (
-        <>
-          <FormField
-            control={form.control}
-            name="srUsername"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Username <span className="text-muted-foreground">(optional)</span></FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="srPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>
-                  Password{' '}
-                  <span className="text-muted-foreground">(stored in keychain)</span>
-                </FormLabel>
-                <FormControl>
-                  <Input type="password" placeholder="leave blank to keep existing" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </>
-      )}
+        <FormField
+          control={form.control}
+          name="namespace"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Namespace</FormLabel>
+              <FormControl>
+                <Input placeholder="default" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      </div>
     </>
-  )
-}
-
-function CertPathField({
-  form,
-  name,
-  label,
-}: {
-  form: UseFormReturn<FormValues>
-  name: 'tlsCaCertPath' | 'tlsClientCertPath' | 'tlsClientKeyPath'
-  label: string
-}) {
-  return (
-    <FormField
-      control={form.control}
-      name={name}
-      render={({ field }) => (
-        <FormItem>
-          <FormLabel>
-            {label} <span className="text-muted-foreground">(optional)</span>
-          </FormLabel>
-          <div className="flex gap-1">
-            <FormControl>
-              <Input
-                readOnly
-                placeholder="No file selected"
-                value={field.value}
-                className="flex-1 text-xs truncate"
-              />
-            </FormControl>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="shrink-0"
-              onClick={async () => {
-                const path = await SelectCertificateFile()
-                if (path) field.onChange(path)
-              }}
-            >
-              <FolderOpen className="h-4 w-4" />
-            </Button>
-            {field.value && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="shrink-0"
-                onClick={() => field.onChange('')}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </FormItem>
-      )}
-    />
   )
 }

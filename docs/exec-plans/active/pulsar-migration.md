@@ -74,6 +74,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): list topics via admin api`
    - Status: complete
 
+6a. Pulsar connection form
+   - Replace the broker connection form's Kafka bootstrap fields with Pulsar service/admin URL plus tenant/namespace fields.
+   - Verify: frontend lint/build, Wails dev endpoint in Codex in-app browser, and direct Pulsar connection test from the UI.
+   - Commit: `feat(pulsar): add pulsar connection form fields`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.

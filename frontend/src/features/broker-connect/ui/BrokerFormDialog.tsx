@@ -30,7 +30,6 @@ import { useProfileStore, type Broker, type NamedCredential } from '@entities/pr
 import { buildSchema, buildTestParams, type FormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 import { ConnectionFields } from './ConnectionFields'
-import { InitialCredentialFields } from './InitialCredentialFields'
 import { UsersTab } from './UsersTab'
 
 interface Props {
@@ -38,6 +37,22 @@ interface Props {
   broker?: Broker
   open: boolean
   onOpenChange: (v: boolean) => void
+}
+
+function serviceURLFor(broker?: Broker) {
+  return broker?.pulsar?.serviceURL ?? broker?.addresses[0] ?? 'pulsar://localhost:6650'
+}
+
+function adminURLFor(broker?: Broker) {
+  return broker?.pulsar?.adminURL ?? 'http://localhost:18081'
+}
+
+function tenantFor(broker?: Broker) {
+  return broker?.pulsar?.tenant ?? 'public'
+}
+
+function namespaceFor(broker?: Broker) {
+  return broker?.pulsar?.namespace ?? 'default'
 }
 
 export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Props) {
@@ -51,7 +66,10 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
     resolver: zodResolver(buildSchema(isEdit)),
     defaultValues: {
       name: broker?.name ?? '',
-      addresses: broker?.addresses.join(', ') ?? '',
+      serviceURL: serviceURLFor(broker),
+      adminURL: adminURLFor(broker),
+      tenant: tenantFor(broker),
+      namespace: namespaceFor(broker),
       tlsEnabled: broker?.tls.enabled ?? false,
       tlsCaCertPath: broker?.tls.caCertPath ?? '',
       tlsClientCertPath: broker?.tls.clientCertPath ?? '',
@@ -75,7 +93,10 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
     if (open) {
       form.reset({
         name: broker?.name ?? '',
-        addresses: broker?.addresses.join(', ') ?? '',
+        serviceURL: serviceURLFor(broker),
+        adminURL: adminURLFor(broker),
+        tenant: tenantFor(broker),
+        namespace: namespaceFor(broker),
         tlsEnabled: broker?.tls.enabled ?? false,
         tlsCaCertPath: broker?.tls.caCertPath ?? '',
         tlsClientCertPath: broker?.tls.clientCertPath ?? '',
@@ -111,11 +132,20 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
       if (!ok) return
     }
 
-    const addresses = values.addresses.split(',').map((s) => s.trim()).filter(Boolean)
+    const serviceURL = values.serviceURL.trim()
+    const adminURL = values.adminURL.trim()
+    const tenant = values.tenant.trim()
+    const namespace = values.namespace.trim()
     const brokerData: Broker = {
       id: broker?.id ?? '',
       name: values.name,
-      addresses,
+      addresses: serviceURL ? [serviceURL] : [],
+      pulsar: {
+        serviceURL,
+        adminURL,
+        tenant,
+        namespace,
+      },
       sasl: { mechanism: '', username: '' },
       tls: {
         enabled: values.tlsEnabled,
@@ -269,7 +299,6 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0">
               <div className="flex-1 overflow-y-auto space-y-4 px-1 min-h-0">
                 <ConnectionFields form={form} />
-                <InitialCredentialFields form={form} />
 
                 {form.formState.errors.root && (
                   <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>

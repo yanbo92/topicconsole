@@ -3,7 +3,10 @@ import { type profile } from '@shared/api'
 
 export const baseSchema = z.object({
   name: z.string().min(1, 'Required'),
-  addresses: z.string().min(1, 'Required'),
+  serviceURL: z.string().min(1, 'Required'),
+  adminURL: z.string().min(1, 'Required'),
+  tenant: z.string().min(1, 'Required'),
+  namespace: z.string().min(1, 'Required'),
   tlsEnabled: z.boolean(),
   tlsCaCertPath: z.string(),
   tlsClientCertPath: z.string(),
@@ -58,7 +61,7 @@ export const credSchema = z.object({
 export type CredFormValues = z.infer<typeof credSchema>
 
 export function buildTestParams(values: {
-  addresses: string
+  serviceURL: string
   tlsEnabled: boolean
   tlsCaCertPath: string
   tlsClientCertPath: string
@@ -72,7 +75,7 @@ export function buildTestParams(values: {
   initialCredOAuthScopes: string
   initialCredOAuthExtensions: { key: string; value: string }[]
 }) {
-  const addresses = values.addresses.split(',').map((s) => s.trim()).filter(Boolean)
+  const addresses = [values.serviceURL.trim()].filter(Boolean)
   const mechanism = values.initialCredMechanism
   const tls = { enabled: values.tlsEnabled, insecureSkipVerify: values.tlsInsecureSkipVerify, caCertPath: values.tlsCaCertPath, clientCertPath: values.tlsClientCertPath, clientKeyPath: values.tlsClientKeyPath } as unknown as profile.TLSConfig
   if (mechanism === 'NONE') {
