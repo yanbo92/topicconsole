@@ -6,7 +6,6 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"github.com/twmb/franz-go/pkg/kgo"
 	"kafkalet/internal/apperr"
 	"kafkalet/internal/profile"
 	"kafkalet/internal/schema"
@@ -79,13 +78,9 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 
 // StartConsumer starts a new consumer group session and returns the session ID.
 func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts ConsumerOpts) (string, error) {
-	resetOffset := kgo.NewOffset().AtEnd()
-	if opts.StartOffset == "earliest" {
-		resetOffset = kgo.NewOffset().AtStart()
-	}
-
 	sessionID := uuid.NewString()
-	cons, err := newConsumer(m.ctx, sessionID, b, password, topic, opts.GroupID, resetOffset,
+	cfg := b.EffectivePulsarConfig()
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.GroupID, opts.StartOffset,
 		buildDecode(opts.Registry),
 		func(msg KafkaMessage) { m.emit("stream:"+sessionID, msg) },
 	)

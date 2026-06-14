@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/apache/pulsar-client-go/pulsar"
 	"kafkalet/internal/broker"
 	"kafkalet/internal/profile"
 	"kafkalet/internal/pulsaradmin"
@@ -94,5 +95,105 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatalf("wait for observer event: %v", ctx.Err())
+	}
+}
+
+func TestLocalPulsarConsumerSmoke(t *testing.T) {
+	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar consumer integration test")
+	}
+
+	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = pulsarconn.DefaultServiceURL
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	runID := time.Now().UnixNano()
+	topicName := fmt.Sprintf("consumer-smoke-%d", runID)
+	topic := "persistent://codex/default/" + topicName
+	subscription := fmt.Sprintf("codex-sub-%d", runID)
+	payload := fmt.Sprintf("codex-pulsar-consumer-%d", runID)
+
+	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	defer func() {
+		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
+			t.Logf("delete topic %s: %v", topicName, err)
+		}
+	}()
+
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "consumer-key",
+		Value: payload,
+	}); err != nil {
+		t.Fatalf("produce message: %v", err)
+	}
+
+	type emitted struct {
+		eventName string
+		message   KafkaMessage
+	}
+	events := make(chan emitted, 1)
+	manager := NewManager(ctx, func(eventName string, data any) {
+		msg, ok := data.(KafkaMessage)
+		if !ok {
+			t.Errorf("event data = %T, want KafkaMessage", data)
+			return
+		}
+		events <- emitted{eventName: eventName, message: msg}
+	})
+	defer manager.StopAll()
+
+	sessionID, err := manager.StartConsumer(profile.Broker{
+		ID: "local-pulsar",
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+		},
+	}, "", topic, ConsumerOpts{GroupID: subscription, StartOffset: "earliest"})
+	if err != nil {
+		t.Fatalf("start consumer: %v", err)
+	}
+
+	select {
+	case event := <-events:
+		if event.eventName != "stream:"+sessionID {
+			t.Fatalf("eventName = %q, want stream:%s", event.eventName, sessionID)
+		}
+		if event.message.Value != payload {
+			t.Fatalf("value = %q, want %q", event.message.Value, payload)
+		}
+	case <-ctx.Done():
+		t.Fatalf("wait for consumer event: %v", ctx.Err())
+	}
+
+	if err := manager.CommitSession(ctx, sessionID); err != nil {
+		t.Fatalf("commit session: %v", err)
+	}
+	manager.StopAll()
+
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+	if err != nil {
+		t.Fatalf("create Pulsar client: %v", err)
+	}
+	defer client.Close()
+
+	consumer, err := client.Subscribe(pulsar.ConsumerOptions{
+		Topic:                       topic,
+		SubscriptionName:            subscription,
+		Type:                        pulsar.Shared,
+		SubscriptionInitialPosition: pulsar.SubscriptionPositionEarliest,
+	})
+	if err != nil {
+		t.Fatalf("subscribe after commit: %v", err)
+	}
+	defer consumer.Close()
+
+	receiveCtx, receiveCancel := context.WithTimeout(context.Background(), 1500*time.Millisecond)
+	defer receiveCancel()
+	if msg, err := consumer.Receive(receiveCtx); err == nil {
+		t.Fatalf("received acked message again: id=%s payload=%q", msg.ID(), string(msg.Payload()))
 	}
 }

@@ -160,6 +160,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): hide timestamp observe option`
    - Status: complete
 
+10a. Pulsar subscription consume path
+   - Replace Kafka consumer group sessions with Pulsar subscriptions backed by explicit message acknowledgements.
+   - Keep the existing frontend API field name while changing user-facing copy to subscription/ack terminology.
+   - Verify: stream tests, local Pulsar subscription ack smoke, frontend lint/build, Wails browser smoke, and full local verification.
+   - Commit: `feat(pulsar): consume with subscriptions`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.

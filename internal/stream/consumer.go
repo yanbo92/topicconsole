@@ -4,60 +4,87 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 
-	"github.com/twmb/franz-go/pkg/kgo"
-	"kafkalet/internal/broker"
-	"kafkalet/internal/profile"
+	"github.com/apache/pulsar-client-go/pulsar"
+	"kafkalet/internal/pulsarconn"
 )
 
-// ConsumerSession joins a named consumer group and tracks offset commits.
-// Auto-commit is disabled — the user must call Commit explicitly to persist progress.
+// ConsumerSession joins a Pulsar subscription and tracks messages pending ack.
+// Messages are acknowledged only when the user explicitly commits the session.
 type ConsumerSession struct {
-	id      string
-	groupID string
-	client  *kgo.Client
-	cancel  context.CancelFunc
+	id           string
+	subscription string
+	client       pulsar.Client
+	consumer     pulsar.Consumer
+	cancel       context.CancelFunc
+	mu           sync.Mutex
+	pending      []pulsar.MessageID
 }
 
 func (s *ConsumerSession) ID() string { return s.id }
 
 func (s *ConsumerSession) Stop() { s.cancel() }
 
-// Commit persists all marked-but-not-yet-committed offsets to Kafka.
+// Commit acknowledges all received-but-not-yet-acknowledged messages.
 // Called on explicit user action ("Commit" button in the UI).
 func (s *ConsumerSession) Commit(ctx context.Context) error {
-	return s.client.CommitUncommittedOffsets(ctx)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if len(s.pending) == 0 {
+		return nil
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := s.consumer.AckIDList(s.pending); err != nil {
+		return err
+	}
+	s.pending = nil
+	return nil
 }
 
-// newConsumer creates a ConsumerSession and starts the poll goroutine.
+// newConsumer creates a ConsumerSession and starts the receive goroutine.
 // decode converts raw record value bytes to a display string (e.g. Avro → JSON).
 func newConsumer(
 	appCtx context.Context,
 	sessionID string,
-	b profile.Broker,
-	password string,
+	serviceURL string,
 	topic string,
-	groupID string,
-	resetOffset kgo.Offset,
+	subscription string,
+	startOffset string,
 	decode func([]byte) string,
 	emit func(KafkaMessage),
 ) (*ConsumerSession, error) {
-	client, err := broker.NewClient(b, password,
-		kgo.ConsumerGroup(groupID),
-		kgo.ConsumeTopics(topic),
-		kgo.ConsumeResetOffset(resetOffset),
-		kgo.DisableAutoCommit(),
-	)
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
 	if err != nil {
 		return nil, fmt.Errorf("consumer %s: %w", sessionID, err)
 	}
 
+	initialPosition := pulsar.SubscriptionPositionLatest
+	if startOffset == "earliest" {
+		initialPosition = pulsar.SubscriptionPositionEarliest
+	}
+
+	consumer, err := client.Subscribe(pulsar.ConsumerOptions{
+		Topic:                       topic,
+		SubscriptionName:            subscription,
+		Type:                        pulsar.Shared,
+		SubscriptionInitialPosition: initialPosition,
+	})
+	if err != nil {
+		client.Close()
+		return nil, fmt.Errorf("consumer %s: subscribe: %w", sessionID, err)
+	}
+
 	sessCtx, cancel := context.WithCancel(appCtx)
 	s := &ConsumerSession{
-		id:      sessionID,
-		groupID: groupID,
-		client:  client,
-		cancel:  cancel,
+		id:           sessionID,
+		subscription: subscription,
+		client:       client,
+		consumer:     consumer,
+		cancel:       cancel,
 	}
 
 	go s.pollLoop(sessCtx, decode, emit)
@@ -66,30 +93,30 @@ func newConsumer(
 
 func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(KafkaMessage)) {
 	defer s.client.Close()
+	defer s.consumer.Close()
 
 	for {
-		fetches := s.client.PollFetches(ctx)
-
+		msg, err := s.consumer.Receive(ctx)
 		if ctx.Err() != nil {
 			return
 		}
+		if err != nil {
+			slog.Warn("consumer receive error", "subscription", s.subscription, "err", err)
+			continue
+		}
 
-		fetches.EachError(func(t string, p int32, err error) {
-			slog.Warn("consumer fetch error", "topic", t, "partition", p, "err", err)
-		})
+		s.mu.Lock()
+		s.pending = append(s.pending, msg.ID())
+		s.mu.Unlock()
 
-		fetches.EachRecord(func(r *kgo.Record) {
-			// Mark the record so it can be committed via CommitUncommittedOffsets.
-			s.client.MarkCommitRecords(r)
-			emit(KafkaMessage{
-				Topic:     r.Topic,
-				Partition: r.Partition,
-				Offset:    r.Offset,
-				Key:       safeString(r.Key),
-				Value:     decode(r.Value),
-				Timestamp: r.Timestamp,
-				Headers:   convertHeaders(r.Headers),
-			})
+		emit(KafkaMessage{
+			Topic:     msg.Topic(),
+			Partition: pulsarPartition(msg.ID()),
+			Offset:    msg.ID().EntryID(),
+			Key:       msg.Key(),
+			Value:     decode(msg.Payload()),
+			Timestamp: pulsarTimestamp(msg),
+			Headers:   convertProperties(msg.Properties()),
 		})
 	}
 }

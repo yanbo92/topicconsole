@@ -142,7 +142,7 @@ function StreamPaneInner() {
     setCommitResult(null)
     try {
       await CommitSession(activeSessionId)
-      setCommitResult(`✓ Committed (${allMessages.length} msgs)`)
+      setCommitResult(`✓ Acknowledged (${allMessages.length} msgs)`)
     } catch (err) {
       setCommitResult(`✗ ${String(err)}`)
     } finally {
@@ -153,7 +153,7 @@ function StreamPaneInner() {
   if (!session) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-        Select a topic and click ▶ to observe, or 👥 to join a consumer group
+        Select a topic and click ▶ to observe, or 👥 to subscribe
       </div>
     )
   }
@@ -169,7 +169,7 @@ function StreamPaneInner() {
         <span className="text-muted-foreground">{session.brokerName}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground capitalize">
-          {session.mode === 'consumer' ? `group: ${session.groupId}` : session.startOffset}
+          {session.mode === 'consumer' ? `subscription: ${session.groupId}` : session.startOffset}
         </span>
         <span className="ml-1 tabular-nums text-muted-foreground/60">
           ({hasFilter ? `${messages.length}/` : ''}{allMessages.length.toLocaleString()})
@@ -206,14 +206,14 @@ function StreamPaneInner() {
             className="h-6 gap-1 px-2 text-xs"
             onClick={handleCommit}
             disabled={committing || allMessages.length === 0}
-            aria-label="Commit offsets to Kafka"
+            aria-label="Acknowledge pending Pulsar messages"
           >
             {committing ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <CheckCheck className="h-3.5 w-3.5" />
             )}
-            Commit
+            Ack
           </Button>
         )}
 

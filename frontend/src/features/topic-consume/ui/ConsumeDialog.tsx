@@ -27,7 +27,7 @@ import { StartConsumer } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 
 const schema = z.object({
-  groupId: z.string().min(1, 'Group ID is required'),
+  groupId: z.string().min(1, 'Subscription name is required'),
 })
 
 type FormValues = z.infer<typeof schema>
@@ -86,7 +86,7 @@ export function ConsumeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
-            Join Consumer Group
+            Subscribe to Topic
           </DialogTitle>
         </DialogHeader>
 
@@ -105,9 +105,9 @@ export function ConsumeDialog({
               name="groupId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Consumer Group ID</FormLabel>
+                  <FormLabel>Subscription Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="my-consumer-group" {...field} />
+                    <Input placeholder="my-subscription" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -117,7 +117,7 @@ export function ConsumeDialog({
             <div className="space-y-2">
               <Label className="text-xs">Start From</Label>
               <p className="text-xs text-muted-foreground -mt-1">
-                Used only if the group has no committed offsets yet.
+                Used only when creating a new subscription.
               </p>
               <div className="flex gap-3">
                 {(['latest', 'earliest'] as const).map((opt) => (
@@ -146,7 +146,7 @@ export function ConsumeDialog({
               </Button>
               <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
-                Join Group
+                Subscribe
               </Button>
             </DialogFooter>
           </form>
