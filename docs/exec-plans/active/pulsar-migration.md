@@ -132,6 +132,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `fix(pulsar): qualify short topic names`
    - Status: complete
 
+8a. Pulsar topic create/delete backend
+   - Replace App topic create/delete with Pulsar Admin REST for non-partitioned persistent topics.
+   - Explicitly reject partitioned topic creation and replication factor values that are not implemented yet.
+   - Verify: root compile test, Pulsar admin/topic tests, local Pulsar smoke, and full local verification.
+   - Commit: `feat(pulsar): manage topics via admin api`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
