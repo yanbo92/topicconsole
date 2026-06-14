@@ -62,7 +62,7 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 	cfg := b.EffectivePulsarConfig()
 	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, topic, opts.StartOffset,
 		buildDecode(opts.Registry),
-		func(msg KafkaMessage) { m.emit("stream:"+sessionID, msg) },
+		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
 		return "", fmt.Errorf("start observer: %w", err)
@@ -82,7 +82,7 @@ func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts C
 	cfg := b.EffectivePulsarConfig()
 	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.GroupID, opts.StartOffset,
 		buildDecode(opts.Registry),
-		func(msg KafkaMessage) { m.emit("stream:"+sessionID, msg) },
+		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
 		return "", fmt.Errorf("start consumer: %w", err)

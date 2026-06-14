@@ -10,10 +10,10 @@ import {
 } from '@/shared/ui/dialog'
 import { JsonHighlight } from '@/shared/ui/json-highlight'
 import { formatTimestamp, formatRelativeTime } from '@shared/lib/formatters'
-import type { KafkaMessage } from '../model/types'
+import type { PulsarMessage } from '../model/types'
 
 interface Props {
-  message: KafkaMessage | null
+  message: PulsarMessage | null
   decodedValue?: string | null
   open: boolean
   onOpenChange: (v: boolean) => void

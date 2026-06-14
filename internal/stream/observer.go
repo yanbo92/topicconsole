@@ -34,7 +34,7 @@ func newObserver(
 	topic string,
 	startOffset string,
 	decode func([]byte) string,
-	emit func(KafkaMessage),
+	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
 	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
 	if err != nil {
@@ -69,7 +69,7 @@ func newObserver(
 	return s, nil
 }
 
-func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(KafkaMessage)) {
+func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(PulsarMessage)) {
 	defer s.client.Close()
 	defer s.reader.Close()
 
@@ -83,7 +83,7 @@ func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) stri
 			continue
 		}
 
-		emit(KafkaMessage{
+		emit(PulsarMessage{
 			Topic:     msg.Topic(),
 			Partition: pulsarPartition(msg.ID()),
 			Offset:    msg.ID().EntryID(),

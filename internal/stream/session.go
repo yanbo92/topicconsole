@@ -14,8 +14,8 @@ const (
 	ModeConsumer             // read with a subscription and acknowledge messages
 )
 
-// KafkaMessage is the legacy payload shape sent to the frontend via Wails events.
-type KafkaMessage struct {
+// PulsarMessage is the payload shape sent to the frontend via Wails events.
+type PulsarMessage struct {
 	Topic     string    `json:"topic"`
 	Partition int32     `json:"partition"`
 	Offset    int64     `json:"offset"`

@@ -55,7 +55,7 @@ func newConsumer(
 	subscription string,
 	startOffset string,
 	decode func([]byte) string,
-	emit func(KafkaMessage),
+	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
 	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
 	if err != nil {
@@ -91,7 +91,7 @@ func newConsumer(
 	return s, nil
 }
 
-func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(KafkaMessage)) {
+func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(PulsarMessage)) {
 	defer s.client.Close()
 	defer s.consumer.Close()
 
@@ -109,7 +109,7 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) stri
 		s.pending = append(s.pending, msg.ID())
 		s.mu.Unlock()
 
-		emit(KafkaMessage{
+		emit(PulsarMessage{
 			Topic:     msg.Topic(),
 			Partition: pulsarPartition(msg.ID()),
 			Offset:    msg.ID().EntryID(),

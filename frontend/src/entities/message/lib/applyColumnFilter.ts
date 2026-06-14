@@ -1,4 +1,4 @@
-import type { KafkaMessage } from '../model/types'
+import type { PulsarMessage } from '../model/types'
 import type { ColumnFilterState, OffsetFilter, TimestampFilter } from '../model/filter'
 
 function tryRegex(pattern: string): RegExp | null {
@@ -16,7 +16,7 @@ function parseIntOrNaN(value: string): number {
   return Number.isInteger(n) ? n : NaN
 }
 
-function matchesOffset(msg: KafkaMessage, f: OffsetFilter): boolean {
+function matchesOffset(msg: PulsarMessage, f: OffsetFilter): boolean {
   const partition = parseIntOrNaN(f.partition)
   if (!Number.isNaN(partition) && msg.partition !== partition) return false
 
@@ -29,7 +29,7 @@ function matchesOffset(msg: KafkaMessage, f: OffsetFilter): boolean {
   return true
 }
 
-function matchesTimestamp(msg: KafkaMessage, f: TimestampFilter): boolean {
+function matchesTimestamp(msg: PulsarMessage, f: TimestampFilter): boolean {
   const msgTs = Date.parse(msg.timestamp)
   if (Number.isNaN(msgTs)) return true
 
@@ -51,9 +51,9 @@ function matchesText(field: string, pattern: string): boolean {
 }
 
 export function applyColumnFilter(
-  messages: KafkaMessage[],
+  messages: PulsarMessage[],
   filter: ColumnFilterState,
-): KafkaMessage[] {
+): PulsarMessage[] {
   return messages.filter(
     (msg) =>
       matchesOffset(msg, filter.offset) &&

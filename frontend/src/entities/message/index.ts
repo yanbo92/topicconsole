@@ -1,4 +1,4 @@
-export type { KafkaMessage } from './model/types'
+export type { PulsarMessage } from './model/types'
 export type { SortField, SortDirection, SortKey, SortState } from './model/sort'
 export { DEFAULT_SORT } from './model/sort'
 export type {

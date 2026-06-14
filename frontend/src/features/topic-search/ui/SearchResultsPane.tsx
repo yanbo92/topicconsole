@@ -14,12 +14,12 @@ import { EventsOn, StopSearch } from '@shared/api'
 import { useSearchStore } from '@entities/search'
 import type { SearchMatch, SearchProgress } from '@entities/search'
 import { MessageRow, MessageDetailDialog } from '@entities/message'
-import type { KafkaMessage } from '@entities/message'
+import type { PulsarMessage } from '@entities/message'
 import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
 
 const ROW_HEIGHT = 36
 
-function matchToMessage(m: SearchMatch): KafkaMessage {
+function matchToMessage(m: SearchMatch): PulsarMessage {
   return {
     topic: m.topic,
     partition: m.partition,
@@ -37,7 +37,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const updateProgress = useSearchStore((s) => s.updateProgress)
   const removeSession = useSearchStore((s) => s.removeSession)
 
-  const [selectedMessage, setSelectedMessage] = useState<KafkaMessage | null>(null)
+  const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
 
   const parentRef = useRef<HTMLDivElement>(null)
   const matches = session?.matches ?? []

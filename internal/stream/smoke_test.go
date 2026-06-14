@@ -53,13 +53,13 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 
 	type emitted struct {
 		eventName string
-		message   KafkaMessage
+		message   PulsarMessage
 	}
 	events := make(chan emitted, 1)
 	manager := NewManager(ctx, func(eventName string, data any) {
-		msg, ok := data.(KafkaMessage)
+		msg, ok := data.(PulsarMessage)
 		if !ok {
-			t.Errorf("event data = %T, want KafkaMessage", data)
+			t.Errorf("event data = %T, want PulsarMessage", data)
 			return
 		}
 		events <- emitted{eventName: eventName, message: msg}
@@ -134,13 +134,13 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 
 	type emitted struct {
 		eventName string
-		message   KafkaMessage
+		message   PulsarMessage
 	}
 	events := make(chan emitted, 1)
 	manager := NewManager(ctx, func(eventName string, data any) {
-		msg, ok := data.(KafkaMessage)
+		msg, ok := data.(PulsarMessage)
 		if !ok {
-			t.Errorf("event data = %T, want KafkaMessage", data)
+			t.Errorf("event data = %T, want PulsarMessage", data)
 			return
 		}
 		events <- emitted{eventName: eventName, message: msg}

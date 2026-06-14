@@ -1,4 +1,4 @@
-import type { KafkaMessage } from '@entities/message'
+import type { PulsarMessage } from '@entities/message'
 
 /** Triggers a browser download for the given content. */
 function download(filename: string, content: string, mimeType: string) {
@@ -11,12 +11,12 @@ function download(filename: string, content: string, mimeType: string) {
   URL.revokeObjectURL(url)
 }
 
-export function exportAsJson(messages: KafkaMessage[], topic: string) {
+export function exportAsJson(messages: PulsarMessage[], topic: string) {
   const data = JSON.stringify(messages, null, 2)
   download(`${topic}-${Date.now()}.json`, data, 'application/json')
 }
 
-export function exportAsCsv(messages: KafkaMessage[], topic: string) {
+export function exportAsCsv(messages: PulsarMessage[], topic: string) {
   const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
   const header = 'partition,entryId,timestamp,key,value,headers'
   const rows = messages.map((m) =>

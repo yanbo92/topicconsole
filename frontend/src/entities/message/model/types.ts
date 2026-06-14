@@ -1,4 +1,4 @@
-export interface KafkaMessage {
+export interface PulsarMessage {
   topic: string
   partition: number
   offset: number

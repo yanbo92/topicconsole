@@ -15,7 +15,7 @@ import { useSessionStore } from '@entities/session'
 import { useSearchStore } from '@entities/search'
 import { SearchResultsPane } from '@features/topic-search'
 import { MessageRow, MessageDetailDialog } from '@entities/message'
-import type { KafkaMessage, SortField } from '@entities/message'
+import type { PulsarMessage, SortField } from '@entities/message'
 import { applyColumnFilter, DEFAULT_SORT, EMPTY_COLUMN_FILTER } from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
 import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
@@ -61,7 +61,7 @@ function StreamPaneInner() {
 
   const [committing, setCommitting] = useState(false)
   const [commitResult, setCommitResult] = useState<string | null>(null)
-  const [selectedMessage, setSelectedMessage] = useState<KafkaMessage | null>(null)
+  const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
   const [selectedDecoded, setSelectedDecoded] = useState<string | null>(null)
   const [produceOpen, setProduceOpen] = useState(false)
 
@@ -101,7 +101,7 @@ function StreamPaneInner() {
     if (!activeSessionId) return
     setCommitResult(null)
 
-    const pending: KafkaMessage[] = []
+    const pending: PulsarMessage[] = []
     let rafHandle: number | null = null
 
     const flush = () => {
@@ -111,7 +111,7 @@ function StreamPaneInner() {
       mergeMessages(activeSessionId, batch)
     }
 
-    const unsubscribe = EventsOn(`stream:${activeSessionId}`, (msg: KafkaMessage) => {
+    const unsubscribe = EventsOn(`stream:${activeSessionId}`, (msg: PulsarMessage) => {
       pending.push(msg)
       if (rafHandle == null) {
         rafHandle = requestAnimationFrame(flush)

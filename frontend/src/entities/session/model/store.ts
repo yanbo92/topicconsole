@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type {
   ColumnFilterState,
-  KafkaMessage,
+  PulsarMessage,
   SortState,
 } from '@entities/message'
 import { DEFAULT_SORT, EMPTY_COLUMN_FILTER, getComparator } from '@entities/message'
@@ -17,7 +17,7 @@ export interface StreamSession {
   startOffset: string
   mode: 'observer' | 'consumer'
   groupId?: string
-  messages: KafkaMessage[]
+  messages: PulsarMessage[]
 }
 
 interface SessionState {
@@ -28,7 +28,7 @@ interface SessionState {
 
   addSession: (s: Omit<StreamSession, 'messages'>) => void
   removeSession: (id: string) => void
-  mergeMessages: (sessionId: string, batch: KafkaMessage[]) => void
+  mergeMessages: (sessionId: string, batch: PulsarMessage[]) => void
   setActiveSessionId: (id: string | null) => void
   clearMessages: (sessionId: string) => void
   getSort: (topic: string) => SortState
@@ -38,11 +38,11 @@ interface SessionState {
 }
 
 function mergeSorted(
-  existing: KafkaMessage[],
-  incoming: KafkaMessage[],
-  compare: (a: KafkaMessage, b: KafkaMessage) => number,
-): KafkaMessage[] {
-  const out: KafkaMessage[] = new Array(existing.length + incoming.length)
+  existing: PulsarMessage[],
+  incoming: PulsarMessage[],
+  compare: (a: PulsarMessage, b: PulsarMessage) => number,
+): PulsarMessage[] {
+  const out: PulsarMessage[] = new Array(existing.length + incoming.length)
   let i = 0
   let j = 0
   let k = 0
@@ -54,7 +54,7 @@ function mergeSorted(
   return out
 }
 
-function capMessages(messages: KafkaMessage[], sort: SortState): KafkaMessage[] {
+function capMessages(messages: PulsarMessage[], sort: SortState): PulsarMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages
   // Use the primary sort's direction to decide which end is "oldest" (arrival-wise).
   // For asc (newest at tail) drop from the head; for desc drop from the tail.

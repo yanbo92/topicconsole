@@ -1,22 +1,22 @@
-import type { KafkaMessage } from '../model/types'
+import type { PulsarMessage } from '../model/types'
 import type { SortKey, SortState } from '../model/sort'
 
-type Comparator = (a: KafkaMessage, b: KafkaMessage) => number
+type Comparator = (a: PulsarMessage, b: PulsarMessage) => number
 
-function comparePartitionOffset(a: KafkaMessage, b: KafkaMessage): number {
+function comparePartitionOffset(a: PulsarMessage, b: PulsarMessage): number {
   if (a.partition !== b.partition) return a.partition - b.partition
   return a.offset - b.offset
 }
 
-function compareTimestamp(a: KafkaMessage, b: KafkaMessage): number {
+function compareTimestamp(a: PulsarMessage, b: PulsarMessage): number {
   return Date.parse(a.timestamp) - Date.parse(b.timestamp)
 }
 
-function compareKey(a: KafkaMessage, b: KafkaMessage): number {
+function compareKey(a: PulsarMessage, b: PulsarMessage): number {
   return a.key.localeCompare(b.key)
 }
 
-function compareValue(a: KafkaMessage, b: KafkaMessage): number {
+function compareValue(a: PulsarMessage, b: PulsarMessage): number {
   return a.value.localeCompare(b.value)
 }
 

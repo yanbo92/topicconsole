@@ -1,10 +1,10 @@
 import { memo } from 'react'
 import { formatRelativeTime } from '@shared/lib/formatters'
 import { cn } from '@/shared/lib/utils'
-import type { KafkaMessage } from '../model/types'
+import type { PulsarMessage } from '../model/types'
 
 interface Props {
-  message: KafkaMessage
+  message: PulsarMessage
   style?: React.CSSProperties
   decodedValue?: string | null
   onClick?: () => void
