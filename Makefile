@@ -1,7 +1,7 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
         harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke \
-        pulsar-down pulsar-clean generate clean help
+        pulsar-go-smoke pulsar-down pulsar-clean generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -X main.Version=$(VERSION)
@@ -66,6 +66,9 @@ pulsar-bootstrap: ## Create local Pulsar tenant/namespace/topic
 
 pulsar-smoke: ## Produce and consume one message on local Pulsar
 	./scripts/pulsar-local.sh smoke
+
+pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
+	KAFKALET_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn -run TestLocalPulsarSmoke -count=1
 
 pulsar-down: ## Stop local Pulsar standalone
 	./scripts/pulsar-local.sh down

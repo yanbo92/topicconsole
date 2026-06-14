@@ -16,6 +16,7 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Start local standalone: `make pulsar-up`
 - Create smoke resources: `make pulsar-bootstrap`
 - Produce and consume one smoke message on a temporary topic: `make pulsar-smoke`
+- Run Go client smoke test against local standalone: `make pulsar-go-smoke`
 - Stop container: `make pulsar-down`
 - Stop container and delete data volume: `make pulsar-clean`
 

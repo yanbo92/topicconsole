@@ -43,6 +43,7 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Add a tiny internal package or test helper that connects to local Pulsar and performs produce/read against the smoke topic.
    - Verify: Go test gated by an opt-in env var so normal `make verify` remains stable without Docker.
    - Commit: `test(pulsar): verify Go client against local standalone`
+   - Status: complete
 
 4. Domain model migration
    - Replace Kafka-shaped profile fields with Pulsar service/admin URL concepts.
