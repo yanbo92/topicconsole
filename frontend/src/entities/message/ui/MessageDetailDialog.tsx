@@ -58,7 +58,7 @@ export function MessageDetailDialog({ message, decodedValue, open, onOpenChange 
           <DialogTitle className="flex items-center justify-between text-sm">
             <span>Message Detail</span>
             <span className="font-mono text-muted-foreground text-xs">
-              P{message.partition} · #{message.offset}
+              P{message.partition} · #{message.entryId}
             </span>
           </DialogTitle>
         </DialogHeader>
@@ -83,7 +83,7 @@ export function MessageDetailDialog({ message, decodedValue, open, onOpenChange 
             </div>
             <div>
               <span className="text-muted-foreground">Entry ID</span>
-              <p className="font-mono">{message.offset}</p>
+              <p className="font-mono">{message.entryId}</p>
             </div>
           </div>
 

@@ -22,7 +22,7 @@ export function exportAsCsv(messages: PulsarMessage[], topic: string) {
   const rows = messages.map((m) =>
     [
       m.partition,
-      m.offset,
+      m.entryId,
       escape(m.timestamp),
       escape(m.key),
       escape(m.value),

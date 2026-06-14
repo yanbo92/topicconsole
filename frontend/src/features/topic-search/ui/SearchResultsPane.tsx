@@ -23,7 +23,7 @@ function matchToMessage(m: SearchMatch): PulsarMessage {
   return {
     topic: m.topic,
     partition: m.partition,
-    offset: m.offset,
+    entryId: m.entryId,
     key: m.key,
     value: m.value,
     timestamp: m.timestamp,

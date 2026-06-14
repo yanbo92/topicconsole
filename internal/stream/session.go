@@ -18,7 +18,7 @@ const (
 type PulsarMessage struct {
 	Topic     string    `json:"topic"`
 	Partition int32     `json:"partition"`
-	Offset    int64     `json:"offset"`
+	EntryID   int64     `json:"entryId"`
 	Key       string    `json:"key"`   // UTF-8 text, or base64 if binary
 	Value     string    `json:"value"` // UTF-8 text, or base64 if binary
 	Timestamp time.Time `json:"timestamp"`

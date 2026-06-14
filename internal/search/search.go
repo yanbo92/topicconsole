@@ -174,7 +174,7 @@ func (s *SearchSession) scanLoop(
 				emit(matchPrefix, SearchMatch{
 					Topic:     msg.Topic(),
 					Partition: pulsarPartition(msg.ID()),
-					Offset:    msg.ID().EntryID(),
+					EntryID:   msg.ID().EntryID(),
 					Key:       rawKey,
 					Value:     displayValue,
 					Timestamp: pulsarTimestamp(msg),

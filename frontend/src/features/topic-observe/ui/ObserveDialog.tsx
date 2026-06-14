@@ -51,7 +51,7 @@ export function ObserveDialog({
         brokerId,
         brokerName,
         topic,
-        startOffset: startMode,
+        startPosition: startMode,
         mode: 'observer',
       })
       onOpenChange(false)

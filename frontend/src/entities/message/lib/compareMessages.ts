@@ -3,9 +3,9 @@ import type { SortKey, SortState } from '../model/sort'
 
 type Comparator = (a: PulsarMessage, b: PulsarMessage) => number
 
-function comparePartitionOffset(a: PulsarMessage, b: PulsarMessage): number {
+function comparePartitionEntry(a: PulsarMessage, b: PulsarMessage): number {
   if (a.partition !== b.partition) return a.partition - b.partition
-  return a.offset - b.offset
+  return a.entryId - b.entryId
 }
 
 function compareTimestamp(a: PulsarMessage, b: PulsarMessage): number {
@@ -22,8 +22,8 @@ function compareValue(a: PulsarMessage, b: PulsarMessage): number {
 
 function baseFor(field: SortKey['field']): Comparator {
   switch (field) {
-    case 'partition-offset':
-      return comparePartitionOffset
+    case 'partition-entry':
+      return comparePartitionEntry
     case 'timestamp':
       return compareTimestamp
     case 'key':
@@ -39,7 +39,7 @@ export function getComparator(sorts: SortState): Comparator {
     return s.direction === 'asc' ? base : (a, b) => -base(a, b)
   })
   // Stable tiebreak so list positions stay predictable when sort keys tie.
-  chain.push(comparePartitionOffset)
+  chain.push(comparePartitionEntry)
 
   return (a, b) => {
     for (const cmp of chain) {

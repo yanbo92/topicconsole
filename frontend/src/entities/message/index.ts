@@ -2,13 +2,13 @@ export type { PulsarMessage } from './model/types'
 export type { SortField, SortDirection, SortKey, SortState } from './model/sort'
 export { DEFAULT_SORT } from './model/sort'
 export type {
-  OffsetFilter,
+  EntryFilter,
   TimestampFilter,
   ColumnFilterState,
 } from './model/filter'
 export {
   EMPTY_COLUMN_FILTER,
-  isOffsetFilterActive,
+  isEntryFilterActive,
   isTimestampFilterActive,
 } from './model/filter'
 export { getComparator } from './lib/compareMessages'

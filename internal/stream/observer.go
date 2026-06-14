@@ -32,7 +32,7 @@ func newObserver(
 	sessionID string,
 	serviceURL string,
 	topic string,
-	startOffset string,
+	startPosition string,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
@@ -43,7 +43,7 @@ func newObserver(
 
 	startMessageID := pulsar.LatestMessageID()
 	startInclusive := false
-	if startOffset == "earliest" {
+	if startPosition == "earliest" {
 		startMessageID = pulsar.EarliestMessageID()
 		startInclusive = true
 	}
@@ -86,7 +86,7 @@ func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) stri
 		emit(PulsarMessage{
 			Topic:     msg.Topic(),
 			Partition: pulsarPartition(msg.ID()),
-			Offset:    msg.ID().EntryID(),
+			EntryID:   msg.ID().EntryID(),
 			Key:       msg.Key(),
 			Value:     decode(msg.Payload()),
 			Timestamp: pulsarTimestamp(msg),

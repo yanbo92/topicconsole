@@ -1,7 +1,7 @@
-export interface OffsetFilter {
+export interface EntryFilter {
   partition: string
-  offsetMin: string
-  offsetMax: string
+  entryIdMin: string
+  entryIdMax: string
 }
 
 export interface TimestampFilter {
@@ -10,21 +10,21 @@ export interface TimestampFilter {
 }
 
 export interface ColumnFilterState {
-  offset: OffsetFilter
+  entry: EntryFilter
   timestamp: TimestampFilter
   key: string
   value: string
 }
 
 export const EMPTY_COLUMN_FILTER: ColumnFilterState = {
-  offset: { partition: '', offsetMin: '', offsetMax: '' },
+  entry: { partition: '', entryIdMin: '', entryIdMax: '' },
   timestamp: { from: '', to: '' },
   key: '',
   value: '',
 }
 
-export function isOffsetFilterActive(f: OffsetFilter): boolean {
-  return f.partition.trim() !== '' || f.offsetMin.trim() !== '' || f.offsetMax.trim() !== ''
+export function isEntryFilterActive(f: EntryFilter): boolean {
+  return f.partition.trim() !== '' || f.entryIdMin.trim() !== '' || f.entryIdMax.trim() !== ''
 }
 
 export function isTimestampFilterActive(f: TimestampFilter): boolean {

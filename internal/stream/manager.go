@@ -16,12 +16,8 @@ type EmitFunc func(eventName string, data any)
 
 // ObserverOpts configures a new observer session.
 type ObserverOpts struct {
-	// StartOffset: "latest" (default) | "earliest"
-	// Ignored when PartitionOffsets is non-nil.
-	StartOffset string
-	// PartitionOffsets, when non-nil, seeks each partition to an exact offset.
-	// Supersedes StartOffset.
-	PartitionOffsets map[int32]int64
+	// StartPosition: "latest" (default) | "earliest"
+	StartPosition string
 	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
 	Registry *schema.Registry
 }
@@ -29,9 +25,9 @@ type ObserverOpts struct {
 // ConsumerOpts configures a new Pulsar subscription session.
 type ConsumerOpts struct {
 	SubscriptionName string
-	// StartOffset: "latest" (default) | "earliest"
+	// StartPosition: "latest" (default) | "earliest"
 	// Applied only when the subscription cursor has no position yet.
-	StartOffset string
+	StartPosition string
 	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
 	Registry *schema.Registry
 }
@@ -60,7 +56,7 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts ObserverOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, topic, opts.StartOffset,
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, topic, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -80,7 +76,7 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.SubscriptionName, opts.StartOffset,
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.SubscriptionName, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)

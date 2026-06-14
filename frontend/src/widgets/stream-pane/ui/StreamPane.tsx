@@ -26,7 +26,7 @@ import { ProduceDialog } from '@features/message-produce'
 const ROW_HEIGHT = 36
 
 const COLUMNS: Array<{ field: SortField; label: string }> = [
-  { field: 'partition-offset', label: '#Entry' },
+  { field: 'partition-entry', label: '#Entry' },
   { field: 'timestamp', label: 'Timestamp' },
   { field: 'key', label: 'Key' },
   { field: 'value', label: 'Value' },
@@ -81,10 +81,10 @@ function StreamPaneInner() {
   // predictable "newest" position so we don't move the viewport.
   const primary = sort[0] ?? DEFAULT_SORT[0]
   const anchorsTail =
-    (primary.field === 'partition-offset' || primary.field === 'timestamp') &&
+    (primary.field === 'partition-entry' || primary.field === 'timestamp') &&
     primary.direction === 'asc'
   const anchorsHead =
-    (primary.field === 'partition-offset' || primary.field === 'timestamp') &&
+    (primary.field === 'partition-entry' || primary.field === 'timestamp') &&
     primary.direction === 'desc'
 
   useEffect(() => {
@@ -169,7 +169,7 @@ function StreamPaneInner() {
         <span className="text-muted-foreground">{session.brokerName}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground capitalize">
-          {session.mode === 'consumer' ? `subscription: ${session.subscriptionName}` : session.startOffset}
+          {session.mode === 'consumer' ? `subscription: ${session.subscriptionName}` : session.startPosition}
         </span>
         <span className="ml-1 tabular-nums text-muted-foreground/60">
           ({hasFilter ? `${messages.length}/` : ''}{allMessages.length.toLocaleString()})

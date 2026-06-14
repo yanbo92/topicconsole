@@ -53,7 +53,7 @@ func newConsumer(
 	serviceURL string,
 	topic string,
 	subscription string,
-	startOffset string,
+	startPosition string,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
@@ -63,7 +63,7 @@ func newConsumer(
 	}
 
 	initialPosition := pulsar.SubscriptionPositionLatest
-	if startOffset == "earliest" {
+	if startPosition == "earliest" {
 		initialPosition = pulsar.SubscriptionPositionEarliest
 	}
 
@@ -112,7 +112,7 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) stri
 		emit(PulsarMessage{
 			Topic:     msg.Topic(),
 			Partition: pulsarPartition(msg.ID()),
-			Offset:    msg.ID().EntryID(),
+			EntryID:   msg.ID().EntryID(),
 			Key:       msg.Key(),
 			Value:     decode(msg.Payload()),
 			Timestamp: pulsarTimestamp(msg),

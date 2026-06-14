@@ -1,5 +1,5 @@
 import { Input } from '@/shared/ui/input'
-import type { ColumnFilterState, OffsetFilter, TimestampFilter, SortField } from '@entities/message'
+import type { ColumnFilterState, EntryFilter, TimestampFilter, SortField } from '@entities/message'
 
 interface Props {
   field: SortField
@@ -9,8 +9,8 @@ interface Props {
 
 export function FilterInputs({ field, filter, onChange }: Props) {
   switch (field) {
-    case 'partition-offset':
-      return <OffsetInputs value={filter.offset} onChange={(v) => onChange({ ...filter, offset: v })} />
+    case 'partition-entry':
+      return <EntryInputs value={filter.entry} onChange={(v) => onChange({ ...filter, entry: v })} />
     case 'timestamp':
       return <TimestampInputs value={filter.timestamp} onChange={(v) => onChange({ ...filter, timestamp: v })} />
     case 'key':
@@ -20,12 +20,12 @@ export function FilterInputs({ field, filter, onChange }: Props) {
   }
 }
 
-function OffsetInputs({
+function EntryInputs({
   value,
   onChange,
 }: {
-  value: OffsetFilter
-  onChange: (v: OffsetFilter) => void
+  value: EntryFilter
+  onChange: (v: EntryFilter) => void
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -38,15 +38,15 @@ function OffsetInputs({
       />
       <div className="flex gap-1">
         <Input
-          value={value.offsetMin}
-          onChange={(e) => onChange({ ...value, offsetMin: e.target.value })}
+          value={value.entryIdMin}
+          onChange={(e) => onChange({ ...value, entryIdMin: e.target.value })}
           placeholder="entry ≥"
           className="h-6 text-xs font-mono flex-1"
           inputMode="numeric"
         />
         <Input
-          value={value.offsetMax}
-          onChange={(e) => onChange({ ...value, offsetMax: e.target.value })}
+          value={value.entryIdMax}
+          onChange={(e) => onChange({ ...value, entryIdMax: e.target.value })}
           placeholder="entry ≤"
           className="h-6 text-xs font-mono flex-1"
           inputMode="numeric"

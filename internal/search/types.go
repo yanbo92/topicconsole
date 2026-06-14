@@ -28,7 +28,7 @@ type SearchProgress struct {
 type SearchMatch struct {
 	Topic     string    `json:"topic"`
 	Partition int32     `json:"partition"`
-	Offset    int64     `json:"offset"`
+	EntryID   int64     `json:"entryId"`
 	Key       string    `json:"key"`
 	Value     string    `json:"value"`
 	Timestamp time.Time `json:"timestamp"`

@@ -1,5 +1,5 @@
 import type { PulsarMessage } from '../model/types'
-import type { ColumnFilterState, OffsetFilter, TimestampFilter } from '../model/filter'
+import type { ColumnFilterState, EntryFilter, TimestampFilter } from '../model/filter'
 
 function tryRegex(pattern: string): RegExp | null {
   try {
@@ -16,15 +16,15 @@ function parseIntOrNaN(value: string): number {
   return Number.isInteger(n) ? n : NaN
 }
 
-function matchesOffset(msg: PulsarMessage, f: OffsetFilter): boolean {
+function matchesEntry(msg: PulsarMessage, f: EntryFilter): boolean {
   const partition = parseIntOrNaN(f.partition)
   if (!Number.isNaN(partition) && msg.partition !== partition) return false
 
-  const min = parseIntOrNaN(f.offsetMin)
-  if (!Number.isNaN(min) && msg.offset < min) return false
+  const min = parseIntOrNaN(f.entryIdMin)
+  if (!Number.isNaN(min) && msg.entryId < min) return false
 
-  const max = parseIntOrNaN(f.offsetMax)
-  if (!Number.isNaN(max) && msg.offset > max) return false
+  const max = parseIntOrNaN(f.entryIdMax)
+  if (!Number.isNaN(max) && msg.entryId > max) return false
 
   return true
 }
@@ -56,7 +56,7 @@ export function applyColumnFilter(
 ): PulsarMessage[] {
   return messages.filter(
     (msg) =>
-      matchesOffset(msg, filter.offset) &&
+      matchesEntry(msg, filter.entry) &&
       matchesTimestamp(msg, filter.timestamp) &&
       matchesText(msg.key, filter.key) &&
       matchesText(msg.value, filter.value),

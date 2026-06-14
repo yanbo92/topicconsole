@@ -1,7 +1,7 @@
 import type { ColumnFilterState, SortField } from '@entities/message'
 import {
   EMPTY_COLUMN_FILTER,
-  isOffsetFilterActive,
+  isEntryFilterActive,
   isTimestampFilterActive,
 } from '@entities/message'
 
@@ -10,8 +10,8 @@ export function resetColumnFilter(
   field: SortField,
 ): ColumnFilterState {
   switch (field) {
-    case 'partition-offset':
-      return { ...filter, offset: EMPTY_COLUMN_FILTER.offset }
+    case 'partition-entry':
+      return { ...filter, entry: EMPTY_COLUMN_FILTER.entry }
     case 'timestamp':
       return { ...filter, timestamp: EMPTY_COLUMN_FILTER.timestamp }
     case 'key':
@@ -26,8 +26,8 @@ export function isColumnFilterActive(
   field: SortField,
 ): boolean {
   switch (field) {
-    case 'partition-offset':
-      return isOffsetFilterActive(filter.offset)
+    case 'partition-entry':
+      return isEntryFilterActive(filter.entry)
     case 'timestamp':
       return isTimestampFilterActive(filter.timestamp)
     case 'key':

@@ -14,7 +14,7 @@ export interface StreamSession {
   brokerId: string
   brokerName: string
   topic: string
-  startOffset: string
+  startPosition: string
   mode: 'observer' | 'consumer'
   subscriptionName?: string
   messages: PulsarMessage[]
@@ -58,7 +58,7 @@ function capMessages(messages: PulsarMessage[], sort: SortState): PulsarMessage[
   if (messages.length <= MAX_MESSAGES) return messages
   // Use the primary sort's direction to decide which end is "oldest" (arrival-wise).
   // For asc (newest at tail) drop from the head; for desc drop from the tail.
-  // When no sort is explicitly set, behave like default (partition-offset asc).
+  // When no sort is explicitly set, behave like default (partition-entry asc).
   const primary = sort[0]
   const direction = primary ? primary.direction : 'asc'
   return direction === 'asc'

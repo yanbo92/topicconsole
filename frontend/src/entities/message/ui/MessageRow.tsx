@@ -27,7 +27,7 @@ export const MessageRow = memo(function MessageRow({ message, style, decodedValu
       onClick={onClick}
     >
       <span className="font-mono text-muted-foreground tabular-nums truncate pr-2">
-        P{message.partition} · #{message.offset}
+        P{message.partition} · #{message.entryId}
       </span>
       <span className="text-muted-foreground/70 tabular-nums truncate pr-2">
         {formatRelativeTime(message.timestamp)}

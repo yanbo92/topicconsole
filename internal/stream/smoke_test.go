@@ -71,7 +71,7 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 		},
-	}, "", topic, ObserverOpts{StartOffset: "earliest"})
+	}, "", topic, ObserverOpts{StartPosition: "earliest"})
 	if err != nil {
 		t.Fatalf("start observer: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 		},
-	}, "", topic, ConsumerOpts{SubscriptionName: subscription, StartOffset: "earliest"})
+	}, "", topic, ConsumerOpts{SubscriptionName: subscription, StartPosition: "earliest"})
 	if err != nil {
 		t.Fatalf("start consumer: %v", err)
 	}

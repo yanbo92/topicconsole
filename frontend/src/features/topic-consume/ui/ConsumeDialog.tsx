@@ -49,7 +49,7 @@ export function ConsumeDialog({
   open,
   onOpenChange,
 }: Props) {
-  const [startOffset, setStartOffset] = useState<'latest' | 'earliest'>('latest')
+  const [startPosition, setStartPosition] = useState<'latest' | 'earliest'>('latest')
   const [error, setError] = useState<string | null>(null)
 
   const addSession = useSessionStore((s) => s.addSession)
@@ -62,14 +62,14 @@ export function ConsumeDialog({
   const onSubmit = async ({ subscriptionName }: FormValues) => {
     setError(null)
     try {
-      const sessionId = await StartConsumer(profileId, brokerId, topic, subscriptionName, startOffset)
+      const sessionId = await StartConsumer(profileId, brokerId, topic, subscriptionName, startPosition)
       addSession({
         id: sessionId,
         profileId,
         brokerId,
         brokerName,
         topic,
-        startOffset,
+        startPosition,
         mode: 'consumer',
         subscriptionName,
       })
@@ -128,8 +128,8 @@ export function ConsumeDialog({
                     <input
                       type="radio"
                       value={opt}
-                      checked={startOffset === opt}
-                      onChange={() => setStartOffset(opt)}
+                      checked={startPosition === opt}
+                      onChange={() => setStartPosition(opt)}
                       className="accent-primary"
                     />
                     <span className="capitalize">{opt}</span>

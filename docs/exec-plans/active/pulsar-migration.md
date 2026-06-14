@@ -199,6 +199,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `chore(pulsar): clean kafka ui terminology`
    - Status: complete
 
+10g. Pulsar-shaped field names
+   - Rename `KafkaMessage` to `PulsarMessage`.
+   - Rename subscription session fields from `groupId`/`GroupID` to `subscriptionName`.
+   - Rename message entry fields from `offset` to `entryId`, and start position fields from `startOffset` to `startPosition`.
+   - Verify: frontend lint/build, Go tests, local Pulsar smoke, and Wails browser smoke.
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
@@ -230,4 +237,3 @@ Each commit should have one small behavioral purpose and one matching verificati
 - Which Pulsar auth modes are required first: token, OAuth2, mTLS, or unauthenticated only.
 - Whether Schema Registry/Avro plugin behavior should be replaced by Pulsar Schema support or deferred.
 - Whether search by timestamp should use Pulsar message publish time, event time, or message ID positioning.
-- Whether legacy frontend/backend field names such as `groupID`, `KafkaMessage`, `partition`, and `offset` should be migrated now or kept as compatibility shims until generated binding churn is acceptable.

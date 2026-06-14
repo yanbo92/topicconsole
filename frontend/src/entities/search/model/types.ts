@@ -1,7 +1,7 @@
 export interface SearchMatch {
   topic: string
   partition: number
-  offset: number
+  entryId: number
   key: string
   value: string
   timestamp: string
