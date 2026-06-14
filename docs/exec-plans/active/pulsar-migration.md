@@ -146,6 +146,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): simplify topic create form`
    - Status: complete
 
+9a. Disable Kafka-only topic info view
+   - Replace the partition leader/ISR, consumer group lag, and config editor dialog with a Pulsar-safe metadata placeholder.
+   - Avoid calling Kafka-only topic metadata/config/group RPCs from the topic info action.
+   - Verify: frontend lint/build and full local verification.
+   - Commit: `feat(pulsar): disable kafka topic info view`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
