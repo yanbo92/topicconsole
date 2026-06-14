@@ -2,16 +2,16 @@ package search
 
 import "time"
 
-// SearchRequest describes what and how to search in a Kafka topic.
+// SearchRequest describes what and how to search in a Pulsar topic.
 type SearchRequest struct {
 	Topic         string  `json:"topic"`
 	KeyPattern    string  `json:"keyPattern"`
 	ValuePattern  string  `json:"valuePattern"`
-	Partitions    []int32 `json:"partitions"`    // empty = all
-	TimestampFrom *int64  `json:"timestampFrom"` // unix ms, nil = earliest
-	TimestampTo   *int64  `json:"timestampTo"`   // unix ms, nil = latest
-	MaxResults    int     `json:"maxResults"`     // default 1000
-	MaxScan       int64   `json:"maxScan"`        // default 1_000_000
+	Partitions    []int32 `json:"partitions"`    // reserved for partitioned-topic search
+	TimestampFrom *int64  `json:"timestampFrom"` // unix ms; currently unsupported for Pulsar search
+	TimestampTo   *int64  `json:"timestampTo"`   // unix ms; currently unsupported for Pulsar search
+	MaxResults    int     `json:"maxResults"`    // default 1000
+	MaxScan       int64   `json:"maxScan"`       // default 1_000_000
 	UseRegex      bool    `json:"useRegex"`
 }
 
@@ -35,7 +35,7 @@ type SearchMatch struct {
 	Headers   []Header  `json:"headers"`
 }
 
-// Header is a single Kafka record header.
+// Header is a single message property.
 type Header struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`

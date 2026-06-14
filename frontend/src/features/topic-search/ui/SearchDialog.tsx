@@ -36,8 +36,6 @@ export function SearchDialog({
   const [keyPattern, setKeyPattern] = useState('')
   const [valuePattern, setValuePattern] = useState('')
   const [useRegex, setUseRegex] = useState(false)
-  const [timestampFrom, setTimestampFrom] = useState('')
-  const [timestampTo, setTimestampTo] = useState('')
   const [maxResults, setMaxResults] = useState('1000')
   const [maxScan, setMaxScan] = useState('1000000')
   const [loading, setLoading] = useState(false)
@@ -76,8 +74,8 @@ export function SearchDialog({
         keyPattern: keyPattern.trim(),
         valuePattern: valuePattern.trim(),
         partitions: [] as number[],
-        timestampFrom: timestampFrom ? new Date(timestampFrom).getTime() : undefined,
-        timestampTo: timestampTo ? new Date(timestampTo).getTime() : undefined,
+        timestampFrom: undefined,
+        timestampTo: undefined,
         maxResults: parseInt(maxResults, 10) || 1000,
         maxScan: parseInt(maxScan, 10) || 1_000_000,
         useRegex,
@@ -144,26 +142,10 @@ export function SearchDialog({
             Use Regex
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label className="text-xs">From (optional)</Label>
-              <Input
-                type="datetime-local"
-                value={timestampFrom}
-                onChange={(e) => setTimestampFrom(e.target.value)}
-                className="h-8 text-xs"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">To (optional)</Label>
-              <Input
-                type="datetime-local"
-                value={timestampTo}
-                onChange={(e) => setTimestampTo(e.target.value)}
-                className="h-8 text-xs"
-              />
-            </div>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            Searches from the beginning of the topic until the scan or result limit is reached.
+          </p>
+
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
