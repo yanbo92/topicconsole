@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Kafkalet Browser",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "wails dev",
+      "cwd": "${workspaceFolder}",
+      "env": {
+        "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+      }
+    }
+  ]
+}
