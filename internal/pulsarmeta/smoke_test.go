@@ -86,4 +86,12 @@ func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
 	if !slices.Contains(subscriptions, Subscription{Topic: topicName, Name: subscriptionName}) {
 		t.Fatalf("subscriptions = %#v, want %s/%s", subscriptions, topicName, subscriptionName)
 	}
+
+	stats, err := GetNamespaceStats(ctx, admin, "codex", "default")
+	if err != nil {
+		t.Fatalf("namespace stats: %v", err)
+	}
+	if stats.TopicCount == 0 || stats.SubscriptionCount == 0 {
+		t.Fatalf("stats = %#v, want non-empty topic and subscription counts", stats)
+	}
 }

@@ -2,8 +2,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { RefreshCw, Loader2 } from 'lucide-react'
 
 import { IconButton } from '@/shared/ui/icon-button'
-import { GetClusterStats, type broker } from '@shared/api'
-import { cn } from '@shared/lib/utils'
+import { GetNamespaceStats, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
@@ -11,7 +10,7 @@ interface Props {
 }
 
 export function ClusterStatsBar({ profileId, brokerId }: Props) {
-  const [stats, setStats] = useState<broker.ClusterStats | null>(null)
+  const [stats, setStats] = useState<pulsarmeta.NamespaceStats | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
 
@@ -19,7 +18,7 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
     setLoading(true)
     setError(false)
     try {
-      setStats(await GetClusterStats(profileId, brokerId))
+      setStats(await GetNamespaceStats(profileId, brokerId))
     } catch {
       setError(true)
     } finally {
@@ -39,22 +38,14 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
         <Loader2 className="h-3 w-3 animate-spin" />
       ) : stats ? (
         <>
-          <StatItem label="Brokers" value={stats.brokerCount} />
+          <span className="font-mono text-foreground/75">
+            {stats.tenant}/{stats.namespace}
+          </span>
           <StatItem label="Topics" value={stats.topicCount} />
-          <StatItem label="Partitions" value={stats.totalPartitions} />
-          <StatItem
-            label="URP"
-            value={stats.underReplicatedPartitions}
-            alert={stats.underReplicatedPartitions > 0}
-          />
-          <StatItem
-            label="Offline"
-            value={stats.offlinePartitions}
-            alert={stats.offlinePartitions > 0}
-          />
+          <StatItem label="Subscriptions" value={stats.subscriptionCount} />
         </>
       ) : error ? (
-        <span className="text-destructive">Failed to load cluster stats</span>
+        <span className="text-destructive">Failed to load namespace stats</span>
       ) : null}
 
       <div className="ml-auto">
@@ -64,7 +55,7 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
           className="h-5 w-5"
           onClick={load}
           disabled={loading}
-          tooltip="Refresh cluster stats"
+          tooltip="Refresh namespace stats"
         >
           {loading ? (
             <Loader2 className="h-3 w-3 animate-spin" />
@@ -77,17 +68,9 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
   )
 }
 
-function StatItem({
-  label,
-  value,
-  alert = false,
-}: {
-  label: string
-  value: number
-  alert?: boolean
-}) {
+function StatItem({ label, value }: { label: string; value: number }) {
   return (
-    <span className={cn('tabular-nums', alert && 'font-semibold text-destructive')}>
+    <span className="tabular-nums">
       {label}: {value}
     </span>
   )
