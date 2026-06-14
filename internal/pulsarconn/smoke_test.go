@@ -64,3 +64,21 @@ func TestLocalPulsarSmoke(t *testing.T) {
 		t.Fatalf("payload mismatch: got %q want %q", got, payload)
 	}
 }
+
+func TestLocalPulsarConnectionSmoke(t *testing.T) {
+	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar integration test")
+	}
+
+	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = DefaultServiceURL
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	if err := TestConnection(ctx, Config{ServiceURL: serviceURL}); err != nil {
+		t.Fatalf("test connection: %v", err)
+	}
+}

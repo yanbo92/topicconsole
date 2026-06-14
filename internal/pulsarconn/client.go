@@ -1,6 +1,8 @@
 package pulsarconn
 
 import (
+	"context"
+	"fmt"
 	"strings"
 	"time"
 
@@ -8,6 +10,8 @@ import (
 )
 
 const DefaultServiceURL = "pulsar://localhost:6650"
+
+const DefaultProbeTopic = "persistent://public/default/kafkalet-connection-probe"
 
 type Config struct {
 	ServiceURL        string
@@ -23,6 +27,30 @@ func NewClient(cfg Config) (pulsar.Client, error) {
 		OperationTimeout:  cfg.OperationTimeout,
 		ConnectionTimeout: cfg.ConnectionTimeout,
 	})
+}
+
+func TestConnection(ctx context.Context, cfg Config) error {
+	client, err := NewClient(cfg)
+	if err != nil {
+		return fmt.Errorf("create Pulsar client: %w", err)
+	}
+	defer client.Close()
+
+	errCh := make(chan error, 1)
+	go func() {
+		_, err := client.TopicPartitions(DefaultProbeTopic)
+		errCh <- err
+	}()
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case err := <-errCh:
+		if err != nil {
+			return fmt.Errorf("lookup Pulsar topic partitions: %w", err)
+		}
+		return nil
+	}
 }
 
 func (cfg Config) withDefaults() Config {

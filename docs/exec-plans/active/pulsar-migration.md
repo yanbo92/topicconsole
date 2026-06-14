@@ -62,6 +62,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): add profile connection config`
    - Status: complete
 
+5a. Pulsar connection test path
+   - Replace Kafka ApiVersions connection tests with Pulsar client lookup against a probe topic.
+   - Verify: pulsarconn tests, local Pulsar integration smoke, and full local verification.
+   - Commit: `feat(pulsar): use pulsar connection test`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
