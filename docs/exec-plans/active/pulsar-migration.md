@@ -56,6 +56,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): add admin client`
    - Status: complete
 
+4b. Pulsar profile connection config
+   - Add Pulsar service/admin URL plus tenant/namespace fields while keeping legacy addresses compatible.
+   - Verify: profile default tests plus full local verification.
+   - Commit: `feat(pulsar): add profile connection config`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
