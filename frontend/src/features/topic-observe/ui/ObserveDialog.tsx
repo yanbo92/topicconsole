@@ -10,12 +10,11 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
-import { Input } from '@/shared/ui/input'
 
-import { StartObserver, StartObserverAtTimestamp } from '@shared/api'
+import { StartObserver } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 
-type StartMode = 'latest' | 'earliest' | 'timestamp'
+type StartMode = 'latest' | 'earliest'
 
 interface Props {
   profileId: string
@@ -35,7 +34,6 @@ export function ObserveDialog({
   onOpenChange,
 }: Props) {
   const [startMode, setStartMode] = useState<StartMode>('latest')
-  const [timestamp, setTimestamp] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -45,27 +43,7 @@ export function ObserveDialog({
     setLoading(true)
     setError(null)
     try {
-      let sessionId: string
-      let displayOffset: string
-
-      if (startMode === 'timestamp') {
-        if (!timestamp) {
-          setError('Select a timestamp')
-          setLoading(false)
-          return
-        }
-        const ms = new Date(timestamp).getTime()
-        if (isNaN(ms)) {
-          setError('Invalid timestamp')
-          setLoading(false)
-          return
-        }
-        sessionId = await StartObserverAtTimestamp(profileId, brokerId, topic, ms)
-        displayOffset = `ts:${timestamp}`
-      } else {
-        sessionId = await StartObserver(profileId, brokerId, topic, startMode)
-        displayOffset = startMode
-      }
+      const sessionId = await StartObserver(profileId, brokerId, topic, startMode)
 
       addSession({
         id: sessionId,
@@ -73,7 +51,7 @@ export function ObserveDialog({
         brokerId,
         brokerName,
         topic,
-        startOffset: displayOffset,
+        startOffset: startMode,
         mode: 'observer',
       })
       onOpenChange(false)
@@ -110,8 +88,7 @@ export function ObserveDialog({
               {(
                 [
                   { value: 'latest', label: 'Latest', desc: 'From now (new messages only)' },
-                  { value: 'earliest', label: 'From beginning', desc: 'Read all messages from offset 0' },
-                  { value: 'timestamp', label: 'From date/time', desc: 'Seek to a specific point in time' },
+                  { value: 'earliest', label: 'From beginning', desc: 'Read all available messages' },
                 ] as const
               ).map(({ value: opt, label, desc }) => (
                 <label key={opt} className="flex items-start gap-1.5 cursor-pointer">
@@ -129,15 +106,6 @@ export function ObserveDialog({
                 </label>
               ))}
             </div>
-
-            {startMode === 'timestamp' && (
-              <Input
-                type="datetime-local"
-                value={timestamp}
-                onChange={(e) => setTimestamp(e.target.value)}
-                className="h-8 text-xs"
-              />
-            )}
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}

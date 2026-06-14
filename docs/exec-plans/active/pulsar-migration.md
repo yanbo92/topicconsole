@@ -153,6 +153,13 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): disable kafka topic info view`
    - Status: complete
 
+9b. Disable unsupported timestamp observe UI
+   - Remove timestamp observe option until Pulsar reader seek-by-time semantics are implemented.
+   - Keep latest and earliest observer starts wired to Pulsar readers.
+   - Verify: frontend lint/build and full local verification.
+   - Commit: `feat(pulsar): hide timestamp observe option`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
