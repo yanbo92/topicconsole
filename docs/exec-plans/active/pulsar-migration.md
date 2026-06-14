@@ -68,6 +68,12 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
    - Commit: `feat(pulsar): use pulsar connection test`
    - Status: complete
 
+5b. Pulsar topic listing path
+   - Replace App topic list with Pulsar Admin REST for the configured tenant/namespace.
+   - Verify: pulsarmeta tests, local Pulsar integration smoke, and full local verification.
+   - Commit: `feat(pulsar): list topics via admin api`
+   - Status: complete
+
 5. Backend feature migration
    - Replace `internal/broker` Kafka metadata with Pulsar admin API or client-backed equivalents.
    - Replace stream observe with Pulsar reader sessions.
