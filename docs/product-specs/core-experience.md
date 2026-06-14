@@ -1,0 +1,28 @@
+# Core Experience
+
+## Target User
+
+A developer or operator who needs to inspect or interact with Kafka clusters quickly from a desktop app without setting up a heavyweight local stack.
+
+## Core Flows
+
+1. Create or switch an environment profile.
+2. Add a broker, configure auth/TLS, and test the connection before saving.
+3. Browse topics and open a broker dashboard.
+4. Observe a topic without consumer-group side effects.
+5. Consume with a group when offset commits are desired.
+6. Search history, inspect decoded messages, and export message buffers.
+7. Produce messages or run targeted admin tasks when needed.
+
+## Must-Have Behaviors
+
+- Startup and navigation should feel light.
+- The app should connect directly to brokers with no mandatory local server process.
+- Credential handling should remain local-first and security-conscious.
+- Decoder plugins and Schema Registry integration should improve visibility without blocking basic message access.
+
+## UX Guardrails
+
+- Users should always know which profile and broker they are operating against.
+- Safe read paths should be easy to discover before destructive admin paths.
+- Settings flows should make misconfiguration obvious early through validation and connection tests.

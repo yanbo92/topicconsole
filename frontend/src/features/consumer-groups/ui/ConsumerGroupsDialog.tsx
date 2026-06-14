@@ -57,7 +57,6 @@ export function ConsumerGroupsDialog({ profileId, brokerId, brokerName, open, on
 
   useEffect(() => {
     if (open) load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const handleToggleGroup = async (groupId: string) => {

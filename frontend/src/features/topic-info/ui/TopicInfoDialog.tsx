@@ -52,7 +52,6 @@ export function TopicInfoDialog({ profileId, brokerId, topic, open, onOpenChange
 
   useEffect(() => {
     if (open) load()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const handleStartEdit = (key: string, value: string) => {

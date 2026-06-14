@@ -38,7 +38,6 @@ export function applyPlugin(
     for (const h of msg.headers ?? []) {
       headers[h.key] = h.value
     }
-    // eslint-disable-next-line no-new-func
     const fn = new Function('value', 'key', 'headers', matching.script)
     const result = fn(msg.value, msg.key, headers)
     return typeof result === 'string' ? result : JSON.stringify(result, null, 2)

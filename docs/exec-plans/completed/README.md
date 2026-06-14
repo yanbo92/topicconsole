@@ -1,0 +1,5 @@
+# Completed Plans
+
+Move finished execution plans here instead of deleting them. They become part of the repository memory for future changes.
+
+There are no archived plans yet.

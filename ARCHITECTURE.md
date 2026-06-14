@@ -1,0 +1,65 @@
+# ARCHITECTURE.md
+
+## Topology
+
+- `main.go` boots Wails, embeds `frontend/dist`, and binds a single `App`.
+- `app.go` is the Wails RPC boundary. Public methods on `App` are callable from the frontend.
+- `internal/` contains the backend domain logic, persistence, broker integrations, and lifecycle managers.
+- `frontend/src/` contains the React desktop UI. `frontend/src/shared/api/index.ts` is the frontend entry point for Wails RPC bindings.
+- `frontend/wailsjs/` is generated from the Go surface and is not a hand-edited source of truth.
+- Runtime user state lives outside the repository in the OS config directory and keychain.
+
+## Startup And Event Flow
+
+1. `main.go` calls `wails.Run(...)` with `App` bound into the runtime.
+2. `App.startup()` initializes profile storage, plugin storage, stream/search managers, broker client pool, metadata cache, schema registries, and the async update check.
+3. Frontend code calls generated Wails bindings through `@shared/api`.
+4. Long-running stream and search sessions emit events back to the frontend through `runtime.EventsEmit`.
+5. Frontend Zustand stores and feature UIs reconcile RPC responses plus event streams into visible state.
+
+## Backend Package Map
+
+| Path | Responsibility | Notes |
+| --- | --- | --- |
+| `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
+| `internal/broker` | Kafka client factory, pool, metadata, produce, timeouts, caches | Uses `franz-go`; pooled per broker and credential. |
+| `internal/config` | OS config path resolution | Owns `profiles.json` and `plugins.json` locations. |
+| `internal/plugin` | Decoder plugin model and persistence | Plugins are stored in user config, scripts execute in the frontend JS engine. |
+| `internal/profile` | Profile and broker data model, JSON storage, keychain and encrypted fallback secrets | This is the source of truth for user connection config. |
+| `internal/schema` | Confluent-compatible Schema Registry access and Avro decode | Registry uses an LRU cache. |
+| `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
+| `internal/stream` | Observer and consumer session lifecycle | Owns streaming session creation, commit, and shutdown. |
+| `internal/updater` | Release update checks | Runs asynchronously after startup. |
+
+## Frontend Shape
+
+- `frontend/src/app/` wires providers, error boundaries, styles, and the minimal router.
+- `frontend/src/pages/` owns top-level screens. Today the app is effectively two views: the main shell and settings.
+- `frontend/src/widgets/` composes major panes such as the sidebar, dashboard, stream pane, and profile bar.
+- `frontend/src/features/` owns task-focused UI such as broker connect, topic observe/consume, plugin management, and update checks.
+- `frontend/src/entities/` owns reusable domain state, types, and small UI units.
+- `frontend/src/shared/` holds UI primitives, formatting helpers, config, and the Wails API facade.
+
+## State And Persistence
+
+- Profiles, brokers, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
+- Plugin definitions are stored in `plugins.json` under the OS config dir.
+- SASL passwords and Schema Registry passwords live in the OS keychain when available.
+- If the OS keychain is unavailable, secrets fall back to the encrypted `secrets.enc` file managed by `internal/profile/secret_store.go`.
+- TLS certificate settings store file paths only; the certificate files themselves stay outside the repository.
+
+## High-Value Invariants
+
+- `App` should orchestrate, not contain business logic.
+- Long-lived background work must have an explicit shutdown path on app shutdown and profile switch.
+- Frontend code should not reach into generated Wails bindings directly; keep the indirection through `@shared/api`.
+- User-destructive Kafka actions should remain explicit product actions, not hidden side effects.
+- Repo-local docs should explain recurring architecture and product choices that an agent cannot infer from filenames alone.
+
+## Common Change Routing
+
+- Add or change a Wails API method: `app.go`, related `internal/*`, then `make generate`.
+- Change profile storage or secret handling: `internal/profile/`, `internal/config/`, then update `docs/SECURITY.md`.
+- Change Kafka runtime behavior: `internal/broker/`, `internal/stream/`, `internal/search/`, then update `docs/RELIABILITY.md`.
+- Change settings workflows: `frontend/src/pages/settings/`, relevant `features/broker-connect/`, maybe `entities/profile/`.
+- Change stream UI behavior: `frontend/src/widgets/stream-pane/`, `entities/message/`, and session stores.

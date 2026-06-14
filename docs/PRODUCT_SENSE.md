@@ -1,0 +1,35 @@
+# PRODUCT_SENSE.md
+
+## Product Promise
+
+`kafkalet` should feel like a lightweight developer tool, not a heavy Kafka control plane. The README establishes the core promise: direct broker connectivity, fast startup, low side effects, and secure local credential handling.
+
+## Principles To Preserve
+
+- Prefer clarity over configurability that users did not ask for.
+- Keep the app usable as a self-contained desktop binary without requiring Docker, a JVM, or a hosted control plane.
+- Observer mode is a core differentiator and must remain easy to find and safe to use.
+- Credentials should remain local-first and out of plain repo or app config files.
+- Feature work should keep common developer workflows fast: connect, inspect, search, consume, produce, and adjust settings without mode confusion.
+
+## Key User Jobs
+
+1. Create and switch between environment-scoped profiles such as prod, staging, and dev.
+2. Add brokers, test connectivity, and manage multiple credentials per broker.
+3. Inspect topics and messages without consumer-group side effects when desired.
+4. Join a consumer group intentionally when offset commit behavior is wanted.
+5. Search, decode, and export messages with enough context to debug real systems.
+6. Perform focused admin tasks without turning the app into an all-purpose platform console.
+
+## Product Guardrails
+
+- Secrets should not leak into `profiles.json`, logs, or screenshots.
+- Admin actions should remain explicit and reversible where possible.
+- Schema Registry support and decoder plugins are additive helpers; raw message access must still work without them.
+- Settings flows should continue to support "test before save" behavior for broker connectivity.
+
+## Non-Goals For This Repo
+
+- Running or provisioning Kafka clusters
+- Multi-user cloud collaboration features
+- A general-purpose enterprise governance console

@@ -35,7 +35,6 @@ export function MessageRatePanel({ profileId, brokerId }: Props) {
       EventsOff(eventName)
       StopRateWatcher(brokerId)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profileId, brokerId])
 
   if (waiting) {

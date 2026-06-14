@@ -1,6 +1,6 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
-        generate clean help
+        harness-check verify generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -X main.Version=$(VERSION)
@@ -49,6 +49,11 @@ frontend-lint: ## Run frontend ESLint
 	cd frontend && npm run lint
 
 lint: vet frontend-lint ## Run all linters (go vet + eslint)
+
+harness-check: ## Validate harness docs structure
+	./scripts/check-harness.sh
+
+verify: harness-check check frontend-lint frontend-build ## Run full local verification
 
 # ── Frontend ───────────────────────────────────────────────────────────────────
 

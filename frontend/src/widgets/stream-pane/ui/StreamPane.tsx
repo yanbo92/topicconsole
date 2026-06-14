@@ -94,7 +94,6 @@ function StreamPaneInner() {
     } else if (anchorsHead) {
       virtualizer.scrollToIndex(0, { behavior: 'auto' })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allMessages.length, anchorsTail, anchorsHead])
 
   // RAF-batched merge to keep sort cost amortized under high throughput.

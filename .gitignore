@@ -10,7 +10,6 @@ Thumbs.db
 # Claude
 .claude/
 CLAUDE.md
-docs/*
 
 # Go
 *.exe
