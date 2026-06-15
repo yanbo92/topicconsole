@@ -6,6 +6,7 @@
 - `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, broker selection, settings toggle, and dashboard/stream split layout.
 - `frontend/src/pages/settings/ui/SettingsPage.tsx` owns profile CRUD, broker management, import/export, update checks, and plugin management entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
+- `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
 
 ## Directory Roles
 
@@ -26,6 +27,7 @@
 - Keep view-specific state close to the page or feature that owns it. Use shared Zustand stores only for cross-cutting desktop state.
 - Preserve the current alias scheme from `frontend/vite.config.ts` and `frontend/tsconfig.json`.
 - Treat `frontend/wailsjs/` as derived output. Fix the Go source of truth, then regenerate.
+- Keep Pulsar terms aligned with common Pulsar Chinese usage: topic = 主题, subscription = 订阅, tenant = 租户, namespace = 命名空间, producer = 生产者, consumer = 消费者.
 - For Codex browser smoke checks, use the documented Wails browser path in [SELF_TEST.md](SELF_TEST.md).
 
 ## Browser Smoke Mode

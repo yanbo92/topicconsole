@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { Settings, Sun, Moon } from 'lucide-react'
+import { Languages, Settings, Sun, Moon } from 'lucide-react'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Separator } from '@/shared/ui/separator'
 import { APP_NAME } from '@/shared/config'
 import { ProfileSwitcher } from '@features/profile-switcher'
 import { useTheme } from '@shared/lib/useTheme'
+import { useI18n } from '@/shared/lib/i18n'
 
 interface Props {
   onSettingsClick?: () => void
@@ -12,6 +13,7 @@ interface Props {
 
 export function ProfileBar({ onSettingsClick }: Props) {
   const { theme, toggle } = useTheme()
+  const { locale, toggleLocale, t } = useI18n()
 
   // Cmd/Ctrl+, → settings
   useEffect(() => {
@@ -37,8 +39,17 @@ export function ProfileBar({ onSettingsClick }: Props) {
         variant="ghost"
         size="icon"
         className="h-7 w-7"
+        onClick={toggleLocale}
+        tooltip={locale === 'zh-CN' ? t('Switch to English') : t('Switch to Chinese')}
+      >
+        <Languages className="h-4 w-4" />
+      </IconButton>
+      <IconButton
+        variant="ghost"
+        size="icon"
+        className="h-7 w-7"
         onClick={toggle}
-        tooltip={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+        tooltip={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
       >
         {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </IconButton>
@@ -47,7 +58,7 @@ export function ProfileBar({ onSettingsClick }: Props) {
         size="icon"
         className="h-7 w-7"
         onClick={onSettingsClick}
-        tooltip="Settings (⌘,)"
+        tooltip={t('Settings (⌘,)')}
       >
         <Settings className="h-4 w-4" />
       </IconButton>
