@@ -9,8 +9,8 @@ import (
 	"kafkalet/internal/pulsarconn"
 )
 
-func ProduceMessage(ctx context.Context, serviceURL string, req broker.ProduceRequest) error {
-	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+func ProduceMessage(ctx context.Context, serviceURL, authToken string, req broker.ProduceRequest) error {
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		return fmt.Errorf("create Pulsar client: %w", err)
 	}

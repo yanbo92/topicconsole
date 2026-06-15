@@ -1,7 +1,9 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
         harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke \
-        pulsar-go-smoke pulsar-down pulsar-clean generate clean help
+        pulsar-go-smoke pulsar-token-up pulsar-token-bootstrap \
+        pulsar-token-smoke pulsar-token-go-smoke pulsar-token-down \
+        pulsar-token-clean generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -X main.Version=$(VERSION)
@@ -70,11 +72,33 @@ pulsar-smoke: ## Produce and consume one message on local Pulsar
 pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
 	KAFKALET_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
+pulsar-token-up: ## Start local token-auth Pulsar standalone with Docker
+	./scripts/pulsar-token-local.sh up
+
+pulsar-token-bootstrap: ## Create local token-auth Pulsar tenant/namespace/topic
+	./scripts/pulsar-token-local.sh bootstrap
+
+pulsar-token-smoke: ## Produce and consume one message on token-auth local Pulsar
+	./scripts/pulsar-token-local.sh smoke
+
+pulsar-token-go-smoke: pulsar-token-bootstrap ## Run Go integration smoke test against token-auth local Pulsar
+	KAFKALET_PULSAR_INTEGRATION=1 \
+	KAFKALET_PULSAR_URL=$${KAFKALET_PULSAR_URL:-pulsar://localhost:16650} \
+	KAFKALET_PULSAR_ADMIN_URL=$${KAFKALET_PULSAR_ADMIN_URL:-http://localhost:18082} \
+	KAFKALET_PULSAR_TOKEN="$$(./scripts/pulsar-token-local.sh token)" \
+	go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
+
 pulsar-down: ## Stop local Pulsar standalone
 	./scripts/pulsar-local.sh down
 
 pulsar-clean: ## Stop local Pulsar standalone and remove its data volume
 	./scripts/pulsar-local.sh clean
+
+pulsar-token-down: ## Stop local token-auth Pulsar standalone
+	./scripts/pulsar-token-local.sh down
+
+pulsar-token-clean: ## Stop local token-auth Pulsar standalone and remove its data volume/token dir
+	./scripts/pulsar-token-local.sh clean
 
 # ── Frontend ───────────────────────────────────────────────────────────────────
 

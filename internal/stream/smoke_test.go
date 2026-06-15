@@ -24,6 +24,7 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -33,14 +34,14 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	payload := fmt.Sprintf("codex-pulsar-observer-%d", runID)
 
-	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
 		}
 	}()
 
-	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, broker.ProduceRequest{
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
 		Topic: topic,
 		Key:   "observer-key",
 		Value: payload,
@@ -71,7 +72,7 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 		},
-	}, "", topic, ObserverOpts{StartPosition: "earliest"})
+	}, authToken, topic, ObserverOpts{StartPosition: "earliest"})
 	if err != nil {
 		t.Fatalf("start observer: %v", err)
 	}
@@ -107,6 +108,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -117,14 +119,14 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	subscription := fmt.Sprintf("codex-sub-%d", runID)
 	payload := fmt.Sprintf("codex-pulsar-consumer-%d", runID)
 
-	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
 		}
 	}()
 
-	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, broker.ProduceRequest{
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
 		Topic: topic,
 		Key:   "consumer-key",
 		Value: payload,
@@ -152,7 +154,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 		},
-	}, "", topic, ConsumerOpts{SubscriptionName: subscription, StartPosition: "earliest"})
+	}, authToken, topic, ConsumerOpts{SubscriptionName: subscription, StartPosition: "earliest"})
 	if err != nil {
 		t.Fatalf("start consumer: %v", err)
 	}
@@ -174,7 +176,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	}
 	manager.StopAll()
 
-	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		t.Fatalf("create Pulsar client: %v", err)
 	}

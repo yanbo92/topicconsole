@@ -34,3 +34,10 @@ func TestConfigAcceptsCustomTimeouts(t *testing.T) {
 		t.Fatalf("connection timeout changed")
 	}
 }
+
+func TestConfigPreservesAuthToken(t *testing.T) {
+	cfg := (Config{AuthToken: "secret"}).withDefaults()
+	if cfg.AuthToken != "secret" {
+		t.Fatalf("auth token = %q", cfg.AuthToken)
+	}
+}

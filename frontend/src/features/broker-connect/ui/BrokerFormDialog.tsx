@@ -80,12 +80,7 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
       srPassword: '',
       initialCredName: '',
       initialCredMechanism: 'NONE',
-      initialCredUsername: '',
       initialCredPassword: '',
-      initialCredOAuthTokenURL: '',
-      initialCredOAuthClientId: '',
-      initialCredOAuthScopes: '',
-      initialCredOAuthExtensions: [],
     },
   })
 
@@ -107,12 +102,7 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
         srPassword: '',
         initialCredName: '',
         initialCredMechanism: 'NONE',
-        initialCredUsername: '',
         initialCredPassword: '',
-        initialCredOAuthTokenURL: '',
-        initialCredOAuthClientId: '',
-        initialCredOAuthScopes: '',
-        initialCredOAuthExtensions: [],
       })
       editTest.resetResult()
       addTest.resetResult()
@@ -177,31 +167,17 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
 
       // Add initial credential for new brokers (skip if no auth)
       if (!isEdit && values.initialCredMechanism !== 'NONE' && values.initialCredName.trim()) {
-        const mechanism = values.initialCredMechanism
-        const isOAuth = mechanism === 'OAUTHBEARER'
-        const extensions = Object.fromEntries(
-          values.initialCredOAuthExtensions.filter(e => e.key.trim()).map(e => [e.key.trim(), e.value])
-        )
         const newCred = await AddBrokerCredential(profileId, savedBroker.id, {
           id: '',
           name: values.initialCredName.trim(),
-          sasl: isOAuth
-            ? {
-                mechanism: 'OAUTHBEARER',
-                username: '',
-                oauthTokenURL: values.initialCredOAuthTokenURL,
-                oauthClientID: values.initialCredOAuthClientId,
-                oauthScopes: values.initialCredOAuthScopes.split(' ').filter(Boolean),
-                oauthExtensions: extensions,
-              }
-            : {
-                mechanism,
-                username: values.initialCredUsername,
-                oauthTokenURL: '',
-                oauthClientID: '',
-                oauthScopes: [],
-                oauthExtensions: {},
-              },
+          sasl: {
+            mechanism: 'OAUTHBEARER',
+            username: '',
+            oauthTokenURL: '',
+            oauthClientID: '',
+            oauthScopes: [],
+            oauthExtensions: {},
+          },
         } as unknown as profile.NamedCredential) as unknown as NamedCredential
 
         if (values.initialCredPassword) {

@@ -19,7 +19,8 @@ func TestLocalPulsarMetaSmoke(t *testing.T) {
 	}
 
 	adminURL := os.Getenv("KAFKALET_PULSAR_ADMIN_URL")
-	client := pulsaradmin.NewClient(adminURL)
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
+	client := pulsaradmin.NewClientWithToken(adminURL, authToken)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -47,6 +48,7 @@ func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -56,14 +58,18 @@ func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	subscriptionName := fmt.Sprintf("codex-sub-%d", runID)
 
-	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
 		}
 	}()
 
-	client, err := pulsar.NewClient(pulsar.ClientOptions{URL: serviceURL})
+	clientOpts := pulsar.ClientOptions{URL: serviceURL}
+	if authToken != "" {
+		clientOpts.Authentication = pulsar.NewAuthenticationToken(authToken)
+	}
+	client, err := pulsar.NewClient(clientOpts)
 	if err != nil {
 		t.Fatalf("create pulsar client: %v", err)
 	}

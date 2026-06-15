@@ -31,12 +31,13 @@ func newObserver(
 	appCtx context.Context,
 	sessionID string,
 	serviceURL string,
+	authToken string,
 	topic string,
 	startPosition string,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
-	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		return nil, fmt.Errorf("observer %s: %w", sessionID, err)
 	}

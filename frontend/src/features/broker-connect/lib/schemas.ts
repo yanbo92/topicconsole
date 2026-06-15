@@ -18,12 +18,7 @@ export const baseSchema = z.object({
   // Initial user fields (add mode only)
   initialCredName: z.string(),
   initialCredMechanism: z.string(),
-  initialCredUsername: z.string(),
   initialCredPassword: z.string(),
-  initialCredOAuthTokenURL: z.string(),
-  initialCredOAuthClientId: z.string(),
-  initialCredOAuthScopes: z.string(),
-  initialCredOAuthExtensions: z.array(z.object({ key: z.string(), value: z.string() })),
 })
 
 export function buildSchema(isEdit: boolean) {
@@ -35,16 +30,10 @@ export function buildSchema(isEdit: boolean) {
     }
     const isOAuth = data.initialCredMechanism === 'OAUTHBEARER'
     if (!isOAuth) {
-      if (!data.initialCredUsername.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredUsername'] })
-      }
-      if (!data.initialCredPassword) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredPassword'] })
-      }
-    } else {
-      if (!data.initialCredPassword) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredPassword'] })
-      }
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Unsupported auth mode', path: ['initialCredMechanism'] })
+    }
+    if (!data.initialCredPassword) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredPassword'] })
     }
   })
 }
@@ -54,8 +43,7 @@ export type FormValues = z.infer<typeof baseSchema>
 export const credSchema = z.object({
   credName: z.string().min(1, 'Required'),
   credMechanism: z.string(),
-  credUsername: z.string(),
-  credPassword: z.string(),
+  credPassword: z.string().min(1, 'Required'),
 })
 
 export type CredFormValues = z.infer<typeof credSchema>
@@ -68,12 +56,7 @@ export function buildTestParams(values: {
   tlsClientKeyPath: string
   tlsInsecureSkipVerify: boolean
   initialCredMechanism: string
-  initialCredUsername: string
   initialCredPassword: string
-  initialCredOAuthTokenURL: string
-  initialCredOAuthClientId: string
-  initialCredOAuthScopes: string
-  initialCredOAuthExtensions: { key: string; value: string }[]
 }) {
   const addresses = [values.serviceURL.trim()].filter(Boolean)
   const mechanism = values.initialCredMechanism
@@ -82,9 +65,6 @@ export function buildTestParams(values: {
     const sasl = { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
     return { addresses, tls, sasl, password: '' }
   }
-  const isOAuth = mechanism === 'OAUTHBEARER'
-  const sasl = isOAuth
-    ? { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: values.initialCredOAuthTokenURL, oauthClientID: values.initialCredOAuthClientId, oauthScopes: values.initialCredOAuthScopes.split(' ').filter(Boolean), oauthExtensions: Object.fromEntries(values.initialCredOAuthExtensions.filter(e => e.key.trim()).map(e => [e.key.trim(), e.value])) } as unknown as profile.SASLConfig
-    : { mechanism, username: values.initialCredUsername, oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
+  const sasl = { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} } as unknown as profile.SASLConfig
   return { addresses, tls, sasl, password: values.initialCredPassword }
 }

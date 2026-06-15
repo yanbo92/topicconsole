@@ -54,7 +54,19 @@ ensure_topic() {
   if exec_pulsar bin/pulsar-admin topics list "$TENANT/$NAMESPACE" | grep -Fxq "$TOPIC"; then
     return 0
   fi
-  exec_pulsar bin/pulsar-admin topics create "$TOPIC"
+  attempts="${PULSAR_TOPIC_READY_ATTEMPTS:-30}"
+  i=1
+  while [ "$i" -le "$attempts" ]; do
+    if exec_pulsar bin/pulsar-admin topics create "$TOPIC"; then
+      return 0
+    fi
+    sleep 2
+    i=$((i + 1))
+  done
+
+  echo "Pulsar topic service did not become ready after $attempts attempts" >&2
+  compose logs --tail=120 "$SERVICE" >&2 || true
+  return 1
 }
 
 bootstrap() {

@@ -15,6 +15,7 @@ const DefaultProbeTopic = "persistent://public/default/kafkalet-connection-probe
 
 type Config struct {
 	ServiceURL        string
+	AuthToken         string
 	OperationTimeout  time.Duration
 	ConnectionTimeout time.Duration
 }
@@ -22,11 +23,15 @@ type Config struct {
 func NewClient(cfg Config) (pulsar.Client, error) {
 	cfg = cfg.withDefaults()
 
-	return pulsar.NewClient(pulsar.ClientOptions{
+	opts := pulsar.ClientOptions{
 		URL:               cfg.ServiceURL,
 		OperationTimeout:  cfg.OperationTimeout,
 		ConnectionTimeout: cfg.ConnectionTimeout,
-	})
+	}
+	if cfg.AuthToken != "" {
+		opts.Authentication = pulsar.NewAuthenticationToken(cfg.AuthToken)
+	}
+	return pulsar.NewClient(opts)
 }
 
 func TestConnection(ctx context.Context, cfg Config) error {

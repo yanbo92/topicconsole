@@ -14,13 +14,6 @@ import {
 } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select'
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -81,8 +74,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
     resolver: zodResolver(credSchema),
     defaultValues: {
       credName: '',
-      credMechanism: 'PLAIN',
-      credUsername: '',
+      credMechanism: 'OAUTHBEARER',
       credPassword: '',
     },
   })
@@ -93,7 +85,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
       TestConnectionDirect(
         broker.addresses,
         broker.tls as unknown as profile.TLSConfig,
-        { mechanism: values.credMechanism, username: values.credUsername, oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
+        { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
         values.credPassword
       )
     )
@@ -105,7 +97,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
       TestConnectionDirect(
         broker.addresses,
         broker.tls as unknown as profile.TLSConfig,
-        { mechanism: values.credMechanism, username: values.credUsername, oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
+        { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
         values.credPassword
       )
     )
@@ -116,8 +108,8 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
         id: '',
         name: values.credName,
         sasl: {
-          mechanism: values.credMechanism,
-          username: values.credUsername,
+          mechanism: 'OAUTHBEARER',
+          username: '',
           oauthTokenURL: '',
           oauthClientID: '',
           oauthScopes: [],
@@ -182,7 +174,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
                   size="icon"
                   className="h-7 w-7"
                   onClick={() => { setUpdatingCredId(updatingCredId === cred.id ? null : cred.id); setUpdatePassword('') }}
-                  aria-label="Update password"
+                  aria-label="Update token"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
                 </Button>
@@ -200,7 +192,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
               <div className="flex items-center gap-2 px-3">
                 <Input
                   type="password"
-                  placeholder={cred.sasl.mechanism === 'OAUTHBEARER' ? 'New token' : 'New password'}
+                  placeholder="New token"
                   className="h-7 text-xs flex-1"
                   value={updatePassword}
                   onChange={(e) => setUpdatePassword(e.target.value)}
@@ -231,7 +223,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
         {addingCred ? (
           <Form {...credForm}>
             <form onSubmit={credForm.handleSubmit(handleAddCredential)} className="space-y-3 rounded-md border border-border p-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">New User</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">New Token</p>
               <FormField
                 control={credForm.control}
                 name="credName"
@@ -247,45 +239,10 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
               />
               <FormField
                 control={credForm.control}
-                name="credMechanism"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Mechanism</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-8 text-sm">
-                          <SelectValue />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="PLAIN">PLAIN</SelectItem>
-                        <SelectItem value="SCRAM-SHA-256">SCRAM-SHA-256</SelectItem>
-                        <SelectItem value="SCRAM-SHA-512">SCRAM-SHA-512</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={credForm.control}
-                name="credUsername"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs">Username</FormLabel>
-                    <FormControl>
-                      <Input className="h-8 text-sm" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={credForm.control}
                 name="credPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Password <span className="text-muted-foreground">(stored in keychain)</span></FormLabel>
+                    <FormLabel className="text-xs">Bearer Token <span className="text-muted-foreground">(stored in keychain)</span></FormLabel>
                     <FormControl>
                       <Input type="password" className="h-8 text-sm" {...field} />
                     </FormControl>
@@ -323,7 +280,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
             onClick={() => setAddingCred(true)}
           >
             <Plus className="h-3.5 w-3.5" />
-            Add User
+            Add Token
           </Button>
         )}
       </div>

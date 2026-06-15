@@ -16,17 +16,23 @@ const DefaultAdminURL = "http://localhost:18081"
 
 type Client struct {
 	baseURL    string
+	authToken  string
 	httpClient *http.Client
 }
 
 func NewClient(adminURL string) *Client {
+	return NewClientWithToken(adminURL, "")
+}
+
+func NewClientWithToken(adminURL, authToken string) *Client {
 	adminURL = strings.TrimRight(strings.TrimSpace(adminURL), "/")
 	if adminURL == "" {
 		adminURL = DefaultAdminURL
 	}
 
 	return &Client{
-		baseURL: adminURL,
+		baseURL:   adminURL,
+		authToken: strings.TrimSpace(authToken),
 		httpClient: &http.Client{
 			Timeout: 10 * time.Second,
 		},
@@ -94,6 +100,9 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, out 
 	}
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
+	}
+	if c.authToken != "" {
+		req.Header.Set("Authorization", "Bearer "+c.authToken)
 	}
 
 	resp, err := c.httpClient.Do(req)

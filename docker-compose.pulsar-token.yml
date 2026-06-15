@@ -1,0 +1,28 @@
+services:
+  pulsar:
+    image: ${PULSAR_IMAGE:-apachepulsar/pulsar:4.1.0}
+    container_name: ${PULSAR_TOKEN_CONTAINER_NAME:-kafkalet-pulsar-token}
+    environment:
+      PULSAR_MEM: "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m"
+      PULSAR_PREFIX_authenticationEnabled: "true"
+      PULSAR_PREFIX_authenticationProviders: "org.apache.pulsar.broker.authentication.AuthenticationProviderToken"
+      PULSAR_PREFIX_authorizationEnabled: "true"
+      PULSAR_PREFIX_superUserRoles: "admin"
+      PULSAR_PREFIX_tokenSecretKey: "file:///pulsar/tokens/secret.key"
+      PULSAR_PREFIX_brokerClientAuthenticationPlugin: "org.apache.pulsar.client.impl.auth.AuthenticationToken"
+      PULSAR_PREFIX_brokerClientAuthenticationParameters: "token:${PULSAR_TOKEN:?PULSAR_TOKEN is required}"
+      PULSAR_PREFIX_authPlugin: "org.apache.pulsar.client.impl.auth.AuthenticationToken"
+      PULSAR_PREFIX_authParams: "token:${PULSAR_TOKEN:?PULSAR_TOKEN is required}"
+    command: >
+      bash -c "bin/apply-config-from-env.py conf/standalone.conf &&
+               bin/apply-config-from-env.py conf/client.conf &&
+               exec bin/pulsar standalone"
+    ports:
+      - "${PULSAR_TOKEN_BROKER_PORT:-16650}:6650"
+      - "${PULSAR_TOKEN_ADMIN_PORT:-18082}:8080"
+    volumes:
+      - pulsar-token-data:/pulsar/data
+      - ${PULSAR_TOKEN_DIR:?PULSAR_TOKEN_DIR is required}:/pulsar/tokens:ro
+
+volumes:
+  pulsar-token-data:

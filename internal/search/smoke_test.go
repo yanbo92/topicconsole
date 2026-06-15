@@ -23,6 +23,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -32,7 +33,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	target := fmt.Sprintf("codex-pulsar-search-target-%d", runID)
 
-	admin := pulsaradmin.NewClient(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"))
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
@@ -40,7 +41,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 	}()
 
 	for _, value := range []string{"ignore-before", target, "ignore-after"} {
-		if err := pulsarproduce.ProduceMessage(ctx, serviceURL, broker.ProduceRequest{
+		if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
 			Topic: topic,
 			Key:   "search-key",
 			Value: value,
@@ -72,7 +73,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 			Namespace:  "default",
 		},
 	}
-	sessionID, err := manager.StartSearch(b, "", SearchRequest{
+	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{
 		Topic:        topic,
 		ValuePattern: "search-target",
 		MaxResults:   1,

@@ -51,13 +51,14 @@ func newConsumer(
 	appCtx context.Context,
 	sessionID string,
 	serviceURL string,
+	authToken string,
 	topic string,
 	subscription string,
 	startPosition string,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
-	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		return nil, fmt.Errorf("consumer %s: %w", sessionID, err)
 	}

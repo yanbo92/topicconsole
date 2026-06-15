@@ -53,10 +53,10 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 }
 
 // StartObserver starts a new observer session and returns the session ID.
-func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts ObserverOpts) (string, error) {
+func (m *Manager) StartObserver(b profile.Broker, authToken, topic string, opts ObserverOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, topic, opts.StartPosition,
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -73,10 +73,10 @@ func (m *Manager) StartObserver(b profile.Broker, password, topic string, opts O
 }
 
 // StartConsumer starts a new Pulsar subscription session and returns the session ID.
-func (m *Manager) StartConsumer(b profile.Broker, password, topic string, opts ConsumerOpts) (string, error) {
+func (m *Manager) StartConsumer(b profile.Broker, authToken, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, topic, opts.SubscriptionName, opts.StartPosition,
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)

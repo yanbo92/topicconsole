@@ -57,6 +57,7 @@ func newSearchSession(
 	appCtx context.Context,
 	sessionID string,
 	serviceURL string,
+	authToken string,
 	req SearchRequest,
 	reg *schema.Registry,
 	emit EmitFunc,
@@ -74,7 +75,7 @@ func newSearchSession(
 		return nil, err
 	}
 
-	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL})
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		return nil, fmt.Errorf("search %s: %w", sessionID, err)
 	}

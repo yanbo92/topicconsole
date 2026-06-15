@@ -15,7 +15,7 @@ func TestLocalPulsarAdminSmoke(t *testing.T) {
 	}
 
 	adminURL := os.Getenv("KAFKALET_PULSAR_ADMIN_URL")
-	client := NewClient(adminURL)
+	client := NewClientWithToken(adminURL, os.Getenv("KAFKALET_PULSAR_TOKEN"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

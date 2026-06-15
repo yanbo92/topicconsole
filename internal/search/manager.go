@@ -30,10 +30,10 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 }
 
 // StartSearch starts a new search session and returns the session ID.
-func (m *Manager) StartSearch(b profile.Broker, _ string, req SearchRequest, reg *schema.Registry) (string, error) {
+func (m *Manager) StartSearch(b profile.Broker, authToken string, req SearchRequest, reg *schema.Registry) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := b.EffectivePulsarConfig()
-	s, err := newSearchSession(m.ctx, sessionID, cfg.ServiceURL, req, reg, m.emit)
+	s, err := newSearchSession(m.ctx, sessionID, cfg.ServiceURL, authToken, req, reg, m.emit)
 	if err != nil {
 		return "", fmt.Errorf("start search: %w", err)
 	}

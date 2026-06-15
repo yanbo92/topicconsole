@@ -7,7 +7,7 @@ A developer or operator who needs to inspect or interact with Pulsar clusters qu
 ## Core Flows
 
 1. Create or switch an environment profile.
-2. Add a broker, configure auth/TLS, and test the connection before saving.
+2. Add a broker, choose no-auth or static token auth, and test the connection before saving.
 3. Browse topics and open a broker dashboard.
 4. Observe a topic without durable subscription side effects.
 5. Consume with a Pulsar subscription when acknowledgements are desired.
@@ -19,6 +19,7 @@ A developer or operator who needs to inspect or interact with Pulsar clusters qu
 - Startup and navigation should feel light.
 - The app should connect directly to brokers with no mandatory local server process.
 - Credential handling should remain local-first and security-conscious.
+- Pulsar authentication should first support no-auth and static bearer token; OAuth2 and mTLS are deferred until they have dedicated product and validation coverage.
 - Decoder plugins and Schema Registry integration should improve visibility without blocking basic message access.
 
 ## UX Guardrails

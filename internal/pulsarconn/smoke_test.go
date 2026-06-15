@@ -19,11 +19,12 @@ func TestLocalPulsarSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	client, err := NewClient(Config{ServiceURL: serviceURL})
+	client, err := NewClient(Config{ServiceURL: serviceURL, AuthToken: authToken})
 	if err != nil {
 		t.Fatalf("create Pulsar client: %v", err)
 	}
@@ -74,11 +75,12 @@ func TestLocalPulsarConnectionSmoke(t *testing.T) {
 	if serviceURL == "" {
 		serviceURL = DefaultServiceURL
 	}
+	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	if err := TestConnection(ctx, Config{ServiceURL: serviceURL}); err != nil {
+	if err := TestConnection(ctx, Config{ServiceURL: serviceURL, AuthToken: authToken}); err != nil {
 		t.Fatalf("test connection: %v", err)
 	}
 }
