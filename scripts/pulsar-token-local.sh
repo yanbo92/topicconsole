@@ -16,7 +16,7 @@ SECRET_FILE="$TOKEN_DIR/secret.key"
 export PULSAR_TOKEN_DIR="$TOKEN_DIR"
 
 compose() {
-  docker compose -p kafkalet-token -f "$COMPOSE_FILE" "$@"
+  docker compose -p pulsardesk-token -f "$COMPOSE_FILE" "$@"
 }
 
 generate_token() {

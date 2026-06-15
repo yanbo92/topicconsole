@@ -16,15 +16,15 @@ import (
 )
 
 func TestLocalPulsarObserverSmoke(t *testing.T) {
-	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar observer integration test")
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar observer integration test")
 	}
 
-	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -34,7 +34,7 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	payload := fmt.Sprintf("codex-pulsar-observer-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
@@ -100,15 +100,15 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 }
 
 func TestLocalPulsarConsumerSmoke(t *testing.T) {
-	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar consumer integration test")
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar consumer integration test")
 	}
 
-	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -119,7 +119,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	subscription := fmt.Sprintf("codex-sub-%d", runID)
 	payload := fmt.Sprintf("codex-pulsar-consumer-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("KAFKALET_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)

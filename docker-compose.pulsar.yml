@@ -1,7 +1,7 @@
 services:
   pulsar:
     image: ${PULSAR_IMAGE:-apachepulsar/pulsar:4.1.0}
-    container_name: ${PULSAR_CONTAINER_NAME:-kafkalet-pulsar}
+    container_name: ${PULSAR_CONTAINER_NAME:-pulsardesk-pulsar}
     command: bin/pulsar standalone
     ports:
       - "${PULSAR_BROKER_PORT:-6650}:6650"

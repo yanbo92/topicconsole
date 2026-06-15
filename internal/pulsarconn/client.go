@@ -11,7 +11,7 @@ import (
 
 const DefaultServiceURL = "pulsar://localhost:6650"
 
-const DefaultProbeTopic = "persistent://public/default/kafkalet-connection-probe"
+const DefaultProbeTopic = "persistent://public/default/pulsardesk-connection-probe"
 
 type Config struct {
 	ServiceURL        string

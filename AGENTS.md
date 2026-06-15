@@ -4,7 +4,7 @@ This file is the map, not the manual. Start here, then follow the links that mat
 
 ## Quick Start
 
-- Product: `kafkalet` is a Wails desktop Kafka client optimized for direct broker access and low operational overhead.
+- Product: `PulsarDesk` is a Wails desktop Pulsar client optimized for direct broker access and low operational overhead.
 - Stack: Go backend, Wails RPC bridge, React + TypeScript frontend.
 - Full local verification: `make verify`
 - Backend verification: `make check`

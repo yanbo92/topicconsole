@@ -10,12 +10,12 @@ import (
 )
 
 func TestLocalPulsarAdminSmoke(t *testing.T) {
-	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar admin integration test")
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar admin integration test")
 	}
 
-	adminURL := os.Getenv("KAFKALET_PULSAR_ADMIN_URL")
-	client := NewClientWithToken(adminURL, os.Getenv("KAFKALET_PULSAR_TOKEN"))
+	adminURL := os.Getenv("PULSARDESK_PULSAR_ADMIN_URL")
+	client := NewClientWithToken(adminURL, os.Getenv("PULSARDESK_PULSAR_TOKEN"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

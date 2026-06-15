@@ -11,15 +11,15 @@ import (
 )
 
 func TestLocalPulsarSmoke(t *testing.T) {
-	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar integration test")
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar integration test")
 	}
 
-	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = DefaultServiceURL
 	}
-	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -67,15 +67,15 @@ func TestLocalPulsarSmoke(t *testing.T) {
 }
 
 func TestLocalPulsarConnectionSmoke(t *testing.T) {
-	if os.Getenv("KAFKALET_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set KAFKALET_PULSAR_INTEGRATION=1 to run local Pulsar integration test")
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar integration test")
 	}
 
-	serviceURL := os.Getenv("KAFKALET_PULSAR_URL")
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = DefaultServiceURL
 	}
-	authToken := os.Getenv("KAFKALET_PULSAR_TOKEN")
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

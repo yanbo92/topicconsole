@@ -11,7 +11,7 @@ TOPIC_NAME="${PULSAR_TOPIC:-smoke}"
 TOPIC="persistent://$TENANT/$NAMESPACE/$TOPIC_NAME"
 
 compose() {
-  docker compose -f "$COMPOSE_FILE" "$@"
+  docker compose -p pulsardesk -f "$COMPOSE_FILE" "$@"
 }
 
 exec_pulsar() {
