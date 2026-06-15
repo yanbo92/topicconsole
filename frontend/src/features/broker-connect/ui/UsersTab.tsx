@@ -23,16 +23,25 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
 
 import {
   AddBrokerCredential,
   DeleteBrokerCredential,
+  SetNamedCredentialAdminPassword,
   SetNamedCredentialPassword,
   SwitchBrokerCredential,
   TestConnectionDirect,
   type profile,
 } from '@shared/api'
 import { useProfileStore, type Broker, type NamedCredential } from '@entities/profile'
+import { useI18n } from '@/shared/lib/i18n'
 import { credSchema, type CredFormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 
@@ -48,21 +57,30 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
   const [credDeleteTarget, setCredDeleteTarget] = useState<NamedCredential | null>(null)
   const [updatingCredId, setUpdatingCredId] = useState<string | null>(null)
   const [updatePassword, setUpdatePassword] = useState('')
+  const [updateAdminPassword, setUpdateAdminPassword] = useState('')
   const [updateSaving, setUpdateSaving] = useState(false)
   const { upsertProfile, profiles } = useProfileStore()
+  const { t } = useI18n()
   const credTest = useConnectionTest()
 
   const handleUpdatePassword = async (credId: string) => {
-    if (!updatePassword) return
+    const cred = credentials.find((c) => c.id === credId)
+    if (!updatePassword && !(cred?.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword)) return
     setUpdateSaving(true)
     try {
-      await SetNamedCredentialPassword(profileId, broker.id, credId, updatePassword)
+      if (updatePassword) {
+        await SetNamedCredentialPassword(profileId, broker.id, credId, updatePassword)
+      }
+      if (cred?.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword) {
+        await SetNamedCredentialAdminPassword(profileId, broker.id, credId, updateAdminPassword)
+      }
       // Evict pooled client so next operation uses the new token
       if (activeCredentialID === credId) {
         await SwitchBrokerCredential(profileId, broker.id, credId)
       }
       setUpdatingCredId(null)
       setUpdatePassword('')
+      setUpdateAdminPassword('')
     } catch {
       // keep form open on error
     } finally {
@@ -76,17 +94,35 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
       credName: '',
       credMechanism: 'OAUTHBEARER',
       credPassword: '',
+      credAdminAuthMode: 'SAME',
+      credAdminPassword: '',
     },
   })
+
+  const adminSASL = (mode: string) => (
+    mode === 'OAUTHBEARER'
+      ? { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} }
+      : { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] }
+  ) as unknown as profile.SASLConfig
+
+  const currentAdminURL = broker.pulsar?.adminURL ?? 'http://localhost:18081'
+  const currentTenant = broker.pulsar?.tenant ?? 'public'
+  const currentNamespace = broker.pulsar?.namespace ?? 'default'
 
   const handleCredTest = async () => {
     const values = credForm.getValues()
     await credTest.runTest(() =>
       TestConnectionDirect(
         broker.addresses,
+        currentAdminURL,
+        currentTenant,
+        currentNamespace,
         broker.tls as unknown as profile.TLSConfig,
         { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
-        values.credPassword
+        values.credPassword,
+        values.credAdminAuthMode,
+        adminSASL(values.credAdminAuthMode),
+        values.credAdminPassword
       )
     )
   }
@@ -96,9 +132,15 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
     const ok = await credTest.runTest(() =>
       TestConnectionDirect(
         broker.addresses,
+        currentAdminURL,
+        currentTenant,
+        currentNamespace,
         broker.tls as unknown as profile.TLSConfig,
         { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig,
-        values.credPassword
+        values.credPassword,
+        values.credAdminAuthMode,
+        adminSASL(values.credAdminAuthMode),
+        values.credAdminPassword
       )
     )
     if (!ok) return
@@ -114,10 +156,15 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
           oauthClientID: '',
           oauthScopes: [],
         },
+        adminAuthMode: values.credAdminAuthMode,
+        adminSASL: adminSASL(values.credAdminAuthMode),
       } as unknown as profile.NamedCredential) as unknown as NamedCredential
 
       if (values.credPassword) {
         await SetNamedCredentialPassword(profileId, broker.id, newCred.id, values.credPassword)
+      }
+      if (values.credAdminAuthMode === 'OAUTHBEARER' && values.credAdminPassword) {
+        await SetNamedCredentialAdminPassword(profileId, broker.id, newCred.id, values.credAdminPassword)
       }
 
       const currentProfile = profiles.find((p) => p.id === profileId)
@@ -173,7 +220,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
                   variant="ghost"
                   size="icon"
                   className="h-7 w-7"
-                  onClick={() => { setUpdatingCredId(updatingCredId === cred.id ? null : cred.id); setUpdatePassword('') }}
+                  onClick={() => { setUpdatingCredId(updatingCredId === cred.id ? null : cred.id); setUpdatePassword(''); setUpdateAdminPassword('') }}
                   aria-label="Update token"
                 >
                   <KeyRound className="h-3.5 w-3.5" />
@@ -189,32 +236,44 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
               </div>
             </div>
             {updatingCredId === cred.id && (
-              <div className="flex items-center gap-2 px-3">
-                <Input
-                  type="password"
-                  placeholder="New token"
-                  className="h-7 text-xs flex-1"
-                  value={updatePassword}
-                  onChange={(e) => setUpdatePassword(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleUpdatePassword(cred.id)}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  disabled={updateSaving || !updatePassword}
-                  onClick={() => handleUpdatePassword(cred.id)}
-                >
-                  {updateSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
-                  onClick={() => { setUpdatingCredId(null); setUpdatePassword('') }}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
+              <div className="space-y-2 px-3">
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="password"
+                    placeholder={t('New token')}
+                    className="h-7 text-xs flex-1"
+                    value={updatePassword}
+                    onChange={(e) => setUpdatePassword(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleUpdatePassword(cred.id)}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    disabled={updateSaving || (!updatePassword && !(cred.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword))}
+                    onClick={() => handleUpdatePassword(cred.id)}
+                  >
+                    {updateSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    onClick={() => { setUpdatingCredId(null); setUpdatePassword(''); setUpdateAdminPassword('') }}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+                {cred.adminAuthMode === 'OAUTHBEARER' && (
+                  <Input
+                    type="password"
+                    placeholder={t('New admin token')}
+                    className="h-7 text-xs"
+                    value={updateAdminPassword}
+                    onChange={(e) => setUpdateAdminPassword(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleUpdatePassword(cred.id)}
+                  />
+                )}
               </div>
             )}
           </div>
@@ -223,13 +282,13 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
         {addingCred ? (
           <Form {...credForm}>
             <form onSubmit={credForm.handleSubmit(handleAddCredential)} className="space-y-3 rounded-md border border-border p-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">New Token</p>
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('New Token')}</p>
               <FormField
                 control={credForm.control}
                 name="credName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Name</FormLabel>
+                    <FormLabel className="text-xs">{t('Name')}</FormLabel>
                     <FormControl>
                       <Input placeholder="admin" className="h-8 text-sm" {...field} />
                     </FormControl>
@@ -242,7 +301,7 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
                 name="credPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Bearer Token <span className="text-muted-foreground">(stored in keychain)</span></FormLabel>
+                    <FormLabel className="text-xs">{t('Bearer Token')} <span className="text-muted-foreground">{t('(stored in keychain)')}</span></FormLabel>
                     <FormControl>
                       <Input type="password" className="h-8 text-sm" {...field} />
                     </FormControl>
@@ -250,6 +309,43 @@ export function UsersTab({ profileId, broker, credentials, activeCredentialID }:
                   </FormItem>
                 )}
               />
+              <FormField
+                control={credForm.control}
+                name="credAdminAuthMode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">{t('Admin auth')}</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="h-8 text-sm">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="SAME">{t('Same token')}</SelectItem>
+                        <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
+                        <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {credForm.watch('credAdminAuthMode') === 'OAUTHBEARER' && (
+                <FormField
+                  control={credForm.control}
+                  name="credAdminPassword"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs">{t('Admin Bearer Token')} <span className="text-muted-foreground">{t('(stored in keychain)')}</span></FormLabel>
+                      <FormControl>
+                        <Input type="password" className="h-8 text-sm" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
               {credForm.formState.errors.root && (
                 <p className="text-xs text-destructive">{credForm.formState.errors.root.message}</p>
               )}

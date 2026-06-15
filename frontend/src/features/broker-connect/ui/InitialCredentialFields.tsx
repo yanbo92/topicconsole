@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/shared/ui/select'
 import { Separator } from '@/shared/ui/separator'
+import { useI18n } from '@/shared/lib/i18n'
 
 import { type FormValues } from '../lib/schemas'
 
@@ -24,15 +25,18 @@ interface InitialCredentialFieldsProps {
 }
 
 export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) {
+  const { t } = useI18n()
   const mechanism = form.watch('initialCredMechanism')
+  const adminAuthMode = form.watch('initialAdminAuthMode')
   const isNone = mechanism === 'NONE'
   const isToken = mechanism === 'OAUTHBEARER'
+  const usesSeparateAdminToken = adminAuthMode === 'OAUTHBEARER'
 
   return (
     <>
       <Separator />
       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        Auth
+        {t('Auth')}
       </p>
 
       {!isNone && (
@@ -41,7 +45,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
           name="initialCredName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Name</FormLabel>
+              <FormLabel>{t('Name')}</FormLabel>
               <FormControl>
                 <Input placeholder="admin" {...field} />
               </FormControl>
@@ -56,7 +60,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
         name="initialCredMechanism"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>Auth Mode</FormLabel>
+            <FormLabel>{t('Auth Mode')}</FormLabel>
             <Select onValueChange={field.onChange} value={field.value}>
               <FormControl>
                 <SelectTrigger>
@@ -64,8 +68,8 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
                 </SelectTrigger>
               </FormControl>
               <SelectContent>
-                <SelectItem value="NONE">None (no auth)</SelectItem>
-                <SelectItem value="OAUTHBEARER">Token</SelectItem>
+                <SelectItem value="NONE">{t('None (no auth)')}</SelectItem>
+                <SelectItem value="OAUTHBEARER">{t('Token')}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />
@@ -80,8 +84,52 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
           render={({ field }) => (
             <FormItem>
               <FormLabel>
-                Bearer Token{' '}
-                <span className="text-muted-foreground">(stored in keychain)</span>
+                {t('Bearer Token')}{' '}
+                <span className="text-muted-foreground">{t('(stored in keychain)')}</span>
+              </FormLabel>
+              <FormControl>
+                <Input type="password" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+
+      {isToken && (
+        <FormField
+          control={form.control}
+          name="initialAdminAuthMode"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('Admin auth')}</FormLabel>
+              <Select onValueChange={field.onChange} value={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="SAME">{t('Same token')}</SelectItem>
+                  <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
+                  <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+      )}
+
+      {isToken && usesSeparateAdminToken && (
+        <FormField
+          control={form.control}
+          name="initialAdminCredPassword"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>
+                {t('Admin Bearer Token')}{' '}
+                <span className="text-muted-foreground">{t('(stored in keychain)')}</span>
               </FormLabel>
               <FormControl>
                 <Input type="password" {...field} />

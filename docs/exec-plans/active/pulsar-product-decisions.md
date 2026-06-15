@@ -39,7 +39,7 @@ Close the remaining Pulsar product decisions left after the Kafka-to-Pulsar migr
 - Remaining runtime work should not reopen the migration plan; each accepted decision should become a small feature plan or a direct implementation task.
 - Product, app window, and release artifact names are `PulsarDesk` for display and `pulsardesk` for filenames.
 - Runtime config, keychain service, and fallback secret names use `pulsardesk`.
-- First-phase Pulsar auth supports unauthenticated connections and static bearer tokens.
+- First-phase Pulsar auth supports unauthenticated connections, static bearer tokens, and separate admin auth per named credential (`SAME`, `NONE`, or separate static bearer token).
 - OAuth2 token exchange and mTLS are deferred until they can be designed and validated as separate auth work.
 - Short-term schema support keeps the existing Confluent Schema Registry Avro path and JavaScript decoder plugins as additive helpers.
 - Pulsar Schema support is deferred into separate product and implementation work; raw message access must stay usable without schema configuration.

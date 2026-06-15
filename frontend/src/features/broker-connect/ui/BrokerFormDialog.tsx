@@ -22,6 +22,7 @@ import {
   TestConnectionDirect,
   AddBrokerCredential,
   SetNamedCredentialPassword,
+  SetNamedCredentialAdminPassword,
   SwitchBrokerCredential,
   type profile,
 } from '@shared/api'
@@ -30,6 +31,7 @@ import { useProfileStore, type Broker, type NamedCredential } from '@entities/pr
 import { buildSchema, buildTestParams, type FormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 import { ConnectionFields } from './ConnectionFields'
+import { InitialCredentialFields } from './InitialCredentialFields'
 import { UsersTab } from './UsersTab'
 
 interface Props {
@@ -81,6 +83,8 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
       initialCredName: '',
       initialCredMechanism: 'NONE',
       initialCredPassword: '',
+      initialAdminAuthMode: 'SAME',
+      initialAdminCredPassword: '',
     },
   })
 
@@ -103,6 +107,8 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
         initialCredName: '',
         initialCredMechanism: 'NONE',
         initialCredPassword: '',
+        initialAdminAuthMode: 'SAME',
+        initialAdminCredPassword: '',
       })
       editTest.resetResult()
       addTest.resetResult()
@@ -116,7 +122,7 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
       setAutoTesting(true)
       const params = buildTestParams(values)
       const ok = await addTest.runTest(() =>
-        TestConnectionDirect(params.addresses, params.tls, params.sasl, params.password)
+        TestConnectionDirect(params.addresses, params.adminURL, params.tenant, params.namespace, params.tls, params.sasl, params.password, params.adminAuthMode, params.adminSASL, params.adminPassword)
       )
       setAutoTesting(false)
       if (!ok) return
@@ -178,10 +184,24 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
             oauthScopes: [],
             oauthExtensions: {},
           },
+          adminAuthMode: values.initialAdminAuthMode,
+          adminSASL: values.initialAdminAuthMode === 'OAUTHBEARER'
+            ? {
+                mechanism: 'OAUTHBEARER',
+                username: '',
+                oauthTokenURL: '',
+                oauthClientID: '',
+                oauthScopes: [],
+                oauthExtensions: {},
+              }
+            : { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] },
         } as unknown as profile.NamedCredential) as unknown as NamedCredential
 
         if (values.initialCredPassword) {
           await SetNamedCredentialPassword(profileId, savedBroker.id, newCred.id, values.initialCredPassword)
+        }
+        if (values.initialAdminAuthMode === 'OAUTHBEARER' && values.initialAdminCredPassword) {
+          await SetNamedCredentialAdminPassword(profileId, savedBroker.id, newCred.id, values.initialAdminCredPassword)
         }
 
         await SwitchBrokerCredential(profileId, savedBroker.id, newCred.id)
@@ -211,7 +231,7 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
     const values = form.getValues()
     const params = buildTestParams(values)
     if (params.addresses.length === 0) return
-    await addTest.runTest(() => TestConnectionDirect(params.addresses, params.tls, params.sasl, params.password))
+    await addTest.runTest(() => TestConnectionDirect(params.addresses, params.adminURL, params.tenant, params.namespace, params.tls, params.sasl, params.password, params.adminAuthMode, params.adminSASL, params.adminPassword))
   }
 
   const storeProfile = profiles.find((p) => p.id === profileId)
@@ -275,6 +295,7 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0">
               <div className="flex-1 overflow-y-auto space-y-4 px-1 min-h-0">
                 <ConnectionFields form={form} />
+                <InitialCredentialFields form={form} />
 
                 {form.formState.errors.root && (
                   <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>

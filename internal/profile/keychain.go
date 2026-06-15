@@ -16,6 +16,10 @@ func namedCredentialKey(profileID, brokerID, credentialID string) string {
 	return fmt.Sprintf("profile:%s:broker:%s:cred:%s:password", profileID, brokerID, credentialID)
 }
 
+func namedCredentialAdminKey(profileID, brokerID, credentialID string) string {
+	return fmt.Sprintf("profile:%s:broker:%s:cred:%s:admin-password", profileID, brokerID, credentialID)
+}
+
 func schemaRegistryKey(profileID, brokerID string) string {
 	return fmt.Sprintf("profile:%s:broker:%s:schema-registry", profileID, brokerID)
 }
@@ -86,6 +90,30 @@ func GetNamedCredentialPassword(profileID, brokerID, credentialID string) (strin
 // DeleteNamedCredentialPassword removes a named credential password from the OS keychain.
 func DeleteNamedCredentialPassword(profileID, brokerID, credentialID string) error {
 	err := getStore().Delete(keychainService, namedCredentialKey(profileID, brokerID, credentialID))
+	if err == keyring.ErrNotFound {
+		return nil
+	}
+	return err
+}
+
+// SaveNamedCredentialAdminPassword stores a named credential admin token in the OS keychain.
+func SaveNamedCredentialAdminPassword(profileID, brokerID, credentialID, password string) error {
+	return getStore().Set(keychainService, namedCredentialAdminKey(profileID, brokerID, credentialID), password)
+}
+
+// GetNamedCredentialAdminPassword retrieves a named credential admin token from the OS keychain.
+// Returns ("", nil) if not set.
+func GetNamedCredentialAdminPassword(profileID, brokerID, credentialID string) (string, error) {
+	pw, err := getStore().Get(keychainService, namedCredentialAdminKey(profileID, brokerID, credentialID))
+	if err == keyring.ErrNotFound {
+		return "", nil
+	}
+	return pw, err
+}
+
+// DeleteNamedCredentialAdminPassword removes a named credential admin token from the OS keychain.
+func DeleteNamedCredentialAdminPassword(profileID, brokerID, credentialID string) error {
+	err := getStore().Delete(keychainService, namedCredentialAdminKey(profileID, brokerID, credentialID))
 	if err == keyring.ErrNotFound {
 		return nil
 	}

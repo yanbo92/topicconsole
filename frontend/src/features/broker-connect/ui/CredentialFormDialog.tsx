@@ -24,16 +24,31 @@ import { Input } from '@/shared/ui/input'
 
 import {
   AddBrokerCredential,
+  SetNamedCredentialAdminPassword,
   SetNamedCredentialPassword,
   TestConnectionDirect,
   type profile,
 } from '@shared/api'
 import { useProfileStore, type NamedCredential } from '@entities/profile'
+import { useI18n } from '@/shared/lib/i18n'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
 
 const schema = z.object({
   name: z.string().min(1, 'Required'),
   mechanism: z.string(),
   password: z.string().min(1, 'Required'),
+  adminAuthMode: z.string(),
+  adminPassword: z.string(),
+}).superRefine((data, ctx) => {
+  if (data.adminAuthMode === 'OAUTHBEARER' && !data.adminPassword) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['adminPassword'] })
+  }
 })
 
 type FormValues = z.infer<typeof schema>
@@ -47,6 +62,7 @@ interface Props {
 
 export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }: Props) {
   const { upsertProfile, profiles } = useProfileStore()
+  const { t } = useI18n()
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<string | null>(null)
   const [autoTesting, setAutoTesting] = useState(false)
@@ -57,6 +73,8 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
       name: '',
       mechanism: 'OAUTHBEARER',
       password: '',
+      adminAuthMode: 'SAME',
+      adminPassword: '',
     },
   })
 
@@ -83,6 +101,20 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
     } as unknown as profile.SASLConfig
   }
 
+  const buildAdminSaslConfig = (values: FormValues) => {
+    if (values.adminAuthMode !== 'OAUTHBEARER') {
+      return { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
+    }
+    return {
+      mechanism: 'OAUTHBEARER',
+      username: '',
+      oauthTokenURL: '',
+      oauthClientID: '',
+      oauthScopes: [],
+      oauthExtensions: {},
+    } as unknown as profile.SASLConfig
+  }
+
   const handleTest = async () => {
     if (!currentBroker) return
     const values = form.getValues()
@@ -91,9 +123,15 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
     try {
       await TestConnectionDirect(
         currentBroker.addresses,
+        currentBroker.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentBroker.pulsar?.tenant ?? 'public',
+        currentBroker.pulsar?.namespace ?? 'default',
         currentBroker.tls as unknown as profile.TLSConfig,
         buildSaslConfig(values),
-        values.password
+        values.password,
+        values.adminAuthMode,
+        buildAdminSaslConfig(values),
+        values.adminPassword
       )
       setTestResult('Connection successful')
     } catch (err) {
@@ -114,9 +152,15 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
     try {
       await TestConnectionDirect(
         currentBroker.addresses,
+        currentBroker.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentBroker.pulsar?.tenant ?? 'public',
+        currentBroker.pulsar?.namespace ?? 'default',
         currentBroker.tls as unknown as profile.TLSConfig,
         sasl,
-        values.password
+        values.password,
+        values.adminAuthMode,
+        buildAdminSaslConfig(values),
+        values.adminPassword
       )
     } catch (err) {
       setTestResult(String(err))
@@ -130,10 +174,15 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
         id: '',
         name: values.name,
         sasl,
+        adminAuthMode: values.adminAuthMode,
+        adminSASL: buildAdminSaslConfig(values),
       } as unknown as profile.NamedCredential) as unknown as NamedCredential
 
       if (values.password) {
         await SetNamedCredentialPassword(profileId, brokerId, newCred.id, values.password)
+      }
+      if (values.adminAuthMode === 'OAUTHBEARER' && values.adminPassword) {
+        await SetNamedCredentialAdminPassword(profileId, brokerId, newCred.id, values.adminPassword)
       }
 
       const currentProfile = profiles.find((p) => p.id === profileId)
@@ -189,6 +238,46 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="adminAuthMode"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('Admin auth')}</FormLabel>
+                  <Select onValueChange={field.onChange} value={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="SAME">{t('Same token')}</SelectItem>
+                      <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
+                      <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            {form.watch('adminAuthMode') === 'OAUTHBEARER' && (
+              <FormField
+                control={form.control}
+                name="adminPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t('Admin Bearer Token')}{' '}
+                      <span className="text-muted-foreground">{t('(stored in keychain)')}</span>
+                    </FormLabel>
+                    <FormControl>
+                      <Input type="password" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
             {form.formState.errors.root && (
               <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
             )}
