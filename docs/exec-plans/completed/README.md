@@ -2,4 +2,6 @@
 
 Move finished execution plans here instead of deleting them. They become part of the repository memory for future changes.
 
-There are no archived plans yet.
+## Archived Plans
+
+- [Kafka-to-Pulsar migration](pulsar-migration.md)
