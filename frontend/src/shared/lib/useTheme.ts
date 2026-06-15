@@ -4,7 +4,7 @@ type Theme = 'dark' | 'light'
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(() => {
-    return (localStorage.getItem('theme') as Theme) ?? 'dark'
+    return (localStorage.getItem('theme') as Theme) ?? 'light'
   })
 
   useEffect(() => {
