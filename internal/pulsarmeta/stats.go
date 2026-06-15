@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"kafkalet/internal/pulsaradmin"
-	"kafkalet/internal/pulsartopic"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsartopic"
 )
 
 type NamespaceStats struct {

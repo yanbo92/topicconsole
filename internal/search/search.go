@@ -12,8 +12,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"kafkalet/internal/pulsarconn"
-	"kafkalet/internal/schema"
+	"pulsardesk/internal/pulsarconn"
+	"pulsardesk/internal/schema"
 )
 
 const progressInterval = 1000

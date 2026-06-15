@@ -6,9 +6,9 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"kafkalet/internal/apperr"
-	"kafkalet/internal/profile"
-	"kafkalet/internal/schema"
+	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/profile"
+	"pulsardesk/internal/schema"
 )
 
 // EmitFunc is a goroutine-safe function that sends an event to the frontend.

@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"kafkalet/internal/pulsarconn"
+	"pulsardesk/internal/pulsarconn"
 )
 
 // ObserverSession reads a Pulsar topic without creating a durable subscription.

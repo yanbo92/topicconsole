@@ -3,7 +3,7 @@ package pulsartopic
 import (
 	"testing"
 
-	"kafkalet/internal/profile"
+	"pulsardesk/internal/profile"
 )
 
 func TestFullNameQualifiesShortTopic(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"sync"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"kafkalet/internal/pulsarconn"
+	"pulsardesk/internal/pulsarconn"
 )
 
 // ConsumerSession joins a Pulsar subscription and tracks messages pending ack.

@@ -7,16 +7,15 @@ import (
 )
 
 // Dir returns the app config directory, creating it if needed.
-// PulsarDesk keeps using the legacy kafkalet directory for upgrade compatibility.
-// macOS: ~/Library/Application Support/kafkalet
-// Windows: %AppData%\kafkalet
-// Linux: ~/.config/kafkalet
+// macOS: ~/Library/Application Support/pulsardesk
+// Windows: %AppData%\pulsardesk
+// Linux: ~/.config/pulsardesk
 func Dir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("user config dir: %w", err)
 	}
-	dir := filepath.Join(base, "kafkalet")
+	dir := filepath.Join(base, "pulsardesk")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("create config dir: %w", err)
 	}

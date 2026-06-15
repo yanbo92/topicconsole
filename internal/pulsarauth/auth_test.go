@@ -3,7 +3,7 @@ package pulsarauth
 import (
 	"testing"
 
-	"kafkalet/internal/profile"
+	"pulsardesk/internal/profile"
 )
 
 func TestStaticTokenAllowsNoAuth(t *testing.T) {

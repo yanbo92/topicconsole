@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"kafkalet/internal/broker"
-	"kafkalet/internal/pulsarconn"
+	"pulsardesk/internal/broker"
+	"pulsardesk/internal/pulsarconn"
 )
 
 func ProduceMessage(ctx context.Context, serviceURL, authToken string, req broker.ProduceRequest) error {

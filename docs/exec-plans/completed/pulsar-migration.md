@@ -11,7 +11,7 @@ Turn this fork into a Pulsar desktop client with the same local-first shape as t
 ## Assumptions
 
 - Product direction: this becomes a Pulsar-focused tool, not a dual Kafka/Pulsar client.
-- Working name can stay `kafkalet` during early migration until the UI and packaging rename lands in a dedicated commit.
+- Product naming can land in a dedicated commit after the early migration.
 - Local integration tests must create their own Pulsar environment with Docker.
 - The canonical local topic for integration smoke tests is `persistent://codex/default/smoke`.
 - Pulsar client service URL for local tests is `pulsar://localhost:6650`; host admin HTTP URL is `http://localhost:18081`.

@@ -17,7 +17,7 @@ import (
 
 	keyring "github.com/zalando/go-keyring"
 
-	"kafkalet/internal/config"
+	"pulsardesk/internal/config"
 )
 
 // secretStore abstracts secret persistence (OS keychain or file-based fallback).
@@ -41,7 +41,7 @@ func getStore() secretStore {
 
 func initStore() secretStore {
 	// Probe the OS keychain with a test round-trip.
-	const probe = "__kafkalet_probe__"
+	const probe = "__pulsardesk_probe__"
 	if err := keyring.Set(keychainService, probe, "ok"); err == nil {
 		if v, err := keyring.Get(keychainService, probe); err == nil && v == "ok" {
 			_ = keyring.Delete(keychainService, probe)
@@ -209,7 +209,7 @@ func deriveKey() ([32]byte, error) {
 	if err != nil {
 		return [32]byte{}, err
 	}
-	return sha256.Sum256([]byte("kafkalet-secrets:" + seed)), nil
+	return sha256.Sum256([]byte("pulsardesk-secrets:" + seed)), nil
 }
 
 // machineID returns a stable per-machine identifier.

@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"kafkalet/internal/pulsaradmin"
-	"kafkalet/internal/pulsarconn"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsarconn"
 )
 
 func TestLocalPulsarMetaSmoke(t *testing.T) {

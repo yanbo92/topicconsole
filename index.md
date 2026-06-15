@@ -5,7 +5,7 @@ title: PulsarDesk
 
 > A desktop Pulsar client for developers who want clarity, not complexity.
 
-[![Build](https://github.com/sneiko/kafkalet/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/kafkalet/actions/workflows/build.yml)
+[![Build](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -107,7 +107,7 @@ Create profiles per environment, add brokers with full auth config, and install 
 
 ## Installation
 
-Download the latest build from the [Releases](https://github.com/sneiko/kafkalet/releases) page.
+Download the latest build from the [Releases](https://github.com/sneiko/pulsardesk/releases) page.
 
 | Platform | File | Notes |
 |---|---|---|
@@ -154,8 +154,8 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 **Linux:** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.0-dev libsecret-1-dev`
 
 ```bash
-git clone https://github.com/sneiko/kafkalet.git
-cd kafkalet
+git clone https://github.com/sneiko/pulsardesk.git
+cd pulsardesk
 wails dev          # development with hot reload
 wails build        # production build for current platform
 ```
@@ -185,4 +185,4 @@ Pull requests are welcome. For larger changes please open an issue first.
 
 ## License
 
-[MIT](https://github.com/sneiko/kafkalet/blob/main/LICENSE)
+[MIT](https://github.com/sneiko/pulsardesk/blob/main/LICENSE)

@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"kafkalet/internal/pulsaradmin"
+	"pulsardesk/internal/pulsaradmin"
 )
 
 func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {

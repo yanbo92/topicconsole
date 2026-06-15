@@ -3,7 +3,7 @@ package pulsartopic
 import (
 	"strings"
 
-	"kafkalet/internal/profile"
+	"pulsardesk/internal/profile"
 )
 
 func FullName(cfg profile.PulsarConfig, topic string) string {

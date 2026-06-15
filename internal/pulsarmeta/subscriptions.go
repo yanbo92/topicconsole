@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sort"
 
-	"kafkalet/internal/pulsaradmin"
-	"kafkalet/internal/pulsartopic"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsartopic"
 )
 
 type Subscription struct {

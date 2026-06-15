@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"kafkalet/internal/apperr"
-	"kafkalet/internal/config"
+	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/config"
 )
 
 // Store persists plugins to plugins.json in the user config directory.

@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"kafkalet/internal/broker"
+	"pulsardesk/internal/broker"
 )
 
 func TestPropertiesFromHeaders(t *testing.T) {

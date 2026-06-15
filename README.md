@@ -2,7 +2,7 @@
 
 > A desktop Pulsar client for developers who want clarity, not complexity.
 
-[![Build](https://github.com/sneiko/kafkalet/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/kafkalet/actions/workflows/build.yml)
+[![Build](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -26,7 +26,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 
 ## Installation
 
-Download the latest build from the [Releases](https://github.com/sneiko/kafkalet/releases) page.
+Download the latest build from the [Releases](https://github.com/sneiko/pulsardesk/releases) page.
 
 | Platform | File | Notes |
 |---|---|---|
@@ -110,11 +110,9 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 | Platform | Config location |
 |---|---|
-| macOS | `~/Library/Application Support/kafkalet/` |
-| Windows | `%APPDATA%\kafkalet\` |
-| Linux | `~/.config/kafkalet/` |
-
-PulsarDesk currently keeps this legacy `kafkalet` directory so existing local profiles continue to load after upgrade.
+| macOS | `~/Library/Application Support/pulsardesk/` |
+| Windows | `%APPDATA%\pulsardesk\` |
+| Linux | `~/.config/pulsardesk/` |
 
 `profiles.json` stores Pulsar broker URLs, tenant/namespace settings, and non-secret connection metadata. Passwords and tokens are stored exclusively in the OS keychain and are **never** written to `profiles.json`.
 
@@ -132,8 +130,8 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 **Linux:** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.0-dev libsecret-1-dev`
 
 ```bash
-git clone https://github.com/sneiko/kafkalet.git
-cd kafkalet
+git clone https://github.com/sneiko/pulsardesk.git
+cd pulsardesk
 wails dev          # development with hot reload
 wails build        # production build for current platform
 ```

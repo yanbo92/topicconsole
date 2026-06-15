@@ -38,7 +38,7 @@ Close the remaining Pulsar product decisions left after the Kafka-to-Pulsar migr
 - The completed Kafka-to-Pulsar migration is archived in `docs/exec-plans/completed/pulsar-migration.md`.
 - Remaining runtime work should not reopen the migration plan; each accepted decision should become a small feature plan or a direct implementation task.
 - Product, app window, and release artifact names are `PulsarDesk` for display and `pulsardesk` for filenames.
-- Runtime config stays in the legacy `kafkalet` directory for now so existing local profiles and secrets remain discoverable after upgrade.
+- Runtime config, keychain service, and fallback secret names use `pulsardesk`.
 - First-phase Pulsar auth supports unauthenticated connections and static bearer tokens.
 - OAuth2 token exchange and mTLS are deferred until they can be designed and validated as separate auth work.
 

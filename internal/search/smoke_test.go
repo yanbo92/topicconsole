@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"kafkalet/internal/broker"
-	"kafkalet/internal/profile"
-	"kafkalet/internal/pulsaradmin"
-	"kafkalet/internal/pulsarconn"
-	"kafkalet/internal/pulsarproduce"
+	"pulsardesk/internal/broker"
+	"pulsardesk/internal/profile"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsarconn"
+	"pulsardesk/internal/pulsarproduce"
 )
 
 func TestLocalPulsarSearchSmoke(t *testing.T) {

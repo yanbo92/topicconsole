@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"kafkalet/internal/profile"
-	"kafkalet/internal/schema"
+	"pulsardesk/internal/profile"
+	"pulsardesk/internal/schema"
 )
 
 // Manager owns all active search sessions and handles their lifecycle.

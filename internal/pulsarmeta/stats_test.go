@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"kafkalet/internal/pulsaradmin"
+	"pulsardesk/internal/pulsaradmin"
 )
 
 func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {

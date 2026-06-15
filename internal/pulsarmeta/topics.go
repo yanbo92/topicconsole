@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"sort"
 
-	"kafkalet/internal/broker"
-	"kafkalet/internal/pulsaradmin"
-	"kafkalet/internal/pulsartopic"
+	"pulsardesk/internal/broker"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsartopic"
 )
 
 func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]broker.Topic, error) {

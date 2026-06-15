@@ -8,8 +8,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"kafkalet/internal/apperr"
-	"kafkalet/internal/config"
+	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/config"
 )
 
 type storeData struct {

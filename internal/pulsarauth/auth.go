@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"kafkalet/internal/profile"
+	"pulsardesk/internal/profile"
 )
 
 const StaticTokenMechanism = "OAUTHBEARER"

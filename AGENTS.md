@@ -39,7 +39,7 @@ This file is the map, not the manual. Start here, then follow the links that mat
 
 ## Change Routing
 
-- Kafka client creation, auth, pooling, metadata, produce, timeouts: `internal/broker/`
+- Pulsar client creation, auth, pooling, metadata, produce, timeouts: `internal/broker/`
 - Profile model, broker config, keychain, import/export: `internal/profile/`
 - Stream session lifecycle: `internal/stream/`
 - Search session lifecycle: `internal/search/`

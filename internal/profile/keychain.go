@@ -6,7 +6,7 @@ import (
 	keyring "github.com/zalando/go-keyring"
 )
 
-const keychainService = "kafkalet"
+const keychainService = "pulsardesk"
 
 func keychainKey(profileID, brokerID string) string {
 	return fmt.Sprintf("profile:%s:broker:%s:password", profileID, brokerID)
