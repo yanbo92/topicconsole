@@ -18,10 +18,19 @@ func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {
 				"persistent://codex/default/zeta",
 				"persistent://codex/default/alpha"
 			]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/zeta/subscriptions":
-			_, _ = w.Write([]byte(`["z-sub"]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/alpha/subscriptions":
-			_, _ = w.Write([]byte(`["b-sub","a-sub"]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/zeta/stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"z-sub": {"msgBacklog": 12, "consumers": [{}]}
+				}
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/alpha/stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"b-sub": {"msgBacklog": 3, "consumers": [{}, {}]},
+					"a-sub": {"msgBacklog": 7, "consumers": []}
+				}
+			}`))
 		default:
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
@@ -34,9 +43,9 @@ func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {
 	}
 
 	want := []Subscription{
-		{Topic: "alpha", Name: "a-sub"},
-		{Topic: "alpha", Name: "b-sub"},
-		{Topic: "zeta", Name: "z-sub"},
+		{Topic: "alpha", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+		{Topic: "alpha", Name: "b-sub", Backlog: 3, ConsumerCount: 2},
+		{Topic: "zeta", Name: "z-sub", Backlog: 12, ConsumerCount: 1},
 	}
 	if !reflect.DeepEqual(subscriptions, want) {
 		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)

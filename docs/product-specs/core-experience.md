@@ -19,6 +19,7 @@ A developer or operator who needs to inspect or interact with Pulsar clusters qu
 - Startup and navigation should feel light.
 - The app should connect directly to brokers with no mandatory local server process.
 - Credential handling should remain local-first and security-conscious.
+- Subscription backlog should be visible from the broker dashboard and namespace summary.
 - Pulsar authentication should first support no-auth and static bearer token, including separate client and admin bearer tokens; OAuth2 and mTLS are deferred until they have dedicated product and validation coverage.
 - Decoder plugins and Confluent Schema Registry Avro decoding should improve visibility without blocking basic message access.
 - Pulsar Schema support is a deferred follow-up and should not block the first stable Pulsar-focused experience.

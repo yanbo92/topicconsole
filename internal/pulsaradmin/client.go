@@ -20,6 +20,24 @@ type Client struct {
 	httpClient *http.Client
 }
 
+type TopicStats struct {
+	MsgRateIn        float64                      `json:"msgRateIn"`
+	MsgRateOut       float64                      `json:"msgRateOut"`
+	MsgThroughputIn  float64                      `json:"msgThroughputIn"`
+	MsgThroughputOut float64                      `json:"msgThroughputOut"`
+	Publishers       []TopicPublisherStats        `json:"publishers"`
+	Subscriptions    map[string]SubscriptionStats `json:"subscriptions"`
+}
+
+type TopicPublisherStats struct{}
+
+type SubscriptionStats struct {
+	MsgBacklog int64                       `json:"msgBacklog"`
+	Consumers  []SubscriptionConsumerStats `json:"consumers"`
+}
+
+type SubscriptionConsumerStats struct{}
+
 func NewClient(adminURL string) *Client {
 	return NewClientWithToken(adminURL, "")
 }
@@ -82,6 +100,15 @@ func (c *Client) ListSubscriptions(ctx context.Context, tenant, namespace, topic
 		return nil, err
 	}
 	return subscriptions, nil
+}
+
+func (c *Client) GetTopicStats(ctx context.Context, tenant, namespace, topic string) (TopicStats, error) {
+	var stats TopicStats
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/stats"
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &stats); err != nil {
+		return TopicStats{}, err
+	}
+	return stats, nil
 }
 
 func (c *Client) doJSON(ctx context.Context, method, path string, body any, out any) error {

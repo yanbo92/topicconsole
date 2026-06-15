@@ -17,10 +17,19 @@ func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {
 				"persistent://codex/default/a",
 				"persistent://codex/default/b"
 			]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/subscriptions":
-			_, _ = w.Write([]byte(`["a-sub","b-sub"]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/b/subscriptions":
-			_, _ = w.Write([]byte(`[]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/stats":
+			_, _ = w.Write([]byte(`{
+				"publishers": [{}],
+				"subscriptions": {
+					"a-sub": {"msgBacklog": 11, "consumers": [{}, {}]},
+					"b-sub": {"msgBacklog": 13, "consumers": []}
+				}
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/b/stats":
+			_, _ = w.Write([]byte(`{
+				"publishers": [{}, {}],
+				"subscriptions": {}
+			}`))
 		default:
 			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
 		}
@@ -31,7 +40,13 @@ func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("namespace stats: %v", err)
 	}
-	if stats.Tenant != "codex" || stats.Namespace != "default" || stats.TopicCount != 2 || stats.SubscriptionCount != 2 {
+	if stats.Tenant != "codex" ||
+		stats.Namespace != "default" ||
+		stats.TopicCount != 2 ||
+		stats.SubscriptionCount != 2 ||
+		stats.ProducerCount != 3 ||
+		stats.ConsumerCount != 2 ||
+		stats.BacklogCount != 24 {
 		t.Fatalf("stats = %#v", stats)
 	}
 }

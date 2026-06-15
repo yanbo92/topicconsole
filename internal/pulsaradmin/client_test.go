@@ -42,6 +42,36 @@ func TestDoJSONAddsBearerToken(t *testing.T) {
 	}
 }
 
+func TestGetTopicStats(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/admin/v2/persistent/codex/default/orders/stats" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{
+			"publishers": [{}, {}],
+			"subscriptions": {
+				"billing": {
+					"msgBacklog": 42,
+					"consumers": [{}, {}]
+				}
+			}
+		}`))
+	}))
+	defer server.Close()
+
+	stats, err := NewClient(server.URL).GetTopicStats(t.Context(), "codex", "default", "orders")
+	if err != nil {
+		t.Fatalf("GetTopicStats returned error: %v", err)
+	}
+	if len(stats.Publishers) != 2 {
+		t.Fatalf("publishers = %d, want 2", len(stats.Publishers))
+	}
+	sub := stats.Subscriptions["billing"]
+	if sub.MsgBacklog != 42 || len(sub.Consumers) != 2 {
+		t.Fatalf("subscription stats = %#v", sub)
+	}
+}
+
 func TestPathEscape(t *testing.T) {
 	if got := pathEscape("tenant/name"); got != "tenant%2Fname" {
 		t.Fatalf("pathEscape = %q", got)

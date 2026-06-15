@@ -13,6 +13,9 @@ type NamespaceStats struct {
 	Namespace         string `json:"namespace"`
 	TopicCount        int    `json:"topicCount"`
 	SubscriptionCount int    `json:"subscriptionCount"`
+	ProducerCount     int    `json:"producerCount"`
+	ConsumerCount     int    `json:"consumerCount"`
+	BacklogCount      int64  `json:"backlogCount"`
 }
 
 func GetNamespaceStats(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) (NamespaceStats, error) {
@@ -31,11 +34,16 @@ func GetNamespaceStats(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 		if topic == "" {
 			continue
 		}
-		subscriptions, err := admin.ListSubscriptions(ctx, tenant, namespace, topic)
+		topicStats, err := admin.GetTopicStats(ctx, tenant, namespace, topic)
 		if err != nil {
-			return NamespaceStats{}, fmt.Errorf("list Pulsar subscriptions for %s: %w", topic, err)
+			return NamespaceStats{}, fmt.Errorf("get Pulsar topic stats for %s: %w", topic, err)
 		}
-		stats.SubscriptionCount += len(subscriptions)
+		stats.ProducerCount += len(topicStats.Publishers)
+		stats.SubscriptionCount += len(topicStats.Subscriptions)
+		for _, sub := range topicStats.Subscriptions {
+			stats.ConsumerCount += len(sub.Consumers)
+			stats.BacklogCount += sub.MsgBacklog
+		}
 	}
 	return stats, nil
 }

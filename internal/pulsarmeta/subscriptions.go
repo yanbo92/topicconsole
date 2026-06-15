@@ -10,8 +10,10 @@ import (
 )
 
 type Subscription struct {
-	Topic string `json:"topic"`
-	Name  string `json:"name"`
+	Topic         string `json:"topic"`
+	Name          string `json:"name"`
+	Backlog       int64  `json:"backlog"`
+	ConsumerCount int    `json:"consumerCount"`
 }
 
 func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]Subscription, error) {
@@ -27,14 +29,16 @@ func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 			continue
 		}
 
-		names, err := admin.ListSubscriptions(ctx, tenant, namespace, topic)
+		stats, err := admin.GetTopicStats(ctx, tenant, namespace, topic)
 		if err != nil {
-			return nil, fmt.Errorf("list Pulsar subscriptions for %s: %w", topic, err)
+			return nil, fmt.Errorf("get Pulsar topic stats for %s: %w", topic, err)
 		}
-		for _, name := range names {
+		for name, sub := range stats.Subscriptions {
 			subscriptions = append(subscriptions, Subscription{
-				Topic: topic,
-				Name:  name,
+				Topic:         topic,
+				Name:          name,
+				Backlog:       sub.MsgBacklog,
+				ConsumerCount: len(sub.Consumers),
 			})
 		}
 	}

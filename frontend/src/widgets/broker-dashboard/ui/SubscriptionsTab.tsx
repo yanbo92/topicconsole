@@ -86,6 +86,8 @@ export function SubscriptionsTab({ profileId, brokerId }: Props) {
               <tr className="border-b border-border text-muted-foreground">
                 <th className="pb-1 text-left font-normal">Subscription</th>
                 <th className="pb-1 text-left font-normal">Topic</th>
+                <th className="pb-1 text-right font-normal">Backlog</th>
+                <th className="pb-1 text-right font-normal">Consumers</th>
               </tr>
             </thead>
             <tbody>
@@ -96,6 +98,12 @@ export function SubscriptionsTab({ profileId, brokerId }: Props) {
                 >
                   <td className="py-1 font-mono text-foreground">{subscription.name}</td>
                   <td className="py-1 font-mono text-muted-foreground">{subscription.topic}</td>
+                  <td className="py-1 text-right font-mono tabular-nums text-foreground">
+                    {(subscription.backlog ?? 0).toLocaleString()}
+                  </td>
+                  <td className="py-1 text-right font-mono tabular-nums text-muted-foreground">
+                    {(subscription.consumerCount ?? 0).toLocaleString()}
+                  </td>
                 </tr>
               ))}
             </tbody>

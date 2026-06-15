@@ -43,6 +43,9 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
           </span>
           <StatItem label="Topics" value={stats.topicCount} />
           <StatItem label="Subscriptions" value={stats.subscriptionCount} />
+          <StatItem label="Producers" value={stats.producerCount} />
+          <StatItem label="Consumers" value={stats.consumerCount} />
+          <StatItem label="Backlog" value={stats.backlogCount} />
         </>
       ) : error ? (
         <span className="text-destructive">Failed to load namespace stats</span>
@@ -71,7 +74,7 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
 function StatItem({ label, value }: { label: string; value: number }) {
   return (
     <span className="tabular-nums">
-      {label}: {value}
+      {label}: {(value ?? 0).toLocaleString()}
     </span>
   )
 }
