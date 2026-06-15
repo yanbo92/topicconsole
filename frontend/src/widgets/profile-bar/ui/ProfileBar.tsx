@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Settings, Sun, Moon } from 'lucide-react'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Separator } from '@/shared/ui/separator'
+import { APP_NAME } from '@/shared/config'
 import { ProfileSwitcher } from '@features/profile-switcher'
 import { useTheme } from '@shared/lib/useTheme'
 
@@ -27,7 +28,7 @@ export function ProfileBar({ onSettingsClick }: Props) {
   return (
     <header className="flex h-10 items-center border-b border-border px-3 gap-2">
       <span className="text-xs font-semibold tracking-widest text-muted-foreground uppercase select-none">
-        kafkalet
+        {APP_NAME}
       </span>
       <Separator orientation="vertical" className="h-4" />
       <ProfileSwitcher />

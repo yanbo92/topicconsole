@@ -1,1 +1,1 @@
-export const APP_NAME = 'kafkalet'
+export const APP_NAME = 'PulsarDesk'

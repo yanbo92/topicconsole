@@ -6,7 +6,8 @@ import (
 	"path/filepath"
 )
 
-// Dir returns the kafkalet config directory, creating it if needed.
+// Dir returns the app config directory, creating it if needed.
+// PulsarDesk keeps using the legacy kafkalet directory for upgrade compatibility.
 // macOS: ~/Library/Application Support/kafkalet
 // Windows: %AppData%\kafkalet
 // Linux: ~/.config/kafkalet

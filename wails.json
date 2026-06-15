@@ -1,18 +1,18 @@
 {
   "$schema": "https://wails.io/schemas/config.v2.json",
-  "name": "kafkalet",
-  "outputfilename": "kafkalet",
+  "name": "PulsarDesk",
+  "outputfilename": "pulsardesk",
   "frontend:install": "npm install",
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
   "author": {
-    "name": "kafkalet"
+    "name": "PulsarDesk"
   },
   "info": {
-    "productName": "kafkalet",
+    "productName": "PulsarDesk",
     "productVersion": "0.1.0",
-    "copyright": "Copyright © 2025 kafkalet",
-    "comments": "Cross-platform Kafka desktop client"
+    "copyright": "Copyright © 2025 PulsarDesk",
+    "comments": "Cross-platform Pulsar desktop client"
   }
 }

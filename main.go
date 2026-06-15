@@ -19,7 +19,7 @@ func main() {
 	app := NewApp(Version)
 
 	err := wails.Run(&options.App{
-		Title:  "kafkalet",
+		Title:  "PulsarDesk",
 		Width:  1280,
 		Height: 800,
 		AssetServer: &assetserver.Options{

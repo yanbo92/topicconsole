@@ -1,4 +1,4 @@
-# kafkalet
+# PulsarDesk
 
 > A desktop Pulsar client for developers who want clarity, not complexity.
 
@@ -8,11 +8,11 @@
 
 ---
 
-## Why kafkalet?
+## Why PulsarDesk?
 
-Most streaming GUIs are heavy, slow, or require a running server. kafkalet is a **single self-contained binary (~15 MB)** that connects directly to your Pulsar brokers.
+Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is a **single self-contained binary (~15 MB)** that connects directly to your Pulsar brokers.
 
-| | kafkalet | Others |
+| | PulsarDesk | Others |
 |---|---|---|
 | Install size | ~15 MB binary | 200–500 MB + JVM / Docker |
 | Startup | Instant | 5–30 seconds |
@@ -30,15 +30,15 @@ Download the latest build from the [Releases](https://github.com/sneiko/kafkalet
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS (Apple Silicon) | `kafkalet-darwin-arm64.zip` | Drag `kafkalet.app` to Applications |
-| macOS (Intel) | `kafkalet-darwin-amd64.zip` | Drag `kafkalet.app` to Applications |
-| Windows | `kafkalet-windows-amd64-installer.exe` | Requires WebView2 (pre-installed on Win 11) |
-| Linux | `kafkalet-linux-amd64.tar.gz` | See Linux notes below |
+| macOS (Apple Silicon) | `pulsardesk-darwin-arm64.zip` | Drag `PulsarDesk.app` to Applications |
+| macOS (Intel) | `pulsardesk-darwin-amd64.zip` | Drag `PulsarDesk.app` to Applications |
+| Windows | `pulsardesk-windows-amd64-installer.exe` | Requires WebView2 (pre-installed on Win 11) |
+| Linux | `pulsardesk-linux-amd64.tar.gz` | See Linux notes below |
 
-**macOS:** on first launch right-click → _Open_ if blocked by Gatekeeper. If you see _"kafkalet.app is damaged and can't be opened"_, run:
+**macOS:** on first launch right-click → _Open_ if blocked by Gatekeeper. If you see _"PulsarDesk.app is damaged and can't be opened"_, run:
 
 ```bash
-xattr -cr /path/to/kafkalet.app
+xattr -cr /path/to/PulsarDesk.app
 ```
 
 **Linux dependencies:**
@@ -89,7 +89,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 ## Quick Start
 
-1. Launch kafkalet — the main window opens with an empty sidebar.
+1. Launch PulsarDesk — the main window opens with an empty sidebar.
 2. Press **⌘,** (macOS) or **Ctrl+,** (Windows/Linux) to open Settings.
 3. Click **New Profile**, name it (e.g. `Production`).
 4. Click **Add Broker**, fill in the Pulsar service/admin URLs and namespace details, then **Test Connection**.
@@ -113,6 +113,8 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | macOS | `~/Library/Application Support/kafkalet/` |
 | Windows | `%APPDATA%\kafkalet\` |
 | Linux | `~/.config/kafkalet/` |
+
+PulsarDesk currently keeps this legacy `kafkalet` directory so existing local profiles continue to load after upgrade.
 
 `profiles.json` stores Pulsar broker URLs, tenant/namespace settings, and non-secret connection metadata. Passwords and tokens are stored exclusively in the OS keychain and are **never** written to `profiles.json`.
 

@@ -31,19 +31,19 @@ jobs:
         run: |
           case "$TARGET" in
             all)
-              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"kafkalet-darwin-amd64"},{"os":"macos-latest","platform":"darwin/arm64","artifact":"kafkalet-darwin-arm64"},{"os":"windows-latest","platform":"windows/amd64","artifact":"kafkalet-windows-amd64"},{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"kafkalet-linux-amd64"}]}'
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"pulsardesk-darwin-amd64"},{"os":"macos-latest","platform":"darwin/arm64","artifact":"pulsardesk-darwin-arm64"},{"os":"windows-latest","platform":"windows/amd64","artifact":"pulsardesk-windows-amd64"},{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"pulsardesk-linux-amd64"}]}'
               ;;
             darwin-amd64)
-              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"kafkalet-darwin-amd64"}]}'
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"pulsardesk-darwin-amd64"}]}'
               ;;
             darwin-arm64)
-              matrix='{"include":[{"os":"macos-latest","platform":"darwin/arm64","artifact":"kafkalet-darwin-arm64"}]}'
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/arm64","artifact":"pulsardesk-darwin-arm64"}]}'
               ;;
             windows-amd64)
-              matrix='{"include":[{"os":"windows-latest","platform":"windows/amd64","artifact":"kafkalet-windows-amd64"}]}'
+              matrix='{"include":[{"os":"windows-latest","platform":"windows/amd64","artifact":"pulsardesk-windows-amd64"}]}'
               ;;
             linux-amd64)
-              matrix='{"include":[{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"kafkalet-linux-amd64"}]}'
+              matrix='{"include":[{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"pulsardesk-linux-amd64"}]}'
               ;;
             *)
               echo "unsupported target: $TARGET" >&2
@@ -119,13 +119,13 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           cd build/bin
-          zip -r ../../${{ matrix.artifact }}.zip kafkalet.app
+          zip -r ../../${{ matrix.artifact }}.zip PulsarDesk.app
 
       - name: Package Linux binary (tarball)
         if: runner.os == 'Linux'
         run: |
           cd build/bin
-          tar czf ../../${{ matrix.artifact }}.tar.gz kafkalet
+          tar czf ../../${{ matrix.artifact }}.tar.gz pulsardesk
 
       # ── Upload artifacts ────────────────────────────────────────────────────
 
@@ -141,14 +141,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: build/bin/kafkalet.exe
+          path: build/bin/pulsardesk.exe
 
       - name: Upload artifact (Windows — installer)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}-installer
-          path: build/bin/kafkalet-amd64-installer.exe
+          path: build/bin/pulsardesk-amd64-installer.exe
           if-no-files-found: warn
 
       - name: Upload artifact (Linux)
@@ -178,8 +178,8 @@ jobs:
           draft: true
           generate_release_notes: true
           files: |
-            dist/kafkalet-darwin-amd64/*.zip
-            dist/kafkalet-darwin-arm64/*.zip
-            dist/kafkalet-windows-amd64/*.exe
-            dist/kafkalet-windows-amd64-installer/*.exe
-            dist/kafkalet-linux-amd64/*.tar.gz
+            dist/pulsardesk-darwin-amd64/*.zip
+            dist/pulsardesk-darwin-arm64/*.zip
+            dist/pulsardesk-windows-amd64/*.exe
+            dist/pulsardesk-windows-amd64-installer/*.exe
+            dist/pulsardesk-linux-amd64/*.tar.gz

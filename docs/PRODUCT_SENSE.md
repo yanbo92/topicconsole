@@ -2,7 +2,7 @@
 
 ## Product Promise
 
-`kafkalet` should feel like a lightweight developer tool, not a heavy Pulsar control plane. The README establishes the core promise: direct broker connectivity, fast startup, low side effects, and secure local credential handling.
+PulsarDesk should feel like a lightweight developer tool, not a heavy Pulsar control plane. The README establishes the core promise: direct broker connectivity, fast startup, low side effects, and secure local credential handling.
 
 ## Principles To Preserve
 
