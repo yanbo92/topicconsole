@@ -5,25 +5,59 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      target:
+        description: Build target
+        required: true
+        default: windows-amd64
+        type: choice
+        options:
+          - windows-amd64
+          - darwin-amd64
+          - darwin-arm64
+          - linux-amd64
+          - all
 
 jobs:
+  select-targets:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+
+    steps:
+      - id: matrix
+        env:
+          TARGET: ${{ inputs.target || 'all' }}
+        run: |
+          case "$TARGET" in
+            all)
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"kafkalet-darwin-amd64"},{"os":"macos-latest","platform":"darwin/arm64","artifact":"kafkalet-darwin-arm64"},{"os":"windows-latest","platform":"windows/amd64","artifact":"kafkalet-windows-amd64"},{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"kafkalet-linux-amd64"}]}'
+              ;;
+            darwin-amd64)
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/amd64","artifact":"kafkalet-darwin-amd64"}]}'
+              ;;
+            darwin-arm64)
+              matrix='{"include":[{"os":"macos-latest","platform":"darwin/arm64","artifact":"kafkalet-darwin-arm64"}]}'
+              ;;
+            windows-amd64)
+              matrix='{"include":[{"os":"windows-latest","platform":"windows/amd64","artifact":"kafkalet-windows-amd64"}]}'
+              ;;
+            linux-amd64)
+              matrix='{"include":[{"os":"ubuntu-latest","platform":"linux/amd64","artifact":"kafkalet-linux-amd64"}]}'
+              ;;
+            *)
+              echo "unsupported target: $TARGET" >&2
+              exit 1
+              ;;
+          esac
+
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: select-targets
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: darwin/amd64
-            artifact: kafkalet-darwin-amd64
-          - os: macos-latest
-            platform: darwin/arm64
-            artifact: kafkalet-darwin-arm64
-          - os: windows-latest
-            platform: windows/amd64
-            artifact: kafkalet-windows-amd64
-          - os: ubuntu-latest
-            platform: linux/amd64
-            artifact: kafkalet-linux-amd64
+      matrix: ${{ fromJson(needs.select-targets.outputs.matrix) }}
 
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.platform }}
