@@ -35,6 +35,37 @@ func (s *SearchSession) Stop()      { s.cancel() }
 // matcher checks whether a string matches the search pattern.
 type matcher func(s string) bool
 
+type publishTimeWindow struct {
+	from    time.Time
+	to      time.Time
+	hasFrom bool
+	hasTo   bool
+}
+
+func newPublishTimeWindow(req SearchRequest) (publishTimeWindow, error) {
+	var w publishTimeWindow
+	if req.TimestampFrom != nil {
+		w.from = time.UnixMilli(*req.TimestampFrom)
+		w.hasFrom = true
+	}
+	if req.TimestampTo != nil {
+		w.to = time.UnixMilli(*req.TimestampTo)
+		w.hasTo = true
+	}
+	if w.hasFrom && w.hasTo && w.to.Before(w.from) {
+		return publishTimeWindow{}, fmt.Errorf("timestampTo must be greater than or equal to timestampFrom")
+	}
+	return w, nil
+}
+
+func (w publishTimeWindow) beforeFrom(t time.Time) bool {
+	return w.hasFrom && t.Before(w.from)
+}
+
+func (w publishTimeWindow) afterTo(t time.Time) bool {
+	return w.hasTo && t.After(w.to)
+}
+
 func buildMatcher(pattern string, useRegex bool) (matcher, error) {
 	if pattern == "" {
 		return nil, nil
@@ -62,8 +93,9 @@ func newSearchSession(
 	reg *schema.Registry,
 	emit EmitFunc,
 ) (*SearchSession, error) {
-	if req.TimestampFrom != nil || req.TimestampTo != nil {
-		return nil, fmt.Errorf("Pulsar timestamp search is not implemented yet")
+	timeWindow, err := newPublishTimeWindow(req)
+	if err != nil {
+		return nil, err
 	}
 
 	keyMatcher, err := buildMatcher(req.KeyPattern, req.UseRegex)
@@ -88,6 +120,13 @@ func newSearchSession(
 		client.Close()
 		return nil, fmt.Errorf("search %s: create Pulsar reader: %w", sessionID, err)
 	}
+	if timeWindow.hasFrom {
+		if err := reader.SeekByTime(timeWindow.from); err != nil {
+			reader.Close()
+			client.Close()
+			return nil, fmt.Errorf("search %s: seek by publish time: %w", sessionID, err)
+		}
+	}
 
 	sessCtx, cancel := context.WithCancel(appCtx)
 	s := &SearchSession{
@@ -98,13 +137,14 @@ func newSearchSession(
 	}
 
 	decode := buildDecode(reg)
-	go s.scanLoop(sessCtx, req, keyMatcher, valueMatcher, decode, emit)
+	go s.scanLoop(sessCtx, req, timeWindow, keyMatcher, valueMatcher, decode, emit)
 	return s, nil
 }
 
 func (s *SearchSession) scanLoop(
 	ctx context.Context,
 	req SearchRequest,
+	timeWindow publishTimeWindow,
 	keyMatch, valueMatch matcher,
 	decode func([]byte) string,
 	emit EmitFunc,
@@ -159,6 +199,15 @@ func (s *SearchSession) scanLoop(
 		}
 
 		scanned++
+		publishTime := msg.PublishTime()
+		if timeWindow.beforeFrom(publishTime) {
+			continue
+		}
+		if timeWindow.afterTo(publishTime) {
+			emitProgress(true, "")
+			return
+		}
+
 		rawKey := msg.Key()
 		rawValue := safeString(msg.Payload())
 
@@ -178,7 +227,7 @@ func (s *SearchSession) scanLoop(
 					EntryID:   msg.ID().EntryID(),
 					Key:       rawKey,
 					Value:     displayValue,
-					Timestamp: pulsarTimestamp(msg),
+					Timestamp: publishTime,
 					Headers:   convertProperties(msg.Properties()),
 				})
 			}
@@ -208,13 +257,6 @@ func pulsarPartition(id pulsar.MessageID) int32 {
 		return 0
 	}
 	return partition
-}
-
-func pulsarTimestamp(msg pulsar.Message) time.Time {
-	if eventTime := msg.EventTime(); !eventTime.IsZero() {
-		return eventTime
-	}
-	return msg.PublishTime()
 }
 
 func convertProperties(properties map[string]string) []Header {

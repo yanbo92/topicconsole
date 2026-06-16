@@ -8,8 +8,8 @@ type SearchRequest struct {
 	KeyPattern    string  `json:"keyPattern"`
 	ValuePattern  string  `json:"valuePattern"`
 	Partitions    []int32 `json:"partitions"`    // reserved for partitioned-topic search
-	TimestampFrom *int64  `json:"timestampFrom"` // unix ms; currently unsupported for Pulsar search
-	TimestampTo   *int64  `json:"timestampTo"`   // unix ms; currently unsupported for Pulsar search
+	TimestampFrom *int64  `json:"timestampFrom"` // unix ms; filters Pulsar message publish time
+	TimestampTo   *int64  `json:"timestampTo"`   // unix ms; filters Pulsar message publish time
 	MaxResults    int     `json:"maxResults"`    // default 1000
 	MaxScan       int64   `json:"maxScan"`       // default 1_000_000
 	UseRegex      bool    `json:"useRegex"`

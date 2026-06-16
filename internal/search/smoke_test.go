@@ -40,14 +40,32 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		}
 	}()
 
-	for _, value := range []string{"ignore-before", target, "ignore-after"} {
-		if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
-			Topic: topic,
-			Key:   "search-key",
-			Value: value,
-		}); err != nil {
-			t.Fatalf("produce %q: %v", value, err)
-		}
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "search-key",
+		Value: "ignore-before",
+	}); err != nil {
+		t.Fatalf("produce ignore-before: %v", err)
+	}
+
+	time.Sleep(50 * time.Millisecond)
+	from := time.Now().Add(-10 * time.Millisecond).UnixMilli()
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "search-key",
+		Value: target,
+	}); err != nil {
+		t.Fatalf("produce target: %v", err)
+	}
+	to := time.Now().UnixMilli()
+
+	time.Sleep(50 * time.Millisecond)
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "search-key",
+		Value: "ignore-after",
+	}); err != nil {
+		t.Fatalf("produce ignore-after: %v", err)
 	}
 
 	matches := make(chan SearchMatch, 1)
@@ -74,10 +92,11 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		},
 	}
 	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{
-		Topic:        topic,
-		ValuePattern: "search-target",
-		MaxResults:   1,
-		MaxScan:      10,
+		Topic:         topic,
+		TimestampFrom: &from,
+		TimestampTo:   &to,
+		MaxResults:    10,
+		MaxScan:       10,
 	}, nil)
 	if err != nil {
 		t.Fatalf("start search: %v", err)

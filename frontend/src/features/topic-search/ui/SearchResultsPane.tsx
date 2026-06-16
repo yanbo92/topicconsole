@@ -178,7 +178,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
         style={{ gridTemplateColumns: '104px 148px 168px 1fr' }}
       >
         <span>#Entry</span>
-        <span>Timestamp</span>
+        <span>Publish Time</span>
         <span>Key</span>
         <span>Value</span>
       </div>
