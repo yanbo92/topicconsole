@@ -1,5 +1,9 @@
 # Pulsar Product Decision Cleanup
 
+## Status
+
+Completed. All listed decisions are recorded below, with accepted implementation work left to separate feature plans or direct tasks.
+
 ## Goal
 
 Close the remaining Pulsar product decisions left after the Kafka-to-Pulsar migration, then turn each decision into either a scoped implementation task or an explicitly deferred item.

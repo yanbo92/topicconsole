@@ -2,7 +2,7 @@
 
 ## Status
 
-Completed for the no-decision P0 runtime paths. Follow-up product decisions now live in the active Pulsar product decision cleanup plan.
+Completed for the no-decision P0 runtime paths. Follow-up product decisions are archived in the completed Pulsar product decision cleanup plan.
 
 ## Goal
 
