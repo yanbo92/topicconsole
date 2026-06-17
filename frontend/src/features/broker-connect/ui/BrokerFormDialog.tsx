@@ -226,6 +226,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
 
   const handleTest = async () => {
     if (!profile) return
+    form.clearErrors('root')
     const values = form.getValues()
     const params = buildTestParams(values)
     if (params.addresses.length === 0) return
@@ -240,6 +241,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   }
 
   const handleTestDirect = async () => {
+    form.clearErrors('root')
     const values = form.getValues()
     const params = buildTestParams(values)
     if (params.addresses.length === 0) return
@@ -260,6 +262,20 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const storeProfile = profiles.find((p) => p.id === profile?.id)
   const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
   const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
+  const renderFeedback = (testResult: string | null) => (
+    (testResult || form.formState.errors.root) && (
+      <div className="mt-3 shrink-0 space-y-1" aria-live="polite">
+        {testResult && (
+          <p className={`text-xs ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
+            {testResult === 'Connection successful' ? t('Connection successful') : testResult}
+          </p>
+        )}
+        {form.formState.errors.root && (
+          <p className="text-xs text-destructive">{form.formState.errors.root.message}</p>
+        )}
+      </div>
+    )
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -283,6 +299,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
                   <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
                     <ConnectionFields form={form} />
                   </div>
+                  {renderFeedback(editTest.testResult)}
                   <DialogFooter className="mt-4 shrink-0 border-t pt-4">
                     <Button type="button" variant="outline" onClick={handleTest} disabled={editTest.testing}>
                       {editTest.testing ? (
@@ -326,6 +343,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
                 <ConnectionFields form={form} />
                 <InitialCredentialFields form={form} />
               </div>
+              {renderFeedback(addTest.testResult)}
               <DialogFooter className="mt-4 shrink-0 border-t pt-4">
                 <Button type="button" variant="outline" onClick={handleTestDirect} disabled={addTest.testing || autoTesting}>
                   {addTest.testing ? (
