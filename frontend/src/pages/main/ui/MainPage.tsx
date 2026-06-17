@@ -6,14 +6,9 @@ import { SubscriptionPanel } from '@widgets/subscription-panel'
 import { BrokerDashboard } from '@widgets/broker-dashboard'
 import { SettingsPage } from '@pages/settings'
 import { Button } from '@/shared/ui/button'
-import { useProfileStore, useFlatBrokers } from '@entities/profile'
+import { useProfileStore } from '@entities/profile'
 import { useSessionStore } from '@entities/session'
-
-interface ActiveBroker {
-  profileId: string
-  brokerId: string
-  brokerName: string
-}
+import { useI18n } from '@/shared/lib/i18n'
 
 const MIN_DASHBOARD_HEIGHT = 150
 const MIN_STREAM_HEIGHT = 120
@@ -21,15 +16,16 @@ const DEFAULT_SPLIT_RATIO = 0.55
 const LS_SPLIT_RATIO = 'split-ratio'
 
 export function MainPage() {
+  const { t } = useI18n()
   const [view, setView] = useState<'main' | 'settings'>('main')
-  const brokers = useFlatBrokers()
-  const activeBrokerId = useProfileStore((s) => s.activeBrokerId)
+  const profiles = useProfileStore((s) => s.profiles)
+  const activeProfileId = useProfileStore((s) => s.activeProfileId)
   const isLoading = useProfileStore((s) => s.isLoading)
 
-  const activeBroker = useMemo<ActiveBroker | null>(() => {
-    const b = brokers.find((x) => x.id === activeBrokerId)
-    return b ? { profileId: b.profileId, brokerId: b.id, brokerName: b.name } : null
-  }, [brokers, activeBrokerId])
+  const activeProfile = useMemo(
+    () => profiles.find((x) => x.id === activeProfileId) ?? null,
+    [profiles, activeProfileId],
+  )
 
   const sessions = useSessionStore((s) => s.sessions)
   const hasSessions = Object.keys(sessions).length > 0
@@ -103,23 +99,23 @@ export function MainPage() {
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
         <main className="flex flex-1 flex-col overflow-hidden" ref={containerRef}>
-          {!isLoading && brokers.length === 0 ? (
+          {!isLoading && profiles.length === 0 ? (
             <div className="flex h-full items-center justify-center">
               <div className="space-y-3 text-center">
                 <p className="text-sm text-muted-foreground">
-                  No brokers yet. Add one to connect to a Pulsar cluster.
+                  {t('No configs yet. Add one to connect to a Pulsar cluster.')}
                 </p>
-                <Button onClick={() => setView('settings')}>Get Started</Button>
+                <Button onClick={() => setView('settings')}>{t('Get Started')}</Button>
               </div>
             </div>
-          ) : activeBroker ? (
+          ) : activeProfile ? (
             <div className="flex flex-1 flex-col overflow-hidden">
               {/* Dashboard area */}
               <div
                 className="flex flex-col overflow-hidden"
                 style={{ height: hasSessions ? topHeight ?? '55%' : '100%' }}
               >
-                <BrokerDashboard {...activeBroker} />
+                <BrokerDashboard profileId={activeProfile.id} profileName={activeProfile.name} />
               </div>
 
               {/* Stream area */}
@@ -147,7 +143,7 @@ export function MainPage() {
           ) : (
             <div className="flex h-full items-center justify-center">
               <p className="text-sm text-muted-foreground">
-                Select a broker from the sidebar to get started.
+                {t('Select a config from the sidebar to get started.')}
               </p>
             </div>
           )}

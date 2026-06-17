@@ -7,15 +7,22 @@ import {
   PopoverTrigger,
 } from '@/shared/ui/popover'
 import { Button } from '@/shared/ui/button'
-import { useProfileStore, useFlatBrokers } from '@entities/profile'
+import { EventsOn, SwitchProfile } from '@shared/api'
+import { useProfileStore } from '@entities/profile'
 
 export function BrokerSwitcher() {
-  const brokers = useFlatBrokers()
-  const activeBrokerId = useProfileStore((s) => s.activeBrokerId)
-  const setActiveBroker = useProfileStore((s) => s.setActiveBroker)
+  const profiles = useProfileStore((s) => s.profiles)
+  const activeProfileId = useProfileStore((s) => s.activeProfileId)
+  const setActiveProfileId = useProfileStore((s) => s.setActiveProfileId)
   const [open, setOpen] = useState(false)
 
-  // Cmd/Ctrl+K → open broker quick-switcher
+  useEffect(() => {
+    return EventsOn('profile:switched', (id: string) => {
+      setActiveProfileId(id)
+    })
+  }, [setActiveProfileId])
+
+  // Cmd/Ctrl+K → open config quick-switcher
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
@@ -27,7 +34,7 @@ export function BrokerSwitcher() {
     return () => window.removeEventListener('keydown', handler)
   }, [])
 
-  const active = brokers.find((b) => b.id === activeBrokerId)
+  const active = profiles.find((p) => p.id === activeProfileId)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -35,30 +42,31 @@ export function BrokerSwitcher() {
         <Button
           variant="ghost"
           className="h-7 w-44 justify-between gap-1 px-2 text-sm"
-          aria-label="Switch broker (⌘K)"
+          aria-label="Switch config (⌘K)"
         >
           <span className="flex min-w-0 items-center gap-1.5">
             <Server className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <span className="truncate">{active?.name ?? 'Select broker'}</span>
+            <span className="truncate">{active?.name ?? 'Select config'}</span>
           </span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-52 p-1" align="start">
-        {brokers.length === 0 ? (
-          <p className="px-2 py-1.5 text-sm text-muted-foreground">No brokers yet</p>
+        {profiles.length === 0 ? (
+          <p className="px-2 py-1.5 text-sm text-muted-foreground">No configs yet</p>
         ) : (
-          brokers.map((b) => (
+          profiles.map((p) => (
             <button
-              key={b.id}
+              key={p.id}
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
-              onClick={() => {
-                setActiveBroker(b.id === activeBrokerId ? null : b.id)
+              onClick={async () => {
+                await SwitchProfile(p.id)
+                setActiveProfileId(p.id)
                 setOpen(false)
               }}
             >
-              <Check className={`h-3.5 w-3.5 shrink-0 ${b.id === activeBrokerId ? 'opacity-100' : 'opacity-0'}`} />
-              <span className="truncate">{b.name}</span>
+              <Check className={`h-3.5 w-3.5 shrink-0 ${p.id === activeProfileId ? 'opacity-100' : 'opacity-0'}`} />
+              <span className="truncate">{p.name}</span>
             </button>
           ))
         )}

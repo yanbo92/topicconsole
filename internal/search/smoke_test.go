@@ -82,7 +82,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 	})
 	defer manager.StopAll()
 
-	b := profile.Broker{
+	b := profile.Profile{
 		ID: "search-smoke",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,

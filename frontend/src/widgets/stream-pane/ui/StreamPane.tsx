@@ -166,7 +166,7 @@ function StreamPaneInner() {
       <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs shrink-0">
         <span className="font-mono text-foreground/80 font-medium">{session.topic}</span>
         <span className="text-muted-foreground">·</span>
-        <span className="text-muted-foreground">{session.brokerName}</span>
+        <span className="text-muted-foreground">{session.profileName}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground capitalize">
           {session.mode === 'consumer' ? `subscription: ${session.subscriptionName}` : session.startPosition}
@@ -320,7 +320,6 @@ function StreamPaneInner() {
 
       <ProduceDialog
         profileId={session.profileId}
-        brokerId={session.brokerId}
         topic={session.topic}
         open={produceOpen}
         onOpenChange={setProduceOpen}

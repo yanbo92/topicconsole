@@ -18,8 +18,7 @@ import { useSearchStore } from '@entities/search'
 
 interface Props {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -27,8 +26,7 @@ interface Props {
 
 export function SearchDialog({
   profileId,
-  brokerId,
-  brokerName,
+  profileName,
   topic,
   open,
   onOpenChange,
@@ -96,12 +94,11 @@ export function SearchDialog({
         useRegex,
       }
 
-      const sessionId = await StartSearch(profileId, brokerId, req)
+      const sessionId = await StartSearch(profileId, req)
       addSession({
         id: sessionId,
         profileId,
-        brokerId,
-        brokerName,
+        profileName,
         topic,
       })
       onOpenChange(false)

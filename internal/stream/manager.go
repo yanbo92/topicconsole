@@ -36,7 +36,7 @@ type ConsumerOpts struct {
 type Manager struct {
 	mu             sync.RWMutex
 	sessions       map[string]Session
-	brokerSessions map[string][]string // brokerID -> []sessionID
+	profileSessions map[string][]string // profileID -> []sessionID
 	ctx            context.Context
 	emit           EmitFunc
 }
@@ -46,16 +46,16 @@ type Manager struct {
 func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 	return &Manager{
 		sessions:       make(map[string]Session),
-		brokerSessions: make(map[string][]string),
+		profileSessions: make(map[string][]string),
 		ctx:            ctx,
 		emit:           emit,
 	}
 }
 
 // StartObserver starts a new observer session and returns the session ID.
-func (m *Manager) StartObserver(b profile.Broker, authToken, topic string, opts ObserverOpts) (string, error) {
+func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts ObserverOpts) (string, error) {
 	sessionID := uuid.NewString()
-	cfg := b.EffectivePulsarConfig()
+	cfg := p.EffectivePulsarConfig()
 	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
@@ -66,16 +66,16 @@ func (m *Manager) StartObserver(b profile.Broker, authToken, topic string, opts 
 
 	m.mu.Lock()
 	m.sessions[sessionID] = obs
-	m.brokerSessions[b.ID] = append(m.brokerSessions[b.ID], sessionID)
+	m.profileSessions[p.ID] = append(m.profileSessions[p.ID], sessionID)
 	m.mu.Unlock()
 
 	return sessionID, nil
 }
 
 // StartConsumer starts a new Pulsar subscription session and returns the session ID.
-func (m *Manager) StartConsumer(b profile.Broker, authToken, topic string, opts ConsumerOpts) (string, error) {
+func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
-	cfg := b.EffectivePulsarConfig()
+	cfg := p.EffectivePulsarConfig()
 	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
@@ -86,7 +86,7 @@ func (m *Manager) StartConsumer(b profile.Broker, authToken, topic string, opts 
 
 	m.mu.Lock()
 	m.sessions[sessionID] = cons
-	m.brokerSessions[b.ID] = append(m.brokerSessions[b.ID], sessionID)
+	m.profileSessions[p.ID] = append(m.profileSessions[p.ID], sessionID)
 	m.mu.Unlock()
 
 	return sessionID, nil
@@ -136,17 +136,17 @@ func (m *Manager) Stop(sessionID string) {
 	}
 }
 
-// StopBroker stops all sessions for the given broker ID.
-func (m *Manager) StopBroker(brokerID string) {
+// StopProfile stops all sessions for the given profile ID.
+func (m *Manager) StopProfile(profileID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, sid := range m.brokerSessions[brokerID] {
+	for _, sid := range m.profileSessions[profileID] {
 		if s, ok := m.sessions[sid]; ok {
 			s.Stop()
 			delete(m.sessions, sid)
 		}
 	}
-	delete(m.brokerSessions, brokerID)
+	delete(m.profileSessions, profileID)
 }
 
 // StopAll cancels all active sessions (called on profile switch).
@@ -157,5 +157,5 @@ func (m *Manager) StopAll() {
 		s.Stop()
 		delete(m.sessions, id)
 	}
-	m.brokerSessions = make(map[string][]string)
+	m.profileSessions = make(map[string][]string)
 }

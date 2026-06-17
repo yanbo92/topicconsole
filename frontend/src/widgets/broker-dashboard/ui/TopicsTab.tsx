@@ -42,18 +42,16 @@ import { ListTopics, DeleteTopic, SaveTopicGroup, DeleteTopicGroup, ListProfiles
 
 interface TopicTarget {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
 }
 
 interface Props {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
 }
 
-export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
+export function TopicsTab({ profileId, profileName }: Props) {
   const { profiles } = useProfileStore()
   const [topics, setTopics] = useState<Topic[]>([])
   const [loading, setLoading] = useState(false)
@@ -76,15 +74,14 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
   const [focusedTopicIndex, setFocusedTopicIndex] = useState(-1)
 
   const profile = profiles.find((p) => p.id === profileId)
-  const broker = profile?.brokers.find((b) => b.id === brokerId)
-  const topicGroups = broker?.topicGroups ?? []
-  const pinnedTopics = broker?.pinnedTopics ?? []
+  const topicGroups = profile?.topicGroups ?? []
+  const pinnedTopics = profile?.pinnedTopics ?? []
 
   const load = useCallback(async (force?: boolean) => {
     setLoading(true)
     try {
-      if (force) await InvalidateTopicsCache(brokerId)
-      const result = await ListTopics(profileId, brokerId)
+      if (force) await InvalidateTopicsCache(profileId)
+      const result = await ListTopics(profileId)
       setTopics(result ?? [])
     } catch (err) {
       setTopics([])
@@ -92,7 +89,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
     } finally {
       setLoading(false)
     }
-  }, [profileId, brokerId])
+  }, [profileId])
 
   useEffect(() => {
     load()
@@ -138,8 +135,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
 
   const makeTarget = (topic: Topic): TopicTarget => ({
     profileId,
-    brokerId,
-    brokerName,
+    profileName,
     topic: topic.name,
   })
 
@@ -162,7 +158,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
     if (!newGroupName.trim()) return
     try {
       const g: TopicGroup = { id: '', name: newGroupName.trim(), topics: [] }
-      await SaveTopicGroup(profileId, brokerId, g as any)
+      await SaveTopicGroup(profileId, g as any)
       refreshProfile()
       setNewGroupName('')
       setNewGroupOpen(false)
@@ -173,7 +169,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
 
   const handleDeleteGroup = async (groupId: string) => {
     try {
-      await DeleteTopicGroup(profileId, brokerId, groupId)
+      await DeleteTopicGroup(profileId, groupId)
       refreshProfile()
     } catch (err) {
       toast.error('Failed to delete group', { description: String(err) })
@@ -185,7 +181,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
     if (!group) return
     try {
       const updated: TopicGroup = { ...group, topics: [...group.topics, topicName] }
-      await SaveTopicGroup(profileId, brokerId, updated as any)
+      await SaveTopicGroup(profileId, updated as any)
       refreshProfile()
     } catch (err) {
       toast.error('Failed to assign topic to group', { description: String(err) })
@@ -197,7 +193,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
     if (!group) return
     try {
       const updated: TopicGroup = { ...group, topics: group.topics.filter((t) => t !== topicName) }
-      await SaveTopicGroup(profileId, brokerId, updated as any)
+      await SaveTopicGroup(profileId, updated as any)
       refreshProfile()
     } catch (err) {
       toast.error('Failed to remove topic from group', { description: String(err) })
@@ -207,9 +203,9 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
   const handleTogglePin = async (topic: Topic) => {
     try {
       if (pinnedSet.has(topic.name)) {
-        await UnpinTopic(profileId, brokerId, topic.name)
+        await UnpinTopic(profileId, topic.name)
       } else {
-        await PinTopic(profileId, brokerId, topic.name)
+        await PinTopic(profileId, topic.name)
       }
       await refreshProfile()
     } catch (err) {
@@ -519,7 +515,6 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
 
       <CreateTopicDialog
         profileId={profileId}
-        brokerId={brokerId}
         open={createOpen}
         onOpenChange={setCreateOpen}
         onCreated={handleTopicCreated}
@@ -539,7 +534,7 @@ export function TopicsTab({ profileId, brokerId, brokerName }: Props) {
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={async () => {
-                  await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.brokerId, deleteTopicTarget.topic)
+                  await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.topic)
                   handleTopicDeleted()
                 }}
               >

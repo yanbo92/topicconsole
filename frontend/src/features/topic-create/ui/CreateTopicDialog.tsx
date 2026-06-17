@@ -15,13 +15,12 @@ import { CreateTopic } from '@shared/api'
 
 interface Props {
   profileId: string
-  brokerId: string
   open: boolean
   onOpenChange: (v: boolean) => void
   onCreated: () => void
 }
 
-export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onCreated }: Props) {
+export function CreateTopicDialog({ profileId, open, onOpenChange, onCreated }: Props) {
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +32,7 @@ export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onC
     setLoading(true)
     setError(null)
     try {
-      await CreateTopic(profileId, brokerId, {
+      await CreateTopic(profileId, {
         name: trimmed,
         partitions: 1,
         replicationFactor: 1,
@@ -76,7 +75,7 @@ export function CreateTopicDialog({ profileId, brokerId, open, onOpenChange, onC
           </div>
 
           <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Creates a non-partitioned persistent topic in the broker&apos;s configured tenant and namespace.
+            Creates a non-partitioned persistent topic in the config&apos;s configured tenant and namespace.
           </p>
 
           {error && <p className="text-sm text-destructive">{error}</p>}

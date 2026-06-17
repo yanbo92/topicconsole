@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Plus, Pencil, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { useI18n } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
 import {
@@ -20,6 +21,7 @@ import type { Plugin } from '@entities/plugin'
 import { PluginEditorDialog } from './PluginEditorDialog'
 
 export function PluginManagerPanel() {
+  const { t } = useI18n()
   const { plugins, setPlugins, removePlugin } = usePluginStore()
   const [editPlugin, setEditPlugin] = useState<Plugin | null>(null)
   const [editorOpen, setEditorOpen] = useState(false)
@@ -55,7 +57,7 @@ export function PluginManagerPanel() {
   return (
     <div className="space-y-2">
       {plugins.length === 0 ? (
-        <p className="text-xs text-muted-foreground">No plugins yet.</p>
+        <p className="text-xs text-muted-foreground">{t('No plugins yet.')}</p>
       ) : (
         plugins.map((plugin) => (
           <div
@@ -65,7 +67,7 @@ export function PluginManagerPanel() {
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{plugin.name}</p>
               <p className="text-xs text-muted-foreground font-mono truncate">
-                topic: {plugin.topicPattern}
+                {t('topic:')} {plugin.topicPattern}
               </p>
             </div>
             <div className="flex gap-1 shrink-0">
@@ -74,7 +76,7 @@ export function PluginManagerPanel() {
                 size="icon"
                 className="h-7 w-7"
                 onClick={() => handleEdit(plugin)}
-                tooltip="Edit plugin"
+                tooltip={t('Edit plugin')}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </IconButton>
@@ -83,7 +85,7 @@ export function PluginManagerPanel() {
                 size="icon"
                 className="h-7 w-7 text-destructive hover:text-destructive"
                 onClick={() => setDeletePlugin(plugin)}
-                tooltip="Delete plugin"
+                tooltip={t('Delete plugin')}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </IconButton>
@@ -94,7 +96,7 @@ export function PluginManagerPanel() {
 
       <Button variant="outline" size="sm" className="h-7 w-full text-xs" onClick={handleAdd}>
         <Plus className="h-3.5 w-3.5" />
-        Add Plugin
+        {t('Add Plugin')}
       </Button>
 
       <PluginEditorDialog
@@ -106,18 +108,18 @@ export function PluginManagerPanel() {
       <AlertDialog open={Boolean(deletePlugin)} onOpenChange={(v) => !v && setDeletePlugin(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Plugin</AlertDialogTitle>
+            <AlertDialogTitle>{t('Delete Plugin')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete plugin "{deletePlugin?.name}"? This cannot be undone.
+              {t('Delete plugin')} "{deletePlugin?.name}"? {t('This action cannot be undone.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={handleConfirmDelete}
             >
-              Delete
+              {t('Delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

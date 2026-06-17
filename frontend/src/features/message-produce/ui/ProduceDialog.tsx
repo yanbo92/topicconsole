@@ -44,13 +44,12 @@ type FormData = z.infer<typeof schema>
 
 interface Props {
   profileId: string
-  brokerId: string
   topic: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }: Props) {
+export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null)
 
   const {
@@ -72,7 +71,7 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
   const onSubmit = async (data: FormData) => {
     setResult(null)
     try {
-      await ProduceMessage(profileId, brokerId, {
+      await ProduceMessage(profileId, {
         topic,
         partition: -1,
         key: data.key,

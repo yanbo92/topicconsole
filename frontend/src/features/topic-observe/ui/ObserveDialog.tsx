@@ -18,8 +18,7 @@ type StartMode = 'latest' | 'earliest'
 
 interface Props {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -27,8 +26,7 @@ interface Props {
 
 export function ObserveDialog({
   profileId,
-  brokerId,
-  brokerName,
+  profileName,
   topic,
   open,
   onOpenChange,
@@ -43,13 +41,12 @@ export function ObserveDialog({
     setLoading(true)
     setError(null)
     try {
-      const sessionId = await StartObserver(profileId, brokerId, topic, startMode)
+      const sessionId = await StartObserver(profileId, topic, startMode)
 
       addSession({
         id: sessionId,
         profileId,
-        brokerId,
-        brokerName,
+        profileName,
         topic,
         startPosition: startMode,
         mode: 'observer',
@@ -74,8 +71,8 @@ export function ObserveDialog({
 
         <div className="space-y-3 py-1">
           <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Broker</p>
-            <p className="text-sm font-medium">{brokerName}</p>
+            <p className="text-xs text-muted-foreground mb-0.5">Config</p>
+            <p className="text-sm font-medium">{profileName}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-0.5">Topic</p>

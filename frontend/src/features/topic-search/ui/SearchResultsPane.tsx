@@ -95,7 +95,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
       <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs shrink-0">
         <span className="font-mono text-foreground/80 font-medium">{session.topic}</span>
         <span className="text-muted-foreground">·</span>
-        <span className="text-muted-foreground">{session.brokerName}</span>
+        <span className="text-muted-foreground">{session.profileName}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground">
           Scanned: {scanned.toLocaleString()}{totalEst > 0 && ` / ${totalEst.toLocaleString()}`}

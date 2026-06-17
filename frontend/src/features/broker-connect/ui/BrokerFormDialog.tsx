@@ -12,21 +12,23 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Form } from '@/shared/ui/form'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
+import { useI18n } from '@/shared/lib/i18n'
 
 import {
-  AddBroker,
-  UpdateBroker,
-  SetSchemaRegistryPassword,
-  TestBrokerConnectionWithOverrides,
-  TestConnectionDirect,
-  AddBrokerCredential,
-  SetNamedCredentialPassword,
+  AddProfileCredential,
+  CreateProfile,
   SetNamedCredentialAdminPassword,
-  SwitchBrokerCredential,
-  type profile,
+  SetNamedCredentialPassword,
+  SetSchemaRegistryPassword,
+  SwitchProfile,
+  SwitchProfileCredential,
+  TestConnectionDirect,
+  TestProfileConnectionWithOverrides,
+  UpdateProfile,
+  type profile as profileModel,
 } from '@shared/api'
-import { useProfileStore, type Broker, type NamedCredential } from '@entities/profile'
+import { emptyProfile, useProfileStore, type NamedCredential, type Profile } from '@entities/profile'
 
 import { buildSchema, buildTestParams, type FormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
@@ -35,50 +37,50 @@ import { InitialCredentialFields } from './InitialCredentialFields'
 import { UsersTab } from './UsersTab'
 
 interface Props {
-  profileId: string
-  broker?: Broker
+  profile?: Profile
   open: boolean
   onOpenChange: (v: boolean) => void
 }
 
-function serviceURLFor(broker?: Broker) {
-  return broker?.pulsar?.serviceURL ?? broker?.addresses[0] ?? 'pulsar://localhost:6650'
+function serviceURLFor(profile?: Profile) {
+  return profile?.pulsar?.serviceURL ?? profile?.addresses[0] ?? 'pulsar://localhost:6650'
 }
 
-function adminURLFor(broker?: Broker) {
-  return broker?.pulsar?.adminURL ?? 'http://localhost:18081'
+function adminURLFor(profile?: Profile) {
+  return profile?.pulsar?.adminURL ?? 'http://localhost:18081'
 }
 
-function tenantFor(broker?: Broker) {
-  return broker?.pulsar?.tenant ?? 'public'
+function tenantFor(profile?: Profile) {
+  return profile?.pulsar?.tenant ?? 'public'
 }
 
-function namespaceFor(broker?: Broker) {
-  return broker?.pulsar?.namespace ?? 'default'
+function namespaceFor(profile?: Profile) {
+  return profile?.pulsar?.namespace ?? 'default'
 }
 
-export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Props) {
-  const isEdit = Boolean(broker)
+export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
+  const { t } = useI18n()
+  const isEdit = Boolean(profile)
   const [autoTesting, setAutoTesting] = useState(false)
   const editTest = useConnectionTest()
   const addTest = useConnectionTest()
-  const { upsertProfile, profiles } = useProfileStore()
+  const { upsertProfile, profiles, activeProfileId, setActiveProfileId } = useProfileStore()
 
   const form = useForm<FormValues>({
     resolver: zodResolver(buildSchema(isEdit)),
     defaultValues: {
-      name: broker?.name ?? '',
-      serviceURL: serviceURLFor(broker),
-      adminURL: adminURLFor(broker),
-      tenant: tenantFor(broker),
-      namespace: namespaceFor(broker),
-      tlsEnabled: broker?.tls.enabled ?? false,
-      tlsCaCertPath: broker?.tls.caCertPath ?? '',
-      tlsClientCertPath: broker?.tls.clientCertPath ?? '',
-      tlsClientKeyPath: broker?.tls.clientKeyPath ?? '',
-      tlsInsecureSkipVerify: broker?.tls.insecureSkipVerify ?? false,
-      srUrl: broker?.schemaRegistry?.url ?? '',
-      srUsername: broker?.schemaRegistry?.username ?? '',
+      name: profile?.name ?? '',
+      serviceURL: serviceURLFor(profile),
+      adminURL: adminURLFor(profile),
+      tenant: tenantFor(profile),
+      namespace: namespaceFor(profile),
+      tlsEnabled: profile?.tls.enabled ?? false,
+      tlsCaCertPath: profile?.tls.caCertPath ?? '',
+      tlsClientCertPath: profile?.tls.clientCertPath ?? '',
+      tlsClientKeyPath: profile?.tls.clientKeyPath ?? '',
+      tlsInsecureSkipVerify: profile?.tls.insecureSkipVerify ?? false,
+      srUrl: profile?.schemaRegistry?.url ?? '',
+      srUsername: profile?.schemaRegistry?.username ?? '',
       srPassword: '',
       initialCredName: '',
       initialCredMechanism: 'NONE',
@@ -87,53 +89,67 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
       initialAdminCredPassword: '',
     },
   })
+  const { reset } = form
+  const { resetResult: resetEditTestResult } = editTest
+  const { resetResult: resetAddTestResult } = addTest
 
   useEffect(() => {
-    if (open) {
-      form.reset({
-        name: broker?.name ?? '',
-        serviceURL: serviceURLFor(broker),
-        adminURL: adminURLFor(broker),
-        tenant: tenantFor(broker),
-        namespace: namespaceFor(broker),
-        tlsEnabled: broker?.tls.enabled ?? false,
-        tlsCaCertPath: broker?.tls.caCertPath ?? '',
-        tlsClientCertPath: broker?.tls.clientCertPath ?? '',
-        tlsClientKeyPath: broker?.tls.clientKeyPath ?? '',
-        tlsInsecureSkipVerify: broker?.tls.insecureSkipVerify ?? false,
-        srUrl: broker?.schemaRegistry?.url ?? '',
-        srUsername: broker?.schemaRegistry?.username ?? '',
-        srPassword: '',
-        initialCredName: '',
-        initialCredMechanism: 'NONE',
-        initialCredPassword: '',
-        initialAdminAuthMode: 'SAME',
-        initialAdminCredPassword: '',
-      })
-      editTest.resetResult()
-      addTest.resetResult()
-      setAutoTesting(false)
-    }
-  }, [open, broker])
+    if (!open) return
+    reset({
+      name: profile?.name ?? '',
+      serviceURL: serviceURLFor(profile),
+      adminURL: adminURLFor(profile),
+      tenant: tenantFor(profile),
+      namespace: namespaceFor(profile),
+      tlsEnabled: profile?.tls.enabled ?? false,
+      tlsCaCertPath: profile?.tls.caCertPath ?? '',
+      tlsClientCertPath: profile?.tls.clientCertPath ?? '',
+      tlsClientKeyPath: profile?.tls.clientKeyPath ?? '',
+      tlsInsecureSkipVerify: profile?.tls.insecureSkipVerify ?? false,
+      srUrl: profile?.schemaRegistry?.url ?? '',
+      srUsername: profile?.schemaRegistry?.username ?? '',
+      srPassword: '',
+      initialCredName: '',
+      initialCredMechanism: 'NONE',
+      initialCredPassword: '',
+      initialAdminAuthMode: 'SAME',
+      initialAdminCredPassword: '',
+    })
+    resetEditTestResult()
+    resetAddTestResult()
+    setAutoTesting(false)
+  }, [open, profile, reset, resetEditTestResult, resetAddTestResult])
 
   const onSubmit = async (values: FormValues) => {
-    // Auto-test connection before saving in add mode
     if (!isEdit) {
       setAutoTesting(true)
       const params = buildTestParams(values)
       const ok = await addTest.runTest(() =>
-        TestConnectionDirect(params.addresses, params.adminURL, params.tenant, params.namespace, params.tls, params.sasl, params.password, params.adminAuthMode, params.adminSASL, params.adminPassword)
+        TestConnectionDirect(
+          params.addresses,
+          params.adminURL,
+          params.tenant,
+          params.namespace,
+          params.tls,
+          params.sasl,
+          params.password,
+          params.adminAuthMode,
+          params.adminSASL,
+          params.adminPassword,
+        ),
       )
       setAutoTesting(false)
       if (!ok) return
     }
 
+    const base = emptyProfile()
     const serviceURL = values.serviceURL.trim()
     const adminURL = values.adminURL.trim()
     const tenant = values.tenant.trim()
     const namespace = values.namespace.trim()
-    const brokerData: Broker = {
-      id: broker?.id ?? '',
+    const profileData: Profile = {
+      ...base,
+      id: profile?.id ?? '',
       name: values.name,
       addresses: serviceURL ? [serviceURL] : [],
       pulsar: {
@@ -142,7 +158,6 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
         tenant,
         namespace,
       },
-      sasl: { mechanism: '', username: '' },
       tls: {
         enabled: values.tlsEnabled,
         insecureSkipVerify: values.tlsInsecureSkipVerify,
@@ -154,26 +169,27 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
         url: values.srUrl.trim(),
         username: values.srUsername,
       },
-      credentials: broker?.credentials,
-      activeCredentialID: broker?.activeCredentialID,
+      credentials: profile?.credentials ?? [],
+      activeCredentialID: profile?.activeCredentialID,
+      topicGroups: profile?.topicGroups ?? [],
+      pinnedTopics: profile?.pinnedTopics ?? [],
     }
 
     try {
-      let savedBroker: Broker
+      let savedProfile: Profile
       if (isEdit) {
-        await UpdateBroker(profileId, brokerData as unknown as profile.Broker)
-        savedBroker = brokerData
+        await UpdateProfile(profileData as unknown as profileModel.Profile)
+        savedProfile = profileData
       } else {
-        savedBroker = await AddBroker(profileId, brokerData as unknown as profile.Broker) as unknown as Broker
+        savedProfile = await CreateProfile(profileData as unknown as profileModel.Profile) as unknown as Profile
       }
 
       if (values.srPassword) {
-        await SetSchemaRegistryPassword(profileId, savedBroker.id, values.srPassword)
+        await SetSchemaRegistryPassword(savedProfile.id, values.srPassword)
       }
 
-      // Add initial credential for new brokers (skip if no auth)
       if (!isEdit && values.initialCredMechanism !== 'NONE' && values.initialCredName.trim()) {
-        const newCred = await AddBrokerCredential(profileId, savedBroker.id, {
+        const newCred = await AddProfileCredential(savedProfile.id, {
           id: '',
           name: values.initialCredName.trim(),
           sasl: {
@@ -194,26 +210,30 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
                 oauthScopes: [],
                 oauthExtensions: {},
               }
-            : { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] },
-        } as unknown as profile.NamedCredential) as unknown as NamedCredential
+            : {
+                mechanism: '',
+                username: '',
+                oauthTokenURL: '',
+                oauthClientID: '',
+                oauthScopes: [],
+              },
+        } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
         if (values.initialCredPassword) {
-          await SetNamedCredentialPassword(profileId, savedBroker.id, newCred.id, values.initialCredPassword)
+          await SetNamedCredentialPassword(savedProfile.id, newCred.id, values.initialCredPassword)
         }
         if (values.initialAdminAuthMode === 'OAUTHBEARER' && values.initialAdminCredPassword) {
-          await SetNamedCredentialAdminPassword(profileId, savedBroker.id, newCred.id, values.initialAdminCredPassword)
+          await SetNamedCredentialAdminPassword(savedProfile.id, newCred.id, values.initialAdminCredPassword)
         }
 
-        await SwitchBrokerCredential(profileId, savedBroker.id, newCred.id)
-        savedBroker = { ...savedBroker, credentials: [newCred], activeCredentialID: newCred.id }
+        await SwitchProfileCredential(savedProfile.id, newCred.id)
+        savedProfile = { ...savedProfile, credentials: [newCred], activeCredentialID: newCred.id }
       }
 
-      const currentProfile = profiles.find((p) => p.id === profileId)
-      if (currentProfile) {
-        const brokers = isEdit
-          ? currentProfile.brokers.map((b) => (b.id === savedBroker.id ? savedBroker : b))
-          : [...currentProfile.brokers, savedBroker]
-        upsertProfile({ ...currentProfile, brokers })
+      upsertProfile(savedProfile)
+      if (!activeProfileId) {
+        await SwitchProfile(savedProfile.id)
+        setActiveProfileId(savedProfile.id)
       }
 
       onOpenChange(false)
@@ -223,12 +243,19 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
   }
 
   const handleTest = async () => {
-    if (!broker) return
+    if (!profile) return
     const values = form.getValues()
     const params = buildTestParams(values)
     if (params.addresses.length === 0) return
     await editTest.runTest(() =>
-      TestBrokerConnectionWithOverrides(profileId, broker.id, params.addresses, params.adminURL, params.tenant, params.namespace, params.tls)
+      TestProfileConnectionWithOverrides(
+        profile.id,
+        params.addresses,
+        params.adminURL,
+        params.tenant,
+        params.namespace,
+        params.tls,
+      ),
     )
   }
 
@@ -236,89 +263,107 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
     const values = form.getValues()
     const params = buildTestParams(values)
     if (params.addresses.length === 0) return
-    await addTest.runTest(() => TestConnectionDirect(params.addresses, params.adminURL, params.tenant, params.namespace, params.tls, params.sasl, params.password, params.adminAuthMode, params.adminSASL, params.adminPassword))
+    await addTest.runTest(() =>
+      TestConnectionDirect(
+        params.addresses,
+        params.adminURL,
+        params.tenant,
+        params.namespace,
+        params.tls,
+        params.sasl,
+        params.password,
+        params.adminAuthMode,
+        params.adminSASL,
+        params.adminPassword,
+      ),
+    )
   }
 
-  const storeProfile = profiles.find((p) => p.id === profileId)
-  const storeBroker = storeProfile?.brokers.find((b) => b.id === broker?.id)
-  const credentials = storeBroker?.credentials ?? broker?.credentials ?? []
-  const activeCredentialID = storeBroker?.activeCredentialID ?? broker?.activeCredentialID
+  const storeProfile = profiles.find((p) => p.id === profile?.id)
+  const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
+  const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle>{isEdit ? 'Edit Broker' : 'Add Broker'}</DialogTitle>
+          <DialogTitle>{isEdit ? t('Edit Config') : t('Add Config')}</DialogTitle>
         </DialogHeader>
 
         {isEdit ? (
           <Tabs defaultValue="connection" className="flex flex-col flex-1 min-h-0">
             <TabsList className="w-full shrink-0">
-              <TabsTrigger value="connection" className="flex-1">Connection</TabsTrigger>
+              <TabsTrigger value="connection" className="flex-1">{t('Connection')}</TabsTrigger>
               <TabsTrigger value="users" className="flex-1">
-                Users {credentials.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({credentials.length})</span>}
+                {t('Users')} {credentials.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({credentials.length})</span>}
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="connection" className="flex-1 overflow-y-auto min-h-0 mt-2">
+            <TabsContent value="connection" className="flex-1 min-h-0 overflow-y-auto mt-4">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                   <ConnectionFields form={form} />
-                  {form.formState.errors.root && (
-                    <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
-                  )}
-                  {editTest.testResult && (
-                    <p className={editTest.testResult.startsWith('Connection') ? 'text-sm text-green-500' : 'text-sm text-destructive'}>
-                      {editTest.testResult}
-                    </p>
-                  )}
-                  <DialogFooter className="gap-2">
-                    <Button type="button" variant="outline" size="sm" onClick={handleTest} disabled={editTest.testing}>
-                      {editTest.testing && <Loader2 className="animate-spin" />}
-                      Test Connection
+                  <DialogFooter className="pt-2">
+                    <Button type="button" variant="outline" onClick={handleTest} disabled={editTest.testing}>
+                      {editTest.testing ? (
+                        <>
+                          <Loader2 className="animate-spin" />
+                          {t('Testing...')}
+                        </>
+                      ) : (
+                        t('Test')
+                      )}
                     </Button>
                     <Button type="submit" disabled={form.formState.isSubmitting}>
-                      {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
-                      Save
+                      {form.formState.isSubmitting ? (
+                        <>
+                          <Loader2 className="animate-spin" />
+                          {t('Saving...')}
+                        </>
+                      ) : (
+                        t('Save')
+                      )}
                     </Button>
                   </DialogFooter>
                 </form>
               </Form>
             </TabsContent>
 
-            <TabsContent value="users" className="flex-1 overflow-y-auto min-h-0 mt-2">
-              <UsersTab
-                profileId={profileId}
-                broker={broker!}
-                credentials={credentials}
-                activeCredentialID={activeCredentialID}
-              />
+            <TabsContent value="users" className="flex-1 min-h-0 overflow-y-auto mt-4">
+              {storeProfile && (
+                <UsersTab
+                  profile={storeProfile}
+                  credentials={credentials}
+                  activeCredentialID={activeCredentialID}
+                />
+              )}
             </TabsContent>
           </Tabs>
         ) : (
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col flex-1 min-h-0">
-              <div className="flex-1 overflow-y-auto space-y-4 px-1 min-h-0">
-                <ConnectionFields form={form} />
-                <InitialCredentialFields form={form} />
-
-                {form.formState.errors.root && (
-                  <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
-                )}
-                {addTest.testResult && (
-                  <p className={addTest.testResult === 'Connection successful' ? 'text-sm text-green-500' : 'text-sm text-destructive'}>
-                    {addTest.testResult}
-                  </p>
-                )}
-              </div>
-              <DialogFooter className="gap-2 pt-4 shrink-0">
-                <Button type="button" variant="outline" size="sm" onClick={handleTestDirect} disabled={addTest.testing}>
-                  {addTest.testing && <Loader2 className="animate-spin" />}
-                  Test Connection
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 overflow-y-auto">
+              <ConnectionFields form={form} />
+              <InitialCredentialFields form={form} />
+              <DialogFooter className="pt-2">
+                <Button type="button" variant="outline" onClick={handleTestDirect} disabled={addTest.testing || autoTesting}>
+                  {addTest.testing ? (
+                    <>
+                      <Loader2 className="animate-spin" />
+                      {t('Testing...')}
+                    </>
+                  ) : (
+                    t('Test')
+                  )}
                 </Button>
                 <Button type="submit" disabled={form.formState.isSubmitting || autoTesting}>
-                  {(form.formState.isSubmitting || autoTesting) && <Loader2 className="animate-spin" />}
-                  {autoTesting ? 'Testing...' : 'Add Broker'}
+                  {autoTesting || form.formState.isSubmitting ? (
+                    <>
+                      <Loader2 className="animate-spin" />
+                      {autoTesting ? t('Testing...') : t('Saving...')}
+                    </>
+                  ) : (
+                    t('Add Config')
+                  )}
                 </Button>
               </DialogFooter>
             </form>

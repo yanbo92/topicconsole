@@ -34,8 +34,7 @@ type FormValues = z.infer<typeof schema>
 
 interface Props {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
   open: boolean
   onOpenChange: (v: boolean) => void
@@ -43,8 +42,7 @@ interface Props {
 
 export function ConsumeDialog({
   profileId,
-  brokerId,
-  brokerName,
+  profileName,
   topic,
   open,
   onOpenChange,
@@ -62,12 +60,11 @@ export function ConsumeDialog({
   const onSubmit = async ({ subscriptionName }: FormValues) => {
     setError(null)
     try {
-      const sessionId = await StartConsumer(profileId, brokerId, topic, subscriptionName, startPosition)
+      const sessionId = await StartConsumer(profileId, topic, subscriptionName, startPosition)
       addSession({
         id: sessionId,
         profileId,
-        brokerId,
-        brokerName,
+        profileName,
         topic,
         startPosition,
         mode: 'consumer',
@@ -94,7 +91,7 @@ export function ConsumeDialog({
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1 text-xs text-muted-foreground">
               <p>
-                <span className="font-medium text-foreground/80">{brokerName}</span>
+                <span className="font-medium text-foreground/80">{profileName}</span>
                 {' / '}
                 <span className="font-mono">{topic}</span>
               </p>

@@ -19,8 +19,7 @@ export interface SearchProgress {
 export interface SearchSession {
   id: string
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
   matches: SearchMatch[]
   progress: SearchProgress | null

@@ -6,10 +6,9 @@ import { GetNamespaceStats, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
-  brokerId: string
 }
 
-export function ClusterStatsBar({ profileId, brokerId }: Props) {
+export function ClusterStatsBar({ profileId }: Props) {
   const [stats, setStats] = useState<pulsarmeta.NamespaceStats | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
@@ -18,13 +17,13 @@ export function ClusterStatsBar({ profileId, brokerId }: Props) {
     setLoading(true)
     setError(false)
     try {
-      setStats(await GetNamespaceStats(profileId, brokerId))
+      setStats(await GetNamespaceStats(profileId))
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [profileId, brokerId])
+  }, [profileId])
 
   useEffect(() => {
     load()

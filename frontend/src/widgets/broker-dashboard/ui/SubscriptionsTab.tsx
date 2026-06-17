@@ -7,10 +7,9 @@ import { ListSubscriptions, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
-  brokerId: string
 }
 
-export function SubscriptionsTab({ profileId, brokerId }: Props) {
+export function SubscriptionsTab({ profileId }: Props) {
   const [subscriptions, setSubscriptions] = useState<pulsarmeta.Subscription[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -20,14 +19,14 @@ export function SubscriptionsTab({ profileId, brokerId }: Props) {
     setLoading(true)
     setError(null)
     try {
-      const result = await ListSubscriptions(profileId, brokerId)
+      const result = await ListSubscriptions(profileId)
       setSubscriptions(result ?? [])
     } catch (err) {
       setError(String(err))
     } finally {
       setLoading(false)
     }
-  }, [profileId, brokerId])
+  }, [profileId])
 
   useEffect(() => {
     load()

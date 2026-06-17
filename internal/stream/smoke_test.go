@@ -67,7 +67,7 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 	})
 	defer manager.StopAll()
 
-	sessionID, err := manager.StartObserver(profile.Broker{
+	sessionID, err := manager.StartObserver(profile.Profile{
 		ID: "local-pulsar",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
@@ -149,7 +149,7 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	})
 	defer manager.StopAll()
 
-	sessionID, err := manager.StartConsumer(profile.Broker{
+	sessionID, err := manager.StartConsumer(profile.Profile{
 		ID: "local-pulsar",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,

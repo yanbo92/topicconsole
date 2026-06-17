@@ -23,11 +23,11 @@ import {
 import { Input } from '@/shared/ui/input'
 
 import {
-  AddBrokerCredential,
+  AddProfileCredential,
   SetNamedCredentialAdminPassword,
   SetNamedCredentialPassword,
   TestConnectionDirect,
-  type profile,
+  type profile as profileModel,
 } from '@shared/api'
 import { useProfileStore, type NamedCredential } from '@entities/profile'
 import { useI18n } from '@/shared/lib/i18n'
@@ -55,12 +55,11 @@ type FormValues = z.infer<typeof schema>
 
 interface Props {
   profileId: string
-  brokerId: string
   open: boolean
   onOpenChange: (v: boolean) => void
 }
 
-export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }: Props) {
+export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
   const { upsertProfile, profiles } = useProfileStore()
   const { t } = useI18n()
   const [testing, setTesting] = useState(false)
@@ -84,11 +83,9 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
       setTestResult(null)
       setAutoTesting(false)
     }
-  }, [open])
+  }, [open, form])
 
-  const currentBroker = profiles
-    .find((p) => p.id === profileId)
-    ?.brokers.find((b) => b.id === brokerId)
+  const currentProfile = profiles.find((p) => p.id === profileId)
 
   const buildSaslConfig = (values: FormValues) => {
     return {
@@ -98,12 +95,12 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
       oauthClientID: '',
       oauthScopes: [],
       oauthExtensions: {},
-    } as unknown as profile.SASLConfig
+    } as unknown as profileModel.SASLConfig
   }
 
   const buildAdminSaslConfig = (values: FormValues) => {
     if (values.adminAuthMode !== 'OAUTHBEARER') {
-      return { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
+      return { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig
     }
     return {
       mechanism: 'OAUTHBEARER',
@@ -112,26 +109,26 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
       oauthClientID: '',
       oauthScopes: [],
       oauthExtensions: {},
-    } as unknown as profile.SASLConfig
+    } as unknown as profileModel.SASLConfig
   }
 
   const handleTest = async () => {
-    if (!currentBroker) return
+    if (!currentProfile) return
     const values = form.getValues()
     setTesting(true)
     setTestResult(null)
     try {
       await TestConnectionDirect(
-        currentBroker.addresses,
-        currentBroker.pulsar?.adminURL ?? 'http://localhost:18081',
-        currentBroker.pulsar?.tenant ?? 'public',
-        currentBroker.pulsar?.namespace ?? 'default',
-        currentBroker.tls as unknown as profile.TLSConfig,
+        currentProfile.addresses,
+        currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentProfile.pulsar?.tenant ?? 'public',
+        currentProfile.pulsar?.namespace ?? 'default',
+        currentProfile.tls as unknown as profileModel.TLSConfig,
         buildSaslConfig(values),
         values.password,
         values.adminAuthMode,
         buildAdminSaslConfig(values),
-        values.adminPassword
+        values.adminPassword,
       )
       setTestResult('Connection successful')
     } catch (err) {
@@ -142,25 +139,24 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
   }
 
   const onSubmit = async (values: FormValues) => {
-    if (!currentBroker) return
+    if (!currentProfile) return
 
     const sasl = buildSaslConfig(values)
 
-    // Auto-test before saving
     setAutoTesting(true)
     setTestResult(null)
     try {
       await TestConnectionDirect(
-        currentBroker.addresses,
-        currentBroker.pulsar?.adminURL ?? 'http://localhost:18081',
-        currentBroker.pulsar?.tenant ?? 'public',
-        currentBroker.pulsar?.namespace ?? 'default',
-        currentBroker.tls as unknown as profile.TLSConfig,
+        currentProfile.addresses,
+        currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentProfile.pulsar?.tenant ?? 'public',
+        currentProfile.pulsar?.namespace ?? 'default',
+        currentProfile.tls as unknown as profileModel.TLSConfig,
         sasl,
         values.password,
         values.adminAuthMode,
         buildAdminSaslConfig(values),
-        values.adminPassword
+        values.adminPassword,
       )
     } catch (err) {
       setTestResult(String(err))
@@ -170,29 +166,24 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
     setAutoTesting(false)
 
     try {
-      const newCred = await AddBrokerCredential(profileId, brokerId, {
+      const newCred = await AddProfileCredential(profileId, {
         id: '',
         name: values.name,
         sasl,
         adminAuthMode: values.adminAuthMode,
         adminSASL: buildAdminSaslConfig(values),
-      } as unknown as profile.NamedCredential) as unknown as NamedCredential
+      } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
       if (values.password) {
-        await SetNamedCredentialPassword(profileId, brokerId, newCred.id, values.password)
+        await SetNamedCredentialPassword(profileId, newCred.id, values.password)
       }
       if (values.adminAuthMode === 'OAUTHBEARER' && values.adminPassword) {
-        await SetNamedCredentialAdminPassword(profileId, brokerId, newCred.id, values.adminPassword)
+        await SetNamedCredentialAdminPassword(profileId, newCred.id, values.adminPassword)
       }
 
       const currentProfile = profiles.find((p) => p.id === profileId)
       if (currentProfile) {
-        const updatedBrokers = currentProfile.brokers.map((b) =>
-          b.id === brokerId
-            ? { ...b, credentials: [...(b.credentials ?? []), newCred] }
-            : b
-        )
-        upsertProfile({ ...currentProfile, brokers: updatedBrokers })
+        upsertProfile({ ...currentProfile, credentials: [...(currentProfile.credentials ?? []), newCred] })
       }
 
       onOpenChange(false)
@@ -260,16 +251,14 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
                 </FormItem>
               )}
             />
+
             {form.watch('adminAuthMode') === 'OAUTHBEARER' && (
               <FormField
                 control={form.control}
                 name="adminPassword"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      {t('Admin Bearer Token')}{' '}
-                      <span className="text-muted-foreground">{t('(stored in keychain)')}</span>
-                    </FormLabel>
+                    <FormLabel>Admin Bearer Token</FormLabel>
                     <FormControl>
                       <Input type="password" {...field} />
                     </FormControl>
@@ -278,22 +267,24 @@ export function CredentialFormDialog({ profileId, brokerId, open, onOpenChange }
                 )}
               />
             )}
-            {form.formState.errors.root && (
-              <p className="text-sm text-destructive">{form.formState.errors.root.message}</p>
-            )}
+
             {testResult && (
-              <p className={testResult === 'Connection successful' ? 'text-sm text-green-500' : 'text-sm text-destructive'}>
+              <p className={`text-xs ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
                 {testResult}
               </p>
             )}
-            <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={handleTest} disabled={testing || !currentBroker}>
-                {testing && <Loader2 className="animate-spin" />}
-                Test Connection
+
+            {form.formState.errors.root && (
+              <p className="text-xs text-destructive">{form.formState.errors.root.message}</p>
+            )}
+
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleTest} disabled={testing || !currentProfile}>
+                {testing ? <Loader2 className="animate-spin" /> : 'Test'}
               </Button>
-              <Button type="submit" disabled={form.formState.isSubmitting || autoTesting}>
+              <Button type="submit" disabled={form.formState.isSubmitting || autoTesting || !currentProfile}>
                 {(form.formState.isSubmitting || autoTesting) && <Loader2 className="animate-spin" />}
-                {autoTesting ? 'Testing...' : 'Add'}
+                Save
               </Button>
             </DialogFooter>
           </form>

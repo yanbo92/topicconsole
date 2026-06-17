@@ -11,8 +11,7 @@ const MAX_MESSAGES = 10_000
 export interface StreamSession {
   id: string
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
   topic: string
   startPosition: string
   mode: 'observer' | 'consumer'

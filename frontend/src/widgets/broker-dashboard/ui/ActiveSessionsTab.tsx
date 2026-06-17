@@ -5,30 +5,30 @@ import { useSessionStore } from '@entities/session'
 import { StopSession } from '@shared/api'
 
 interface Props {
-  brokerId: string
+  profileId: string
 }
 
-export function ActiveSessionsTab({ brokerId }: Props) {
+export function ActiveSessionsTab({ profileId }: Props) {
   const { sessions, activeSessionId, setActiveSessionId, removeSession } = useSessionStore()
 
-  const brokerSessions = Object.values(sessions).filter((s) => s.brokerId === brokerId)
+  const profileSessions = Object.values(sessions).filter((s) => s.profileId === profileId)
 
   const handleStop = async (sessionId: string) => {
     await StopSession(sessionId)
     removeSession(sessionId)
   }
 
-  if (brokerSessions.length === 0) {
+  if (profileSessions.length === 0) {
     return (
       <div className="flex h-full items-center justify-center py-12 text-xs text-muted-foreground">
-        No active sessions for this broker.
+        No active sessions for this config.
       </div>
     )
   }
 
   return (
     <div className="flex flex-col gap-1 p-3">
-      {brokerSessions.map((session) => (
+      {profileSessions.map((session) => (
         <button
           key={session.id}
           onClick={() => setActiveSessionId(session.id)}

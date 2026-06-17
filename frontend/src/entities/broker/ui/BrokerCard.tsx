@@ -1,17 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { Server, Wifi, WifiOff } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import type { Broker } from '@entities/profile'
+import type { Profile } from '@entities/profile'
 
 interface Props {
-  broker: Broker
+  profile: Profile
   status?: 'idle' | 'connected' | 'error'
   selected?: boolean
   focused?: boolean
   onClick?: () => void
 }
 
-export function BrokerCard({ broker, status = 'idle', selected, focused, onClick }: Props) {
+export function BrokerCard({ profile, status = 'idle', selected, focused, onClick }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -25,7 +25,7 @@ export function BrokerCard({ broker, status = 'idle', selected, focused, onClick
       ref={ref}
       role="option"
       aria-selected={selected}
-      aria-label={`${broker.name} — ${broker.addresses.join(', ') || 'no addresses'}`}
+      aria-label={`${profile.name} — ${profile.addresses.join(', ') || 'no addresses'}`}
       tabIndex={-1}
       onClick={onClick}
       className={cn(
@@ -37,9 +37,9 @@ export function BrokerCard({ broker, status = 'idle', selected, focused, onClick
     >
       <Server className="h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-medium">{broker.name}</p>
+        <p className="truncate font-medium">{profile.name}</p>
         <p className="truncate text-xs text-muted-foreground">
-          {broker.addresses.join(', ') || 'no addresses'}
+          {profile.addresses.join(', ') || 'no addresses'}
         </p>
       </div>
       {status === 'connected' && <Wifi className="h-3.5 w-3.5 shrink-0 text-green-500" />}

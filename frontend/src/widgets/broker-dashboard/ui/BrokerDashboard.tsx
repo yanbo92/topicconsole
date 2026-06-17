@@ -4,7 +4,7 @@ import { ChevronDown, Plus, UserCog } from 'lucide-react'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
 import { ClusterStatsBar } from '@widgets/cluster-stats-bar'
-import { EventsOn, SwitchBrokerCredential } from '@shared/api'
+import { EventsOn, SwitchProfileCredential } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { CredentialFormDialog } from '@features/broker-connect'
 import { TopicsTab } from './TopicsTab'
@@ -13,45 +13,38 @@ import { ActiveSessionsTab } from './ActiveSessionsTab'
 
 interface Props {
   profileId: string
-  brokerId: string
-  brokerName: string
+  profileName: string
 }
 
-export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
+export function BrokerDashboard({ profileId, profileName }: Props) {
   const [activeTab, setActiveTab] = useState('topics')
   const [refreshKey, setRefreshKey] = useState(0)
   const [credDialogOpen, setCredDialogOpen] = useState(false)
 
   const { profiles, upsertProfile } = useProfileStore()
   const profile = profiles.find((p) => p.id === profileId)
-  const broker = profile?.brokers.find((b) => b.id === brokerId)
-  const credentials = broker?.credentials ?? []
-  const activeCredential = credentials.find((c) => c.id === broker?.activeCredentialID)
+  const credentials = profile?.credentials ?? []
+  const activeCredential = credentials.find((c) => c.id === profile?.activeCredentialID)
 
   const handleSwitchCredential = async (credentialId: string) => {
-    await SwitchBrokerCredential(profileId, brokerId, credentialId)
+    await SwitchProfileCredential(profileId, credentialId)
     if (profile) {
-      const updatedBrokers = profile.brokers.map((b) =>
-        b.id === brokerId ? { ...b, activeCredentialID: credentialId } : b
-      )
-      upsertProfile({ ...profile, brokers: updatedBrokers })
+      upsertProfile({ ...profile, activeCredentialID: credentialId })
     }
   }
 
-  // Re-fetch on credential switch
   useEffect(() => {
-    return EventsOn('broker:credential-switched', (payload: any) => {
-      if (payload?.brokerID === brokerId) {
+    return EventsOn('profile:credential-switched', (payload: any) => {
+      if (payload?.profileID === profileId) {
         setRefreshKey((k) => k + 1)
       }
     })
-  }, [brokerId])
+  }, [profileId])
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header: broker name + credential switcher */}
       <div className="flex items-center gap-2 px-3 py-1.5 border-b border-border shrink-0">
-        <span className="text-sm font-medium truncate">{brokerName}</span>
+        <span className="text-sm font-medium truncate">{profileName}</span>
         <div className="ml-auto flex items-center gap-1">
           {credentials.length === 0 && (
             <span className="text-xs text-muted-foreground">(no auth)</span>
@@ -76,11 +69,11 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
                 {credentials.map((cred) => (
                   <button
                     key={cred.id}
-                    className={`w-full text-left px-2 py-1.5 text-xs rounded hover:bg-accent/60 flex items-center gap-2 ${cred.id === broker?.activeCredentialID ? 'text-primary font-medium' : ''}`}
-                    onClick={() => handleSwitchCredential(cred.id)}
+                    className={`w-full text-left px-2 py-1.5 text-xs rounded hover:bg-accent/60 flex items-center gap-2 ${cred.id === profile?.activeCredentialID ? 'text-primary font-medium' : ''}`}
+                    onClick={() => void handleSwitchCredential(cred.id)}
                   >
                     <span className="flex-1 truncate">{cred.name}</span>
-                    {cred.id === broker?.activeCredentialID && (
+                    {cred.id === profile?.activeCredentialID && (
                       <span className="text-xs text-muted-foreground">active</span>
                     )}
                   </button>
@@ -97,9 +90,8 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
           )}
         </div>
       </div>
-      <ClusterStatsBar key={`stats-${refreshKey}`} profileId={profileId} brokerId={brokerId} />
+      <ClusterStatsBar key={`stats-${refreshKey}`} profileId={profileId} />
 
-      {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <TabsList className="mx-3 mt-2 self-start h-8">
           <TabsTrigger value="topics" className="text-xs px-3 py-1">Topics</TabsTrigger>
@@ -111,8 +103,7 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
           <TopicsTab
             key={`topics-${refreshKey}`}
             profileId={profileId}
-            brokerId={brokerId}
-            brokerName={brokerName}
+            profileName={profileName}
           />
         </TabsContent>
 
@@ -120,18 +111,16 @@ export function BrokerDashboard({ profileId, brokerId, brokerName }: Props) {
           <SubscriptionsTab
             key={`subscriptions-${refreshKey}`}
             profileId={profileId}
-            brokerId={brokerId}
           />
         </TabsContent>
 
         <TabsContent value="sessions" className="flex-1 min-h-0 mt-0">
-          <ActiveSessionsTab brokerId={brokerId} />
+          <ActiveSessionsTab profileId={profileId} />
         </TabsContent>
       </Tabs>
 
       <CredentialFormDialog
         profileId={profileId}
-        brokerId={brokerId}
         open={credDialogOpen}
         onOpenChange={setCredDialogOpen}
       />

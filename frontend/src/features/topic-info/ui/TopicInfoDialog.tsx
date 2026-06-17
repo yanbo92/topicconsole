@@ -6,8 +6,6 @@ import {
 } from '@/shared/ui/dialog'
 
 interface Props {
-  profileId: string
-  brokerId: string
   topic: string
   open: boolean
   onOpenChange: (open: boolean) => void

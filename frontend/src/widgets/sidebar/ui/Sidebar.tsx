@@ -2,8 +2,10 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronRight, ChevronLeft, Plus } from 'lucide-react'
 
 import { IconButton } from '@/shared/ui/icon-button'
+import { useI18n } from '@/shared/lib/i18n'
 import { BrokerCard } from '@entities/broker'
-import { useProfileStore, useFlatBrokers, type FlatBroker } from '@entities/profile'
+import { SwitchProfile } from '@shared/api'
+import { useProfileStore, type Profile } from '@entities/profile'
 import { BrokerFormDialog } from '@features/broker-connect'
 
 const LS_WIDTH = 'sidebar-width'
@@ -20,10 +22,10 @@ function readCollapsed(): boolean {
 }
 
 export function Sidebar() {
-  const brokers = useFlatBrokers()
-  const activeBrokerId = useProfileStore((s) => s.activeBrokerId)
-  const setActiveBroker = useProfileStore((s) => s.setActiveBroker)
-  const defaultProfileId = useProfileStore((s) => s.defaultProfileId)
+  const { t } = useI18n()
+  const profiles = useProfileStore((s) => s.profiles)
+  const activeProfileId = useProfileStore((s) => s.activeProfileId)
+  const setActiveProfileId = useProfileStore((s) => s.setActiveProfileId)
 
   const [addOpen, setAddOpen] = useState(false)
 
@@ -60,29 +62,31 @@ export function Sidebar() {
     }
   }, [])
 
-  const handleBrokerClick = (broker: FlatBroker) => {
-    setActiveBroker(activeBrokerId === broker.id ? null : broker.id)
+  const handleProfileClick = async (profile: Profile) => {
+    if (profile.id === activeProfileId) return
+    await SwitchProfile(profile.id)
+    setActiveProfileId(profile.id)
   }
 
   // Keyboard navigation
   const [focusedIndex, setFocusedIndex] = useState(-1)
 
   const handleNavKeyDown = (e: React.KeyboardEvent) => {
-    if (brokers.length === 0) return
+    if (profiles.length === 0) return
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        setFocusedIndex((i) => (i < brokers.length - 1 ? i + 1 : 0))
+        setFocusedIndex((i) => (i < profiles.length - 1 ? i + 1 : 0))
         break
       case 'ArrowUp':
         e.preventDefault()
-        setFocusedIndex((i) => (i > 0 ? i - 1 : brokers.length - 1))
+        setFocusedIndex((i) => (i > 0 ? i - 1 : profiles.length - 1))
         break
       case 'Enter':
       case ' ':
         e.preventDefault()
-        if (focusedIndex >= 0 && focusedIndex < brokers.length) {
-          handleBrokerClick(brokers[focusedIndex])
+        if (focusedIndex >= 0 && focusedIndex < profiles.length) {
+          void handleProfileClick(profiles[focusedIndex])
         }
         break
     }
@@ -100,7 +104,7 @@ export function Sidebar() {
             size="icon"
             className="h-6 w-6"
             onClick={() => toggleCollapsed(false)}
-            tooltip="Expand sidebar"
+            tooltip={t('Expand sidebar')}
           >
             <ChevronRight className="h-3.5 w-3.5" />
           </IconButton>
@@ -109,7 +113,7 @@ export function Sidebar() {
         <>
           <div className="flex items-center justify-between px-3 py-2">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              Brokers
+              {t('Configs')}
             </span>
             <div className="flex items-center gap-0.5">
               <IconButton
@@ -117,7 +121,7 @@ export function Sidebar() {
                 size="icon"
                 className="h-6 w-6"
                 onClick={() => setAddOpen(true)}
-                tooltip="Add broker"
+                tooltip={t('Add config')}
               >
                 <Plus className="h-3.5 w-3.5" />
               </IconButton>
@@ -126,7 +130,7 @@ export function Sidebar() {
                 size="icon"
                 className="h-6 w-6"
                 onClick={() => toggleCollapsed(true)}
-                tooltip="Collapse sidebar"
+                tooltip={t('Collapse sidebar')}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </IconButton>
@@ -140,20 +144,20 @@ export function Sidebar() {
             onKeyDown={handleNavKeyDown}
             onBlur={() => setFocusedIndex(-1)}
           >
-            {brokers.length === 0 ? (
+            {profiles.length === 0 ? (
               <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                No brokers yet.
+                {t('No configs yet.')}
                 <br />
-                Click + to add one.
+                {t('Click + to add one.')}
               </p>
             ) : (
-              brokers.map((broker, index) => (
+              profiles.map((profile, index) => (
                 <BrokerCard
-                  key={broker.id}
-                  broker={broker}
-                  selected={activeBrokerId === broker.id}
+                  key={profile.id}
+                  profile={profile}
+                  selected={activeProfileId === profile.id}
                   focused={focusedIndex === index}
-                  onClick={() => handleBrokerClick(broker)}
+                  onClick={() => void handleProfileClick(profile)}
                 />
               ))
             )}
@@ -174,8 +178,7 @@ export function Sidebar() {
       )}
 
       <BrokerFormDialog
-        profileId={defaultProfileId ?? ''}
-        open={addOpen && Boolean(defaultProfileId)}
+        open={addOpen}
         onOpenChange={setAddOpen}
       />
     </aside>

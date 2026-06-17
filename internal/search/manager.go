@@ -14,7 +14,7 @@ import (
 type Manager struct {
 	mu             sync.RWMutex
 	sessions       map[string]*SearchSession
-	brokerSessions map[string][]string // brokerID -> []sessionID
+	profileSessions map[string][]string // profileID -> []sessionID
 	ctx            context.Context
 	emit           EmitFunc
 }
@@ -23,16 +23,16 @@ type Manager struct {
 func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 	return &Manager{
 		sessions:       make(map[string]*SearchSession),
-		brokerSessions: make(map[string][]string),
+		profileSessions: make(map[string][]string),
 		ctx:            ctx,
 		emit:           emit,
 	}
 }
 
 // StartSearch starts a new search session and returns the session ID.
-func (m *Manager) StartSearch(b profile.Broker, authToken string, req SearchRequest, reg *schema.Registry) (string, error) {
+func (m *Manager) StartSearch(p profile.Profile, authToken string, req SearchRequest, reg *schema.Registry) (string, error) {
 	sessionID := uuid.NewString()
-	cfg := b.EffectivePulsarConfig()
+	cfg := p.EffectivePulsarConfig()
 	s, err := newSearchSession(m.ctx, sessionID, cfg.ServiceURL, authToken, req, reg, m.emit)
 	if err != nil {
 		return "", fmt.Errorf("start search: %w", err)
@@ -40,7 +40,7 @@ func (m *Manager) StartSearch(b profile.Broker, authToken string, req SearchRequ
 
 	m.mu.Lock()
 	m.sessions[sessionID] = s
-	m.brokerSessions[b.ID] = append(m.brokerSessions[b.ID], sessionID)
+	m.profileSessions[p.ID] = append(m.profileSessions[p.ID], sessionID)
 	m.mu.Unlock()
 
 	return sessionID, nil
@@ -56,17 +56,17 @@ func (m *Manager) Stop(sessionID string) {
 	}
 }
 
-// StopBroker stops all search sessions for the given broker ID.
-func (m *Manager) StopBroker(brokerID string) {
+// StopProfile stops all search sessions for the given profile ID.
+func (m *Manager) StopProfile(profileID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, sid := range m.brokerSessions[brokerID] {
+	for _, sid := range m.profileSessions[profileID] {
 		if s, ok := m.sessions[sid]; ok {
 			s.Stop()
 			delete(m.sessions, sid)
 		}
 	}
-	delete(m.brokerSessions, brokerID)
+	delete(m.profileSessions, profileID)
 }
 
 // StopAll cancels all active search sessions.
@@ -77,5 +77,5 @@ func (m *Manager) StopAll() {
 		s.Stop()
 		delete(m.sessions, id)
 	}
-	m.brokerSessions = make(map[string][]string)
+	m.profileSessions = make(map[string][]string)
 }
