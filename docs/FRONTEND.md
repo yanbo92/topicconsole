@@ -4,7 +4,7 @@
 
 - `frontend/src/app/router.tsx` is intentionally minimal and renders `MainPage`.
 - `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, broker selection, settings toggle, and dashboard/stream split layout.
-- `frontend/src/pages/settings/ui/SettingsPage.tsx` owns profile CRUD, broker management, import/export, update checks, and plugin management entry points.
+- `frontend/src/pages/settings/ui/SettingsPage.tsx` owns broker management, import/export, update checks, and plugin management entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
 - `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
 
@@ -40,11 +40,11 @@
 ## High-Value Files
 
 - `frontend/src/pages/main/ui/MainPage.tsx`: top-level shell and split layout behavior
-- `frontend/src/pages/settings/ui/SettingsPage.tsx`: settings workflows and profile administration
+- `frontend/src/pages/settings/ui/SettingsPage.tsx`: settings workflows and broker management
 - `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: broker and topic navigation
 - `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: broker-level tabs and stats
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering
-- `frontend/src/entities/profile/model/store.ts`: frontend profile cache
+- `frontend/src/entities/profile/model/store.ts`: profile cache, flat broker selector, and default-profile bootstrap
 - `frontend/src/entities/session/model/store.ts`: active session state
 
 ## Current Gaps

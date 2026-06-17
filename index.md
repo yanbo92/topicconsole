@@ -58,10 +58,10 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 - **Topic groups** — organise topics into named folders
 - **Advanced search** — scan from the beginning with bounded matches and regex filters
 
-### Profile system
+### Brokers
 
-- Group Pulsar brokers by environment: `production`, `staging`, `dev`
-- Hot-swap profiles in one click: streams stop, new profile connects automatically
+- Manage Pulsar brokers as one flat list — no environment grouping in the UI
+- Switch brokers instantly from the sidebar or ⌘K without disrupting running sessions
 - Import / export settings as JSON backup (includes topic groups and pinned topics)
 
 ### Extensibility
@@ -97,11 +97,11 @@ Click any row to open the full message: topic, partition, entry ID, timestamp, k
 
 ---
 
-### Manage profiles and brokers
+### Manage brokers
 
 ![Settings page](screenshots/Screenshot-2.png)
 
-Create profiles per environment, add brokers with full auth config, and install JavaScript decoder plugins — all in one place.
+Add brokers with full auth config, swap credentials, and install JavaScript decoder plugins — all in one place.
 
 ---
 
@@ -129,15 +129,14 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 1. Launch PulsarDesk — the main window opens with an empty sidebar.
 2. Press **⌘,** (macOS) or **Ctrl+,** (Windows/Linux) to open Settings.
-3. Click **New Profile**, name it (e.g. `Production`).
-4. Click **Add Broker**, fill in the Pulsar service/admin URLs and namespace details, then **Test Connection**.
-5. Save and close Settings. Your broker appears in the sidebar.
-6. Expand the broker to see topics.
-7. Click a topic → **Observe** (reader, no durable cursor) or **Consume** (subscription with ack).
+3. Click **Add Broker**, fill in the Pulsar service/admin URLs and namespace details, then **Test Connection**.
+4. Save and close Settings. Your broker appears in the sidebar.
+5. Expand the broker to see topics.
+6. Click a topic → **Observe** (reader, no durable cursor) or **Consume** (subscription with ack).
 
 | Shortcut | Action |
 |---|---|
-| `⌘K` / `Ctrl+K` | Profile switcher |
+| `⌘K` / `Ctrl+K` | Broker switcher |
 | `⌘,` / `Ctrl+,` | Settings |
 
 ---

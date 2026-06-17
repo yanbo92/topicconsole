@@ -43,6 +43,7 @@
 ## State And Persistence
 
 - Profiles, brokers, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
+- The UI presents brokers as a flat list. Every broker lives under one implicit `Default` profile created on first launch; the profile grouping layer is hidden in the UI even though the backend keeps the two-level `Profile → Broker` model in `profiles.json`.
 - Plugin definitions are stored in `plugins.json` under the OS config dir.
 - SASL passwords and Schema Registry passwords live in the OS keychain when available.
 - If the OS keychain is unavailable, secrets fall back to the encrypted `secrets.enc` file managed by `internal/profile/secret_store.go`.
