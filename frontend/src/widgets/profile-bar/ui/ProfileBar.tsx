@@ -3,7 +3,7 @@ import { Languages, Settings, Sun, Moon } from 'lucide-react'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Separator } from '@/shared/ui/separator'
 import { APP_NAME } from '@/shared/config'
-import { ProfileSwitcher } from '@features/profile-switcher'
+import { BrokerSwitcher } from '@features/broker-switcher'
 import { useTheme } from '@shared/lib/useTheme'
 import { useI18n } from '@/shared/lib/i18n'
 
@@ -33,7 +33,7 @@ export function ProfileBar({ onSettingsClick }: Props) {
         {APP_NAME}
       </span>
       <Separator orientation="vertical" className="h-4" />
-      <ProfileSwitcher />
+      <BrokerSwitcher />
       <div className="flex-1" />
       <IconButton
         variant="ghost"

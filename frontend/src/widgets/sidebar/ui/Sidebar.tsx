@@ -3,7 +3,7 @@ import { ChevronRight, ChevronLeft, Plus } from 'lucide-react'
 
 import { IconButton } from '@/shared/ui/icon-button'
 import { BrokerCard } from '@entities/broker'
-import { useProfileStore, type Broker } from '@entities/profile'
+import { useProfileStore, useFlatBrokers, type FlatBroker } from '@entities/profile'
 import { BrokerFormDialog } from '@features/broker-connect'
 
 const LS_WIDTH = 'sidebar-width'
@@ -19,13 +19,11 @@ function readCollapsed(): boolean {
   return localStorage.getItem(LS_COLLAPSED) === 'true'
 }
 
-interface Props {
-  activeBrokerId?: string
-  onBrokerSelect?: (broker: { profileId: string; brokerId: string; brokerName: string } | null) => void
-}
-
-export function Sidebar({ activeBrokerId, onBrokerSelect }: Props) {
-  const { profiles, activeProfileId } = useProfileStore()
+export function Sidebar() {
+  const brokers = useFlatBrokers()
+  const activeBrokerId = useProfileStore((s) => s.activeBrokerId)
+  const setActiveBroker = useProfileStore((s) => s.setActiveBroker)
+  const defaultProfileId = useProfileStore((s) => s.defaultProfileId)
 
   const [addOpen, setAddOpen] = useState(false)
 
@@ -62,17 +60,8 @@ export function Sidebar({ activeBrokerId, onBrokerSelect }: Props) {
     }
   }, [])
 
-  const profile = profiles.find((p) => p.id === activeProfileId)
-  const brokers = profile?.brokers ?? []
-
-  const handleBrokerClick = (broker: Broker) => {
-    if (activeBrokerId === broker.id) {
-      onBrokerSelect?.(null)
-      return
-    }
-    if (activeProfileId) {
-      onBrokerSelect?.({ profileId: activeProfileId, brokerId: broker.id, brokerName: broker.name })
-    }
+  const handleBrokerClick = (broker: FlatBroker) => {
+    setActiveBroker(activeBrokerId === broker.id ? null : broker.id)
   }
 
   // Keyboard navigation
@@ -185,8 +174,8 @@ export function Sidebar({ activeBrokerId, onBrokerSelect }: Props) {
       )}
 
       <BrokerFormDialog
-        profileId={profile?.id ?? ''}
-        open={addOpen && Boolean(profile)}
+        profileId={defaultProfileId ?? ''}
+        open={addOpen && Boolean(defaultProfileId)}
         onOpenChange={setAddOpen}
       />
     </aside>

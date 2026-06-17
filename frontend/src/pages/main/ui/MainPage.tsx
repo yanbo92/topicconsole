@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { ProfileBar } from '@widgets/profile-bar'
 import { Sidebar } from '@widgets/sidebar'
 import { StreamPane, SessionTabBar } from '@widgets/stream-pane'
@@ -6,7 +6,7 @@ import { SubscriptionPanel } from '@widgets/subscription-panel'
 import { BrokerDashboard } from '@widgets/broker-dashboard'
 import { SettingsPage } from '@pages/settings'
 import { Button } from '@/shared/ui/button'
-import { useProfileStore } from '@entities/profile'
+import { useProfileStore, useFlatBrokers } from '@entities/profile'
 import { useSessionStore } from '@entities/session'
 
 interface ActiveBroker {
@@ -22,8 +22,14 @@ const LS_SPLIT_RATIO = 'split-ratio'
 
 export function MainPage() {
   const [view, setView] = useState<'main' | 'settings'>('main')
-  const [activeBroker, setActiveBroker] = useState<ActiveBroker | null>(null)
-  const { profiles, isLoading } = useProfileStore()
+  const brokers = useFlatBrokers()
+  const activeBrokerId = useProfileStore((s) => s.activeBrokerId)
+  const isLoading = useProfileStore((s) => s.isLoading)
+
+  const activeBroker = useMemo<ActiveBroker | null>(() => {
+    const b = brokers.find((x) => x.id === activeBrokerId)
+    return b ? { profileId: b.profileId, brokerId: b.id, brokerName: b.name } : null
+  }, [brokers, activeBrokerId])
 
   const sessions = useSessionStore((s) => s.sessions)
   const hasSessions = Object.keys(sessions).length > 0
@@ -95,13 +101,13 @@ export function MainPage() {
     <div className="flex h-full flex-col">
       <ProfileBar onSettingsClick={() => setView('settings')} />
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar activeBrokerId={activeBroker?.brokerId} onBrokerSelect={setActiveBroker} />
+        <Sidebar />
         <main className="flex flex-1 flex-col overflow-hidden" ref={containerRef}>
-          {!isLoading && profiles.length === 0 ? (
+          {!isLoading && brokers.length === 0 ? (
             <div className="flex h-full items-center justify-center">
               <div className="space-y-3 text-center">
                 <p className="text-sm text-muted-foreground">
-                  No profiles yet. Add one to connect to a Pulsar cluster.
+                  No brokers yet. Add one to connect to a Pulsar cluster.
                 </p>
                 <Button onClick={() => setView('settings')}>Get Started</Button>
               </div>
