@@ -17,6 +17,10 @@ export function flatBrokers(profiles: Profile[]): FlatBroker[] {
 // export files and keychain keys stay stable across locales.
 const DEFAULT_PROFILE_NAME = 'Default'
 
+function findDefaultProfile(profiles: Profile[]): Profile | null {
+  return profiles.find((p) => p.name === DEFAULT_PROFILE_NAME) ?? null
+}
+
 interface ProfileState {
   profiles: Profile[]
   activeProfileId: string | null
@@ -42,7 +46,7 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
 
   setProfiles: (profiles) =>
     set((s) => {
-      const def = profiles.find((p) => p.name === DEFAULT_PROFILE_NAME) ?? profiles[0] ?? null
+      const def = findDefaultProfile(profiles)
       const activeBrokerId =
         s.activeBrokerId && profiles.some((p) => p.brokers.some((b) => b.id === s.activeBrokerId))
           ? s.activeBrokerId
@@ -76,9 +80,12 @@ export const useProfileStore = create<ProfileState>((set, get) => ({
     set({ isLoading: true })
     try {
       let all = await ListProfiles()
-      if (!all || all.length === 0) {
+      if (!all) {
+        all = []
+      }
+      if (!findDefaultProfile(all)) {
         const created = await CreateProfile(DEFAULT_PROFILE_NAME)
-        all = [created]
+        all = [...all, created]
       }
       get().setProfiles(all)
     } finally {
