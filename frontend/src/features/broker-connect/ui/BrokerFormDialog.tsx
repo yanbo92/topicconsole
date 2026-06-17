@@ -18,7 +18,7 @@ import {
   AddBroker,
   UpdateBroker,
   SetSchemaRegistryPassword,
-  TestBrokerConnection,
+  TestBrokerConnectionWithOverrides,
   TestConnectionDirect,
   AddBrokerCredential,
   SetNamedCredentialPassword,
@@ -224,7 +224,12 @@ export function BrokerFormDialog({ profileId, broker, open, onOpenChange }: Prop
 
   const handleTest = async () => {
     if (!broker) return
-    await editTest.runTest(() => TestBrokerConnection(profileId, broker.id))
+    const values = form.getValues()
+    const params = buildTestParams(values)
+    if (params.addresses.length === 0) return
+    await editTest.runTest(() =>
+      TestBrokerConnectionWithOverrides(profileId, broker.id, params.addresses, params.adminURL, params.tenant, params.namespace, params.tls)
+    )
   }
 
   const handleTestDirect = async () => {
