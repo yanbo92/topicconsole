@@ -2,7 +2,7 @@
 
 > A desktop Pulsar client for developers who want clarity, not complexity.
 
-[![Build](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml/badge.svg)](https://github.com/sneiko/pulsardesk/actions/workflows/build.yml)
+[![Build](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml/badge.svg)](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -26,7 +26,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 
 ## Installation
 
-Download the latest build from the [Releases](https://github.com/sneiko/pulsardesk/releases) page.
+Download the latest build from the [Releases](https://github.com/yanbo92/pulsardesk/releases) page.
 
 | Platform | File | Notes |
 |---|---|---|
@@ -60,14 +60,14 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 - **Virtualized list** — 50 000+ messages, no freezing
 
 **Admin operations**
-- Browse Pulsar topics in the configured tenant and namespace
+- Browse Pulsar topics through a live tenant, namespace, and topic tree
 - Create / delete non-partitioned persistent topics
 - View namespace-level topic, producer, consumer, subscription, and backlog counts
 - List topic subscriptions from Pulsar Admin
 - Produce messages with key, value, and headers
 
 **Broker connections**
-- Pulsar service/admin URLs with tenant and namespace settings
+- Pulsar service/admin URLs with live tenant and namespace discovery
 - Multiple named credentials per broker — swap active credentials from the sidebar
 - Passwords and tokens stored exclusively in the **OS keychain**
 
@@ -91,7 +91,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 1. Launch PulsarDesk — the main window opens with an empty sidebar.
 2. Press **⌘,** (macOS) or **Ctrl+,** (Windows/Linux) to open Settings.
-3. Click **Add Broker**, fill in the Pulsar service/admin URLs and namespace details, then **Test Connection**.
+3. Click **Add Broker**, fill in the Pulsar service/admin URLs, then **Test Connection**.
 4. Save and close Settings. Your broker appears in the sidebar.
 5. Expand the broker to see topics.
 6. Click a topic → **Observe** (reader, no durable cursor) or **Consume** (subscription with ack).
@@ -113,7 +113,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | Windows | `%APPDATA%\pulsardesk\` |
 | Linux | `~/.config/pulsardesk/` |
 
-`profiles.json` stores Pulsar broker URLs, tenant/namespace settings, and non-secret connection metadata. Passwords and tokens are stored exclusively in the OS keychain and are **never** written to `profiles.json`.
+`profiles.json` stores Pulsar broker URLs and non-secret connection metadata. Passwords and tokens are stored exclusively in the OS keychain and are **never** written to `profiles.json`.
 
 ---
 
@@ -129,7 +129,7 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 **Linux:** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.0-dev libsecret-1-dev`
 
 ```bash
-git clone https://github.com/sneiko/pulsardesk.git
+git clone https://github.com/yanbo92/pulsardesk.git
 cd pulsardesk
 wails dev          # development with hot reload
 wails build        # production build for current platform
