@@ -4,5 +4,4 @@ Store in-flight execution plans here when work spans multiple commits, sessions,
 
 ## Current Plans
 
-- [Pulsar namespace discovery](pulsar-namespace-discovery.md)
 - [Quality hardening](quality-hardening.md)

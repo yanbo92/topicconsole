@@ -1,5 +1,9 @@
 # Pulsar Namespace Discovery
 
+## Status
+
+Completed. The implementation moved saved profiles to connection/auth-only data and rebuilt topic navigation around live Pulsar tenant, namespace, and topic discovery.
+
 ## Goal
 
 Move `tenant` and `namespace` out of saved connection config so a config stores only connection and auth data, then drive the main shell from live Pulsar discovery with a `tenant -> namespace -> topic` tree.
@@ -44,8 +48,9 @@ Move `tenant` and `namespace` out of saved connection config so a config stores 
 - Namespace-scoped surfaces such as stats, subscriptions, and topic creation should follow the current namespace selection in the main shell.
 - `pinnedTopics` and `topicGroups` should be keyed by full topic name after this change.
 - No backward compatibility or migration is required for old saved data.
+- Subscriptions remain a separate dashboard tab filtered by the selected namespace.
+- Topic groups remain profile-global in the UI while storing full topic names to avoid namespace collisions.
 
 ## Open Questions
 
-- Whether the subscriptions view should remain a separate tab filtered by the selected namespace, or move under the namespace tree as a secondary detail view.
-- Whether topic groups should stay profile-global or become namespace-aware in the UI once full topic names are the stored key.
+- None.
