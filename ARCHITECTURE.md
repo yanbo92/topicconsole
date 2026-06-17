@@ -45,7 +45,7 @@
 - Saved Pulsar profiles, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
 - A saved Pulsar profile persists connection endpoints plus auth, TLS, and Schema Registry settings. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in profile config.
 - The main shell treats each saved profile as one Pulsar connection and builds topic navigation dynamically as `tenant → namespace → topic` for the active profile.
-- Shell navigation should keep connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar should browse the active config's live `tenant → namespace → topic` tree.
+- Shell navigation keeps connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar browses the active config's live `tenant → namespace → topic` tree.
 - Plugin definitions are stored in `plugins.json` under the OS config dir.
 - SASL passwords and Schema Registry passwords live in the OS keychain when available.
 - If the OS keychain is unavailable, secrets fall back to the encrypted `secrets.enc` file managed by `internal/profile/secret_store.go`.
@@ -57,7 +57,7 @@
 - Long-lived background work must have an explicit shutdown path on app shutdown and profile switch.
 - Frontend code should not reach into generated Wails bindings directly; keep the indirection through `@shared/api`.
 - Namespace-scoped UI such as topic creation, stats, and subscription views should derive their context from the current tree selection, not from persisted profile fields.
-- The left sidebar should not duplicate top-level config selection once the resource tree owns that space.
+- The left sidebar does not duplicate top-level config selection once the resource tree owns that space.
 - User-destructive Pulsar actions should remain explicit product actions, not hidden side effects.
 - Repo-local docs should explain recurring architecture and product choices that an agent cannot infer from filenames alone.
 

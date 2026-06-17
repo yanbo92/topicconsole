@@ -21,6 +21,8 @@ export function MainPage() {
   const profiles = useProfileStore((s) => s.profiles)
   const activeProfileId = useProfileStore((s) => s.activeProfileId)
   const isLoading = useProfileStore((s) => s.isLoading)
+  const [selectedTenant, setSelectedTenant] = useState<string | null>(null)
+  const [selectedNamespace, setSelectedNamespace] = useState<string | null>(null)
 
   const activeProfile = useMemo(
     () => profiles.find((x) => x.id === activeProfileId) ?? null,
@@ -29,6 +31,11 @@ export function MainPage() {
 
   const sessions = useSessionStore((s) => s.sessions)
   const hasSessions = Object.keys(sessions).length > 0
+
+  useEffect(() => {
+    setSelectedTenant(null)
+    setSelectedNamespace(null)
+  }, [activeProfileId])
 
   // Split layout state
   const containerRef = useRef<HTMLDivElement>(null)
@@ -97,7 +104,16 @@ export function MainPage() {
     <div className="flex h-full flex-col">
       <ProfileBar onSettingsClick={() => setView('settings')} />
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
+        <Sidebar
+          profileId={activeProfile?.id ?? null}
+          profileName={activeProfile?.name ?? null}
+          selectedTenant={selectedTenant}
+          selectedNamespace={selectedNamespace}
+          onNamespaceSelect={(tenant, namespace) => {
+            setSelectedTenant(tenant)
+            setSelectedNamespace(namespace)
+          }}
+        />
         <main className="flex flex-1 flex-col overflow-hidden" ref={containerRef}>
           {!isLoading && profiles.length === 0 ? (
             <div className="flex h-full items-center justify-center">
@@ -115,7 +131,12 @@ export function MainPage() {
                 className="flex flex-col overflow-hidden"
                 style={{ height: hasSessions ? topHeight ?? '55%' : '100%' }}
               >
-                <BrokerDashboard profileId={activeProfile.id} profileName={activeProfile.name} />
+                <BrokerDashboard
+                  profileId={activeProfile.id}
+                  profileName={activeProfile.name}
+                  selectedTenant={selectedTenant}
+                  selectedNamespace={selectedNamespace}
+                />
               </div>
 
               {/* Stream area */}
@@ -143,7 +164,7 @@ export function MainPage() {
           ) : (
             <div className="flex h-full items-center justify-center">
               <p className="text-sm text-muted-foreground">
-                {t('Select a config from the sidebar to get started.')}
+                {t('Select a config from the top bar to get started.')}
               </p>
             </div>
           )}

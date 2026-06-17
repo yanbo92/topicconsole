@@ -94,7 +94,7 @@ function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' |
   }
 }
 
-export function TopicsTab({
+export function ResourceTree({
   profileId,
   profileName,
   selectedTenant,
@@ -395,8 +395,8 @@ export function TopicsTab({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex shrink-0 items-center gap-2 px-3 py-2">
-        <div className="relative max-w-sm flex-1">
+      <div className="flex shrink-0 flex-col gap-2 px-3 py-2">
+        <div className="relative w-full flex-1">
           <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={regexEnabled ? 'Regex pattern...' : 'Search topics...'}
@@ -405,50 +405,52 @@ export function TopicsTab({
             className={cn('h-7 pl-7 text-xs', regexError && 'border-destructive focus-visible:ring-destructive')}
           />
         </div>
-        <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
-          <Checkbox
-            checked={regexEnabled}
-            onCheckedChange={(v) => setRegexEnabled(v === true)}
-            className="h-3.5 w-3.5"
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
+            <Checkbox
+              checked={regexEnabled}
+              onCheckedChange={(v) => setRegexEnabled(v === true)}
+              className="h-3.5 w-3.5"
+            />
+            Regex
+          </label>
+          <Input
+            placeholder="Min partitions"
+            type="number"
+            min={0}
+            value={minPartitions}
+            onChange={(e) => setMinPartitions(e.target.value)}
+            className="h-7 w-28 text-xs"
           />
-          Regex
-        </label>
-        <Input
-          placeholder="Min partitions"
-          type="number"
-          min={0}
-          value={minPartitions}
-          onChange={(e) => setMinPartitions(e.target.value)}
-          className="h-7 w-28 text-xs"
-        />
-        <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => setNewGroupOpen(true)}>
-          <FolderOpen className="h-3 w-3" />
-          Group
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 text-xs"
-          onClick={() => setCreateOpen(true)}
-          disabled={!selectedTenant || !selectedNamespace}
-        >
-          <Plus className="h-3 w-3" />
-          Topic
-        </Button>
-        <IconButton
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => void refreshCurrentNamespace()}
-          disabled={loadingTenants}
-          tooltip="Refresh topics"
-        >
-          {loadingTenants ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-        </IconButton>
+          <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" onClick={() => setNewGroupOpen(true)}>
+            <FolderOpen className="h-3 w-3" />
+            Group
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs"
+            onClick={() => setCreateOpen(true)}
+            disabled={!selectedTenant || !selectedNamespace}
+          >
+            <Plus className="h-3 w-3" />
+            Topic
+          </Button>
+          <IconButton
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={() => void refreshCurrentNamespace()}
+            disabled={loadingTenants}
+            tooltip="Refresh topics"
+          >
+            {loadingTenants ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+          </IconButton>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">

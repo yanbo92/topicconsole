@@ -7,21 +7,20 @@ import { ClusterStatsBar } from '@widgets/cluster-stats-bar'
 import { EventsOn, SwitchProfileCredential } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { CredentialFormDialog } from '@features/broker-connect'
-import { TopicsTab } from './TopicsTab'
 import { SubscriptionsTab } from './SubscriptionsTab'
 import { ActiveSessionsTab } from './ActiveSessionsTab'
 
 interface Props {
   profileId: string
   profileName: string
+  selectedTenant: string | null
+  selectedNamespace: string | null
 }
 
-export function BrokerDashboard({ profileId, profileName }: Props) {
-  const [activeTab, setActiveTab] = useState('topics')
+export function BrokerDashboard({ profileId, profileName, selectedTenant, selectedNamespace }: Props) {
+  const [activeTab, setActiveTab] = useState('subscriptions')
   const [refreshKey, setRefreshKey] = useState(0)
   const [credDialogOpen, setCredDialogOpen] = useState(false)
-  const [selectedTenant, setSelectedTenant] = useState<string | null>(null)
-  const [selectedNamespace, setSelectedNamespace] = useState<string | null>(null)
 
   const { profiles, upsertProfile } = useProfileStore()
   const profile = profiles.find((p) => p.id === profileId)
@@ -41,11 +40,6 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
         setRefreshKey((k) => k + 1)
       }
     })
-  }, [profileId])
-
-  useEffect(() => {
-    setSelectedTenant(null)
-    setSelectedNamespace(null)
   }, [profileId])
 
   return (
@@ -106,24 +100,9 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <TabsList className="mx-3 mt-2 self-start h-8">
-          <TabsTrigger value="topics" className="text-xs px-3 py-1">Topics</TabsTrigger>
           <TabsTrigger value="subscriptions" className="text-xs px-3 py-1">Subscriptions</TabsTrigger>
           <TabsTrigger value="sessions" className="text-xs px-3 py-1">Sessions</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="topics" className="flex-1 min-h-0 mt-0">
-          <TopicsTab
-            key={`topics-${refreshKey}`}
-            profileId={profileId}
-            profileName={profileName}
-            selectedTenant={selectedTenant}
-            selectedNamespace={selectedNamespace}
-            onNamespaceSelect={(tenant, namespace) => {
-              setSelectedTenant(tenant)
-              setSelectedNamespace(namespace)
-            }}
-          />
-        </TabsContent>
 
         <TabsContent value="subscriptions" className="flex-1 min-h-0 mt-0">
           <SubscriptionsTab

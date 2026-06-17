@@ -1,12 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { ChevronRight, ChevronLeft, Plus } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Server } from 'lucide-react'
 
 import { IconButton } from '@/shared/ui/icon-button'
 import { useI18n } from '@/shared/lib/i18n'
-import { BrokerCard } from '@entities/broker'
-import { SwitchProfile } from '@shared/api'
-import { useProfileStore, type Profile } from '@entities/profile'
-import { BrokerFormDialog } from '@features/broker-connect'
+import { ResourceTree } from './ResourceTree'
 
 const LS_WIDTH = 'sidebar-width'
 const LS_COLLAPSED = 'sidebar-collapsed'
@@ -14,20 +11,29 @@ const LS_COLLAPSED = 'sidebar-collapsed'
 function readWidth(): number {
   const v = localStorage.getItem(LS_WIDTH)
   const n = v ? Number(v) : NaN
-  return Number.isFinite(n) && n >= 160 && n <= 480 ? n : 224
+  return Number.isFinite(n) && n >= 240 && n <= 520 ? n : 288
 }
 
 function readCollapsed(): boolean {
   return localStorage.getItem(LS_COLLAPSED) === 'true'
 }
 
-export function Sidebar() {
-  const { t } = useI18n()
-  const profiles = useProfileStore((s) => s.profiles)
-  const activeProfileId = useProfileStore((s) => s.activeProfileId)
-  const setActiveProfileId = useProfileStore((s) => s.setActiveProfileId)
+interface Props {
+  profileId: string | null
+  profileName: string | null
+  selectedTenant: string | null
+  selectedNamespace: string | null
+  onNamespaceSelect: (tenant: string, namespace: string) => void
+}
 
-  const [addOpen, setAddOpen] = useState(false)
+export function Sidebar({
+  profileId,
+  profileName,
+  selectedTenant,
+  selectedNamespace,
+  onNamespaceSelect,
+}: Props) {
+  const { t } = useI18n()
 
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [width, setWidth] = useState(readWidth)
@@ -45,7 +51,7 @@ export function Sidebar() {
     const onMouseMove = (e: MouseEvent) => {
       if (!isDragging.current) return
       const delta = e.clientX - dragStartX.current
-      const newWidth = Math.min(480, Math.max(160, dragStartWidth.current + delta))
+      const newWidth = Math.min(520, Math.max(240, dragStartWidth.current + delta))
       widthRef.current = newWidth
       setWidth(newWidth)
     }
@@ -61,36 +67,6 @@ export function Sidebar() {
       document.removeEventListener('mouseup', onMouseUp)
     }
   }, [])
-
-  const handleProfileClick = async (profile: Profile) => {
-    if (profile.id === activeProfileId) return
-    await SwitchProfile(profile.id)
-    setActiveProfileId(profile.id)
-  }
-
-  // Keyboard navigation
-  const [focusedIndex, setFocusedIndex] = useState(-1)
-
-  const handleNavKeyDown = (e: React.KeyboardEvent) => {
-    if (profiles.length === 0) return
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault()
-        setFocusedIndex((i) => (i < profiles.length - 1 ? i + 1 : 0))
-        break
-      case 'ArrowUp':
-        e.preventDefault()
-        setFocusedIndex((i) => (i > 0 ? i - 1 : profiles.length - 1))
-        break
-      case 'Enter':
-      case ' ':
-        e.preventDefault()
-        if (focusedIndex >= 0 && focusedIndex < profiles.length) {
-          void handleProfileClick(profiles[focusedIndex])
-        }
-        break
-    }
-  }
 
   return (
     <aside
@@ -112,19 +88,17 @@ export function Sidebar() {
       ) : (
         <>
           <div className="flex items-center justify-between px-3 py-2">
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-              {t('Configs')}
-            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                {t('Resources')}
+              </span>
+              {profileName && (
+                <span className="block truncate text-[10px] text-muted-foreground/70">
+                  {profileName}
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-0.5">
-              <IconButton
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6"
-                onClick={() => setAddOpen(true)}
-                tooltip={t('Add config')}
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </IconButton>
               <IconButton
                 variant="ghost"
                 size="icon"
@@ -137,31 +111,22 @@ export function Sidebar() {
             </div>
           </div>
 
-          <nav
-            className="flex-1 overflow-y-auto px-1 pb-2"
-            role="listbox"
-            tabIndex={0}
-            onKeyDown={handleNavKeyDown}
-            onBlur={() => setFocusedIndex(-1)}
-          >
-            {profiles.length === 0 ? (
-              <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {t('No configs yet.')}
-                <br />
-                {t('Click + to add one.')}
-              </p>
+          <div className="min-h-0 flex-1">
+            {profileId && profileName ? (
+              <ResourceTree
+                profileId={profileId}
+                profileName={profileName}
+                selectedTenant={selectedTenant}
+                selectedNamespace={selectedNamespace}
+                onNamespaceSelect={onNamespaceSelect}
+              />
             ) : (
-              profiles.map((profile, index) => (
-                <BrokerCard
-                  key={profile.id}
-                  profile={profile}
-                  selected={activeProfileId === profile.id}
-                  focused={focusedIndex === index}
-                  onClick={() => void handleProfileClick(profile)}
-                />
-              ))
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
+                <Server className="h-5 w-5" />
+                <p>{t('Select a config from the top bar to browse resources.')}</p>
+              </div>
             )}
-          </nav>
+          </div>
         </>
       )}
 
@@ -177,10 +142,6 @@ export function Sidebar() {
         />
       )}
 
-      <BrokerFormDialog
-        open={addOpen}
-        onOpenChange={setAddOpen}
-      />
     </aside>
   )
 }
