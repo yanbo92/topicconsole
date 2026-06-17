@@ -8,11 +8,12 @@ A developer or operator who needs to inspect or interact with Pulsar clusters qu
 
 1. Create or switch an environment profile.
 2. Add a broker, choose no-auth or static token auth, optionally split admin auth from client auth, and test the connection before saving.
-3. Browse topics and open a broker dashboard.
-4. Observe a topic without durable subscription side effects.
-5. Consume with a Pulsar subscription when acknowledgements are desired.
-6. Search history, inspect decoded messages, and export message buffers.
-7. Produce messages or run targeted admin tasks when needed.
+3. Use the top config selector to choose the active Pulsar connection.
+4. Browse the active connection's tenants, namespaces, and topics from the left resource tree.
+5. Observe a topic without durable subscription side effects.
+6. Consume with a Pulsar subscription when acknowledgements are desired.
+7. Search history, inspect decoded messages, and export message buffers.
+8. Produce messages or run targeted admin tasks when needed.
 
 ## Must-Have Behaviors
 
@@ -28,5 +29,7 @@ A developer or operator who needs to inspect or interact with Pulsar clusters qu
 ## UX Guardrails
 
 - Users should always know which profile and broker they are operating against.
+- The top bar should be the only persistent config switcher; the left navigation should browse resources for the active config.
+- Tenant, namespace, and topic browsing should not be mixed with config management controls.
 - Safe read paths should be easy to discover before destructive admin paths.
 - Settings flows should make misconfiguration obvious early through validation and connection tests.

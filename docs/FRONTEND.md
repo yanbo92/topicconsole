@@ -41,7 +41,9 @@
 
 - `frontend/src/pages/main/ui/MainPage.tsx`: top-level shell and split layout behavior
 - `frontend/src/pages/settings/ui/SettingsPage.tsx`: settings workflows and saved config management
-- `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: saved-profile switcher and add-config entry point
+- `frontend/src/widgets/profile-bar/ui/ProfileBar.tsx`: top shell controls, including the config switcher
+- `frontend/src/features/broker-switcher/ui/BrokerSwitcher.tsx`: active config selection and quick-switch behavior
+- `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: current saved-profile switcher; target owner for the active config's resource tree
 - `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: active-profile tabs and namespace-scoped dashboard state
 - `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: live `tenant → namespace → topic` discovery tree, pinned topics, and topic group actions
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering
@@ -55,8 +57,17 @@
 - Namespace selection in the topics tree drives stats, subscription listing, and create-topic actions for the current profile.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.
 
+## Shell Navigation Direction
+
+- The top profile bar is the canonical place to choose the active config. It should keep quick switching via `BrokerSwitcher` and `Cmd/Ctrl+K`.
+- The left sidebar should become the navigation tree for the active config's Pulsar resources: `tenant → namespace → topic`.
+- Do not keep a second config picker in the sidebar once the resource tree moves there; duplicate config selection makes it unclear whether the user is switching connections or browsing resources.
+- When no config is selected, the sidebar should show an empty state that points users to the top config selector or Settings.
+- Switching configs should reset or reload the sidebar resource tree for the new active config.
+
 ## Current Gaps
 
 - There is no dedicated frontend interaction test suite yet.
 - The app does not use a real route library today; view switching is local state.
 - Browser-driven smoke checks are repeatable through `make dev`, but they are still manual.
+- The sidebar still duplicates top-level config selection; it should be replaced with active-config resource navigation.
