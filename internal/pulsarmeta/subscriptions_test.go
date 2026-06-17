@@ -43,9 +43,9 @@ func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {
 	}
 
 	want := []Subscription{
-		{Topic: "alpha", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
-		{Topic: "alpha", Name: "b-sub", Backlog: 3, ConsumerCount: 2},
-		{Topic: "zeta", Name: "z-sub", Backlog: 12, ConsumerCount: 1},
+		{FullTopicName: "persistent://codex/default/alpha", Topic: "alpha", Tenant: "codex", Namespace: "default", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+		{FullTopicName: "persistent://codex/default/alpha", Topic: "alpha", Tenant: "codex", Namespace: "default", Name: "b-sub", Backlog: 3, ConsumerCount: 2},
+		{FullTopicName: "persistent://codex/default/zeta", Topic: "zeta", Tenant: "codex", Namespace: "default", Name: "z-sub", Backlog: 12, ConsumerCount: 1},
 	}
 	if !reflect.DeepEqual(subscriptions, want) {
 		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)

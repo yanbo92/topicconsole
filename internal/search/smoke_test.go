@@ -87,8 +87,6 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
 			AdminURL:   os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"),
-			Tenant:     "codex",
-			Namespace:  "default",
 		},
 	}
 	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{

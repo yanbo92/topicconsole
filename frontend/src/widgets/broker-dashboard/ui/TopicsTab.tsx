@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { RefreshCw, Loader2, Plus, ChevronRight, ChevronDown, FolderOpen, Search, Star } from 'lucide-react'
+import { RefreshCw, Loader2, Plus, ChevronRight, ChevronDown, FolderOpen, Search, Star, Database } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
@@ -38,7 +38,19 @@ import { ProduceDialog } from '@features/message-produce'
 import { TopicInfoDialog } from '@features/topic-info'
 import { CreateTopicDialog } from '@features/topic-create'
 import { SearchDialog } from '@features/topic-search'
-import { ListTopics, DeleteTopic, SaveTopicGroup, DeleteTopicGroup, ListProfiles, InvalidateTopicsCache, PinTopic, UnpinTopic } from '@shared/api'
+import {
+  ListTenants,
+  ListNamespaces,
+  ListTopics,
+  DeleteTopic,
+  SaveTopicGroup,
+  DeleteTopicGroup,
+  ListProfiles,
+  InvalidateTopicsCache,
+  PinTopic,
+  UnpinTopic,
+  type broker as brokerModel,
+} from '@shared/api'
 
 interface TopicTarget {
   profileId: string
@@ -49,12 +61,53 @@ interface TopicTarget {
 interface Props {
   profileId: string
   profileName: string
+  selectedTenant: string | null
+  selectedNamespace: string | null
+  onNamespaceSelect: (tenant: string, namespace: string) => void
 }
 
-export function TopicsTab({ profileId, profileName }: Props) {
+function namespaceKey(tenant: string, namespace: string) {
+  return `${tenant}/${namespace}`
+}
+
+function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' | 'tenant' | 'namespace'> {
+  const trimmed = fullName.trim()
+  const raw = trimmed.startsWith('persistent://')
+    ? trimmed.slice('persistent://'.length)
+    : trimmed.startsWith('non-persistent://')
+      ? trimmed.slice('non-persistent://'.length)
+      : trimmed
+  const parts = raw.split('/')
+  if (parts.length < 3) {
+    return {
+      fullName: fullName,
+      name: fullName,
+      tenant: '',
+      namespace: '',
+    }
+  }
+  return {
+    fullName,
+    tenant: parts[0],
+    namespace: parts[1],
+    name: parts.slice(2).join('/'),
+  }
+}
+
+export function TopicsTab({
+  profileId,
+  profileName,
+  selectedTenant,
+  selectedNamespace,
+  onNamespaceSelect,
+}: Props) {
   const { profiles } = useProfileStore()
-  const [topics, setTopics] = useState<Topic[]>([])
-  const [loading, setLoading] = useState(false)
+  const [tenants, setTenants] = useState<string[]>([])
+  const [loadingTenants, setLoadingTenants] = useState(false)
+  const [namespacesByTenant, setNamespacesByTenant] = useState<Record<string, brokerModel.Namespace[]>>({})
+  const [loadingNamespaces, setLoadingNamespaces] = useState<Record<string, boolean>>({})
+  const [topicsByNamespace, setTopicsByNamespace] = useState<Record<string, Topic[]>>({})
+  const [loadingTopics, setLoadingTopics] = useState<Record<string, boolean>>({})
   const [search, setSearch] = useState('')
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
@@ -70,32 +123,60 @@ export function TopicsTab({ profileId, profileName }: Props) {
   const [newGroupOpen, setNewGroupOpen] = useState(false)
   const [newGroupName, setNewGroupName] = useState('')
 
+  const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set())
+  const [expandedNamespaces, setExpandedNamespaces] = useState<Set<string>>(new Set())
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set())
-  const [focusedTopicIndex, setFocusedTopicIndex] = useState(-1)
 
   const profile = profiles.find((p) => p.id === profileId)
   const topicGroups = profile?.topicGroups ?? []
   const pinnedTopics = profile?.pinnedTopics ?? []
 
-  const load = useCallback(async (force?: boolean) => {
-    setLoading(true)
+  const loadTenants = useCallback(async () => {
+    setLoadingTenants(true)
     try {
-      if (force) await InvalidateTopicsCache(profileId)
-      const result = await ListTopics(profileId)
-      setTopics(result ?? [])
+      const result = await ListTenants(profileId)
+      setTenants(result ?? [])
     } catch (err) {
-      setTopics([])
+      setTenants([])
       toast.error('Failed to load topics', { description: String(err) })
     } finally {
-      setLoading(false)
+      setLoadingTenants(false)
+    }
+  }, [profileId])
+
+  const loadNamespaces = useCallback(async (tenant: string) => {
+    setLoadingNamespaces((prev) => ({ ...prev, [tenant]: true }))
+    try {
+      const result = await ListNamespaces(profileId, tenant)
+      setNamespacesByTenant((prev) => ({ ...prev, [tenant]: (result ?? []) as unknown as brokerModel.Namespace[] }))
+    } catch (err) {
+      toast.error('Failed to load topics', { description: String(err) })
+    } finally {
+      setLoadingNamespaces((prev) => ({ ...prev, [tenant]: false }))
+    }
+  }, [profileId])
+
+  const loadTopicsForNamespace = useCallback(async (tenant: string, namespace: string, force?: boolean) => {
+    const key = namespaceKey(tenant, namespace)
+    setLoadingTopics((prev) => ({ ...prev, [key]: true }))
+    try {
+      if (force) {
+        await InvalidateTopicsCache(profileId, tenant, namespace)
+      }
+      const result = await ListTopics(profileId, tenant, namespace)
+      setTopicsByNamespace((prev) => ({ ...prev, [key]: result ?? [] }))
+    } catch (err) {
+      setTopicsByNamespace((prev) => ({ ...prev, [key]: [] }))
+      toast.error('Failed to load topics', { description: String(err) })
+    } finally {
+      setLoadingTopics((prev) => ({ ...prev, [key]: false }))
     }
   }, [profileId])
 
   useEffect(() => {
-    load()
-  }, [load])
+    void loadTenants()
+  }, [loadTenants])
 
-  // Regex validation
   const regexError = useMemo(() => {
     if (!regexEnabled || !search) return false
     try {
@@ -106,52 +187,83 @@ export function TopicsTab({ profileId, profileName }: Props) {
     }
   }, [search, regexEnabled])
 
-  const filtered = useMemo(() => {
-    let result = topics
-
-    // Text / regex filter
+  const matchesTopic = useCallback((topic: Topic) => {
     if (search && !regexError) {
       if (regexEnabled) {
         try {
           const re = new RegExp(search, 'i')
-          result = result.filter((t) => re.test(t.name))
+          if (!re.test(topic.name) && !re.test(topic.fullName)) return false
         } catch {
-          // fallback — no filter on invalid regex
+          return true
         }
       } else {
         const q = search.toLowerCase()
-        result = result.filter((t) => t.name.toLowerCase().includes(q))
+        if (!topic.name.toLowerCase().includes(q) && !topic.fullName.toLowerCase().includes(q)) return false
       }
     }
 
-    // Partition count filter
     const minP = parseInt(minPartitions, 10)
-    if (minP > 0) {
-      result = result.filter((t) => t.partitions >= minP)
+    if (minP > 0 && topic.partitions < minP) {
+      return false
     }
 
-    return result
-  }, [topics, search, regexEnabled, regexError, minPartitions])
+    return true
+  }, [minPartitions, regexEnabled, regexError, search])
+
+  const topicMap = useMemo(() => {
+    const map = new Map<string, Topic>()
+    for (const topics of Object.values(topicsByNamespace)) {
+      for (const topic of topics) {
+        map.set(topic.fullName, topic)
+      }
+    }
+    return map
+  }, [topicsByNamespace])
+
+  const resolveTopic = useCallback((fullName: string): Topic => {
+    const loaded = topicMap.get(fullName)
+    if (loaded) return loaded
+    const parsed = parseFullTopicName(fullName)
+    return {
+      ...parsed,
+      partitions: 1,
+    }
+  }, [topicMap])
 
   const makeTarget = (topic: Topic): TopicTarget => ({
     profileId,
     profileName,
-    topic: topic.name,
+    topic: topic.fullName,
   })
 
-  const groupedTopicNames = new Set(topicGroups.flatMap((g) => g.topics))
   const pinnedSet = new Set(pinnedTopics)
-  const pinnedFiltered = filtered.filter((t) => pinnedSet.has(t.name))
-  const ungrouped = filtered.filter((t) => !groupedTopicNames.has(t.name) && !pinnedSet.has(t.name))
-  const mainList = topicGroups.length > 0 || pinnedFiltered.length > 0 ? ungrouped : filtered.filter((t) => !pinnedSet.has(t.name))
 
-  const toggleGroupCollapse = (groupId: string) => {
-    setCollapsedGroups((prev) => {
+  const toggleTenant = async (tenant: string) => {
+    const willExpand = !expandedTenants.has(tenant)
+    setExpandedTenants((prev) => {
       const next = new Set(prev)
-      if (next.has(groupId)) next.delete(groupId)
-      else next.add(groupId)
+      if (willExpand) next.add(tenant)
+      else next.delete(tenant)
       return next
     })
+    if (willExpand && !namespacesByTenant[tenant] && !loadingNamespaces[tenant]) {
+      await loadNamespaces(tenant)
+    }
+  }
+
+  const toggleNamespace = async (tenant: string, namespace: string) => {
+    const key = namespaceKey(tenant, namespace)
+    const willExpand = !expandedNamespaces.has(key)
+    setExpandedNamespaces((prev) => {
+      const next = new Set(prev)
+      if (willExpand) next.add(key)
+      else next.delete(key)
+      return next
+    })
+    onNamespaceSelect(tenant, namespace)
+    if (willExpand && !topicsByNamespace[key] && !loadingTopics[key]) {
+      await loadTopicsForNamespace(tenant, namespace)
+    }
   }
 
   const handleCreateGroup = async () => {
@@ -159,7 +271,7 @@ export function TopicsTab({ profileId, profileName }: Props) {
     try {
       const g: TopicGroup = { id: '', name: newGroupName.trim(), topics: [] }
       await SaveTopicGroup(profileId, g as any)
-      refreshProfile()
+      await refreshProfile()
       setNewGroupName('')
       setNewGroupOpen(false)
     } catch (err) {
@@ -170,31 +282,32 @@ export function TopicsTab({ profileId, profileName }: Props) {
   const handleDeleteGroup = async (groupId: string) => {
     try {
       await DeleteTopicGroup(profileId, groupId)
-      refreshProfile()
+      await refreshProfile()
     } catch (err) {
       toast.error('Failed to delete group', { description: String(err) })
     }
   }
 
-  const handleAssignToGroup = async (groupId: string, topicName: string) => {
+  const handleAssignToGroup = async (groupId: string, fullTopicName: string) => {
     const group = topicGroups.find((g) => g.id === groupId)
     if (!group) return
     try {
-      const updated: TopicGroup = { ...group, topics: [...group.topics, topicName] }
+      const topics = Array.from(new Set([...group.topics, fullTopicName]))
+      const updated: TopicGroup = { ...group, topics }
       await SaveTopicGroup(profileId, updated as any)
-      refreshProfile()
+      await refreshProfile()
     } catch (err) {
       toast.error('Failed to assign topic to group', { description: String(err) })
     }
   }
 
-  const handleRemoveFromGroup = async (groupId: string, topicName: string) => {
+  const handleRemoveFromGroup = async (groupId: string, fullTopicName: string) => {
     const group = topicGroups.find((g) => g.id === groupId)
     if (!group) return
     try {
-      const updated: TopicGroup = { ...group, topics: group.topics.filter((t) => t !== topicName) }
+      const updated: TopicGroup = { ...group, topics: group.topics.filter((t) => t !== fullTopicName) }
       await SaveTopicGroup(profileId, updated as any)
-      refreshProfile()
+      await refreshProfile()
     } catch (err) {
       toast.error('Failed to remove topic from group', { description: String(err) })
     }
@@ -202,10 +315,10 @@ export function TopicsTab({ profileId, profileName }: Props) {
 
   const handleTogglePin = async (topic: Topic) => {
     try {
-      if (pinnedSet.has(topic.name)) {
-        await UnpinTopic(profileId, topic.name)
+      if (pinnedSet.has(topic.fullName)) {
+        await UnpinTopic(profileId, topic.fullName)
       } else {
-        await PinTopic(profileId, topic.name)
+        await PinTopic(profileId, topic.fullName)
       }
       await refreshProfile()
     } catch (err) {
@@ -218,105 +331,73 @@ export function TopicsTab({ profileId, profileName }: Props) {
     useProfileStore.getState().setProfiles(all ?? [])
   }
 
-  const handleTopicDeleted = async () => {
-    setDeleteTopicTarget(null)
-    await load()
-  }
-
-  const handleTopicCreated = async () => {
-    setCreateOpen(false)
-    await load()
-  }
-
-  // Build flat list of visible topics for keyboard nav
-  const flatTopics: Topic[] = [...pinnedFiltered]
-  for (const group of topicGroups) {
-    if (!collapsedGroups.has(group.id)) {
-      flatTopics.push(...filtered.filter((t) => group.topics.includes(t.name) && !pinnedSet.has(t.name)))
+  const refreshCurrentNamespace = async () => {
+    await loadTenants()
+    if (selectedTenant && !namespacesByTenant[selectedTenant] && !loadingNamespaces[selectedTenant]) {
+      await loadNamespaces(selectedTenant)
     }
-  }
-  flatTopics.push(...mainList)
-
-  const handleTopicListKeyDown = (e: React.KeyboardEvent) => {
-    if (flatTopics.length === 0) return
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault()
-        setFocusedTopicIndex((i) => (i < flatTopics.length - 1 ? i + 1 : 0))
-        break
-      case 'ArrowUp':
-        e.preventDefault()
-        setFocusedTopicIndex((i) => (i > 0 ? i - 1 : flatTopics.length - 1))
-        break
-      case 'Enter':
-        e.preventDefault()
-        if (focusedTopicIndex >= 0 && focusedTopicIndex < flatTopics.length) {
-          setObserveTarget(makeTarget(flatTopics[focusedTopicIndex]))
-        }
-        break
+    if (selectedTenant && selectedNamespace) {
+      await loadTopicsForNamespace(selectedTenant, selectedNamespace, true)
     }
   }
 
-  const renderTopicRow = (topic: Topic, groupId?: string) => {
-    const flatIdx = flatTopics.indexOf(topic)
-    return (
-      <div key={topic.name} className="group/topic flex items-center">
-        <div className="flex-1 min-w-0">
-          <TopicRow
-            topic={topic}
-            focused={focusedTopicIndex === flatIdx}
-            pinned={pinnedSet.has(topic.name)}
-            onObserve={() => setObserveTarget(makeTarget(topic))}
-            onConsume={() => setConsumeTarget(makeTarget(topic))}
-            onProduce={() => setProduceTarget(makeTarget(topic))}
-            onSearch={() => setSearchTarget(makeTarget(topic))}
-            onInfo={() => setInfoTarget(makeTarget(topic))}
-            onDelete={() => setDeleteTopicTarget(makeTarget(topic))}
-            onTogglePin={() => handleTogglePin(topic)}
-          />
-        </div>
-        {topicGroups.length > 0 && !groupId && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="shrink-0 p-0.5 rounded text-muted-foreground opacity-0 group-hover/topic:opacity-100 transition-opacity hover:bg-accent/60"
-                aria-label="Add to group"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <FolderOpen className="h-3 w-3" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="text-xs">
-              {topicGroups.map((g) => (
-                <DropdownMenuItem
-                  key={g.id}
-                  onClick={() => handleAssignToGroup(g.id, topic.name)}
-                >
-                  {g.name}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {groupId && (
-          <button
-            className="shrink-0 p-0.5 rounded text-muted-foreground opacity-0 group-hover/topic:opacity-100 transition-opacity hover:bg-accent/60 text-[10px]"
-            aria-label="Remove from group"
-            onClick={() => handleRemoveFromGroup(groupId, topic.name)}
-          >
-            &times;
-          </button>
-        )}
+  const renderTopicRow = (topic: Topic, groupId?: string) => (
+    <div key={groupId ? `${groupId}:${topic.fullName}` : topic.fullName} className="group/topic flex items-center">
+      <div className="min-w-0 flex-1">
+        <TopicRow
+          topic={topic}
+          pinned={pinnedSet.has(topic.fullName)}
+          onObserve={() => setObserveTarget(makeTarget(topic))}
+          onConsume={() => setConsumeTarget(makeTarget(topic))}
+          onProduce={() => setProduceTarget(makeTarget(topic))}
+          onSearch={() => setSearchTarget(makeTarget(topic))}
+          onInfo={() => setInfoTarget(makeTarget(topic))}
+          onDelete={() => setDeleteTopicTarget(makeTarget(topic))}
+          onTogglePin={() => handleTogglePin(topic)}
+        />
       </div>
-    )
-  }
+      {topicGroups.length > 0 && !groupId && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              className="shrink-0 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/topic:opacity-100 hover:bg-accent/60"
+              aria-label="Add to group"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <FolderOpen className="h-3 w-3" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="text-xs">
+            {topicGroups.map((g) => (
+              <DropdownMenuItem
+                key={g.id}
+                onClick={() => handleAssignToGroup(g.id, topic.fullName)}
+              >
+                {g.name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {groupId && (
+        <button
+          className="shrink-0 rounded p-0.5 text-[10px] text-muted-foreground opacity-0 transition-opacity group-hover/topic:opacity-100 hover:bg-accent/60"
+          aria-label="Remove from group"
+          onClick={() => handleRemoveFromGroup(groupId, topic.fullName)}
+        >
+          &times;
+        </button>
+      )}
+    </div>
+  )
+
+  const pinnedResolved = pinnedTopics.map(resolveTopic).filter(matchesTopic)
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Toolbar */}
-      <div className="flex items-center gap-2 px-3 py-2 shrink-0">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+    <div className="flex h-full flex-col">
+      <div className="flex shrink-0 items-center gap-2 px-3 py-2">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={regexEnabled ? 'Regex pattern...' : 'Search topics...'}
             value={search}
@@ -324,7 +405,7 @@ export function TopicsTab({ profileId, profileName }: Props) {
             className={cn('h-7 pl-7 text-xs', regexError && 'border-destructive focus-visible:ring-destructive')}
           />
         </div>
-        <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
+        <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
           <Checkbox
             checked={regexEnabled}
             onCheckedChange={(v) => setRegexEnabled(v === true)}
@@ -340,12 +421,7 @@ export function TopicsTab({ profileId, profileName }: Props) {
           onChange={(e) => setMinPartitions(e.target.value)}
           className="h-7 w-28 text-xs"
         />
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 text-xs"
-          onClick={() => setNewGroupOpen(true)}
-        >
+        <Button variant="outline" size="sm" className="h-7 gap-1 text-xs" onClick={() => setNewGroupOpen(true)}>
           <FolderOpen className="h-3 w-3" />
           Group
         </Button>
@@ -354,6 +430,7 @@ export function TopicsTab({ profileId, profileName }: Props) {
           size="sm"
           className="h-7 gap-1 text-xs"
           onClick={() => setCreateOpen(true)}
+          disabled={!selectedTenant || !selectedNamespace}
         >
           <Plus className="h-3 w-3" />
           Topic
@@ -362,11 +439,11 @@ export function TopicsTab({ profileId, profileName }: Props) {
           variant="ghost"
           size="icon"
           className="h-7 w-7"
-          onClick={() => load(true)}
-          disabled={loading}
+          onClick={() => void refreshCurrentNamespace()}
+          disabled={loadingTenants}
           tooltip="Refresh topics"
         >
-          {loading ? (
+          {loadingTenants ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <RefreshCw className="h-3.5 w-3.5" />
@@ -374,105 +451,160 @@ export function TopicsTab({ profileId, profileName }: Props) {
         </IconButton>
       </div>
 
-      {/* Topic list */}
-      <div
-        className="flex-1 overflow-y-auto px-2 pb-2 min-h-0"
-        role="listbox"
-        tabIndex={0}
-        onKeyDown={handleTopicListKeyDown}
-        onBlur={() => setFocusedTopicIndex(-1)}
-      >
-        {loading && topics.length === 0 ? (
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+        {pinnedResolved.length > 0 && (
+          <div className="mb-3">
+            <div className="flex items-center gap-1 px-1 py-1">
+              <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+              <span className="text-xs font-medium text-foreground/80">Pinned</span>
+              <span className="ml-1 text-[10px] text-muted-foreground">({pinnedResolved.length})</span>
+            </div>
+            <div className="ml-4 space-y-0.5">
+              {pinnedResolved.map((topic) => renderTopicRow(topic))}
+            </div>
+          </div>
+        )}
+
+        {topicGroups.map((group) => {
+          const groupTopics = group.topics.map(resolveTopic).filter(matchesTopic)
+          const isCollapsed = collapsedGroups.has(group.id)
+
+          return (
+            <div key={group.id} className="mb-3">
+              <div className="flex items-center gap-1 px-1 py-1">
+                <button
+                  onClick={() => setCollapsedGroups((prev) => {
+                    const next = new Set(prev)
+                    if (next.has(group.id)) next.delete(group.id)
+                    else next.add(group.id)
+                    return next
+                  })}
+                  className="rounded p-0.5 text-muted-foreground hover:bg-accent/60"
+                >
+                  {isCollapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                </button>
+                <FolderOpen className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs font-medium text-foreground/80">{group.name}</span>
+                <span className="ml-1 text-[10px] text-muted-foreground">({groupTopics.length})</span>
+                <button
+                  onClick={() => void handleDeleteGroup(group.id)}
+                  className="ml-auto rounded p-0.5 text-[10px] text-muted-foreground/50 transition-colors hover:text-destructive"
+                  aria-label="Delete group"
+                >
+                  &times;
+                </button>
+              </div>
+              {!isCollapsed && (
+                <div className="ml-4">
+                  {groupTopics.length === 0 ? (
+                    <p className="px-2 py-1 text-[10px] text-muted-foreground/60">No topics in group</p>
+                  ) : (
+                    groupTopics.map((topic) => renderTopicRow(topic, group.id))
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
+
+        <div className="mb-2 flex items-center gap-1 px-1 py-1 text-xs font-medium text-muted-foreground">
+          <Database className="h-3.5 w-3.5" />
+          <span>Pulsar</span>
+          {selectedTenant && selectedNamespace && (
+            <span className="ml-2 font-mono text-[10px] text-foreground/70">
+              {selectedTenant}/{selectedNamespace}
+            </span>
+          )}
+        </div>
+
+        {loadingTenants ? (
           <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin mr-2" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Loading topics...
           </div>
-        ) : topics.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-8 text-xs text-muted-foreground gap-2">
+        ) : tenants.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
             <p>No topics found.</p>
-            <Button variant="outline" size="sm" className="text-xs" onClick={() => setCreateOpen(true)}>
-              Create topic
-            </Button>
           </div>
         ) : (
-          <>
-            {/* Pinned topics */}
-            {pinnedFiltered.length > 0 && (
-              <div className="mb-1">
-                <div className="flex items-center gap-1 px-1 py-1">
-                  <Star className="h-3 w-3 text-yellow-500 fill-yellow-500" />
-                  <span className="text-xs font-medium text-foreground/80">Pinned</span>
-                  <span className="text-[10px] text-muted-foreground ml-1">({pinnedFiltered.length})</span>
-                </div>
-                <div className="ml-4">
-                  {pinnedFiltered.map((t) => renderTopicRow(t))}
-                </div>
-              </div>
-            )}
-
-            {/* Named groups */}
-            {topicGroups.map((group) => {
-              const groupTopics = filtered.filter((t) => group.topics.includes(t.name) && !pinnedSet.has(t.name))
-              const isCollapsed = collapsedGroups.has(group.id)
+          <div className="space-y-1">
+            {tenants.map((tenant) => {
+              const tenantExpanded = expandedTenants.has(tenant)
+              const namespaces = namespacesByTenant[tenant] ?? []
+              const tenantSelected = selectedTenant === tenant
 
               return (
-                <div key={group.id} className="mb-1">
-                  <div className="flex items-center gap-1 px-1 py-1">
-                    <button
-                      onClick={() => toggleGroupCollapse(group.id)}
-                      className="p-0.5 rounded hover:bg-accent/60 text-muted-foreground"
-                    >
-                      {isCollapsed ? (
-                        <ChevronRight className="h-3 w-3" />
-                      ) : (
-                        <ChevronDown className="h-3 w-3" />
-                      )}
-                    </button>
-                    <FolderOpen className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-xs font-medium text-foreground/80">{group.name}</span>
-                    <span className="text-[10px] text-muted-foreground ml-1">({groupTopics.length})</span>
-                    <button
-                      onClick={() => handleDeleteGroup(group.id)}
-                      className="ml-auto p-0.5 rounded text-muted-foreground/50 hover:text-destructive text-[10px] transition-colors"
-                      aria-label="Delete group"
-                    >
-                      &times;
-                    </button>
-                  </div>
-                  {!isCollapsed && (
-                    <div className="ml-4">
-                      {groupTopics.length === 0 ? (
-                        <p className="px-2 py-1 text-[10px] text-muted-foreground/60">No topics in group</p>
-                      ) : (
-                        groupTopics.map((t) => renderTopicRow(t, group.id))
-                      )}
+                <div key={tenant}>
+                  <button
+                    className={cn(
+                      'flex w-full items-center gap-1 rounded px-1.5 py-1 text-left text-xs hover:bg-accent/40',
+                      tenantSelected && 'bg-accent/30',
+                    )}
+                    onClick={() => void toggleTenant(tenant)}
+                  >
+                    {tenantExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                    <Database className="h-3 w-3 text-muted-foreground" />
+                    <span className="font-medium">{tenant}</span>
+                    {loadingNamespaces[tenant] && <Loader2 className="ml-1 h-3 w-3 animate-spin" />}
+                  </button>
+
+                  {tenantExpanded && (
+                    <div className="ml-4 space-y-1">
+                      {namespaces.map((ns) => {
+                        const key = namespaceKey(tenant, ns.name)
+                        const nsExpanded = expandedNamespaces.has(key)
+                        const nsSelected = selectedTenant === tenant && selectedNamespace === ns.name
+                        const topics = (topicsByNamespace[key] ?? []).filter(matchesTopic)
+
+                        return (
+                          <div key={ns.fullName}>
+                            <button
+                              className={cn(
+                                'flex w-full items-center gap-1 rounded px-1.5 py-1 text-left text-xs hover:bg-accent/40',
+                                nsSelected && 'bg-accent/40 text-foreground',
+                              )}
+                              onClick={() => void toggleNamespace(tenant, ns.name)}
+                            >
+                              {nsExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                              <FolderOpen className="h-3 w-3 text-muted-foreground" />
+                              <span>{ns.name}</span>
+                              {loadingTopics[key] && <Loader2 className="ml-1 h-3 w-3 animate-spin" />}
+                            </button>
+
+                            {nsExpanded && (
+                              <div className="ml-4">
+                                {loadingTopics[key] ? (
+                                  <div className="flex items-center py-2 text-xs text-muted-foreground">
+                                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                    Loading topics...
+                                  </div>
+                                ) : topics.length === 0 ? (
+                                  <p className="px-2 py-1 text-[10px] text-muted-foreground/60">
+                                    {search ? `No topics match "${search}"` : 'No topics found.'}
+                                  </p>
+                                ) : (
+                                  topics.map((topic) => renderTopicRow(topic))
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
                     </div>
                   )}
                 </div>
               )
             })}
+          </div>
+        )}
 
-            {/* Ungrouped */}
-            {(topicGroups.length > 0 || pinnedFiltered.length > 0) && mainList.length > 0 && (
-              <div className="mb-1">
-                <div className="flex items-center gap-1 px-1 py-1">
-                  <span className="text-xs font-medium text-muted-foreground">Ungrouped</span>
-                  <span className="text-[10px] text-muted-foreground ml-1">({mainList.length})</span>
-                </div>
-              </div>
-            )}
-            {mainList.map((t) => renderTopicRow(t))}
-
-            {filtered.length === 0 && search && (
-              <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                {regexError ? 'Invalid regex pattern' : `No topics match "${search}"`}
-              </p>
-            )}
-          </>
+        {regexError && (
+          <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+            Invalid regex pattern
+          </p>
         )}
       </div>
 
-      {/* Dialogs */}
       {observeTarget && (
         <ObserveDialog
           {...observeTarget}
@@ -515,9 +647,16 @@ export function TopicsTab({ profileId, profileName }: Props) {
 
       <CreateTopicDialog
         profileId={profileId}
+        tenant={selectedTenant}
+        namespace={selectedNamespace}
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onCreated={handleTopicCreated}
+        onCreated={() => {
+          setCreateOpen(false)
+          if (selectedTenant && selectedNamespace) {
+            void loadTopicsForNamespace(selectedTenant, selectedNamespace, true)
+          }
+        }}
       />
 
       {deleteTopicTarget && (
@@ -535,7 +674,10 @@ export function TopicsTab({ profileId, profileName }: Props) {
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={async () => {
                   await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.topic)
-                  handleTopicDeleted()
+                  setDeleteTopicTarget(null)
+                  if (selectedTenant && selectedNamespace) {
+                    await loadTopicsForNamespace(selectedTenant, selectedNamespace, true)
+                  }
                 }}
               >
                 Delete
@@ -545,7 +687,6 @@ export function TopicsTab({ profileId, profileName }: Props) {
         </AlertDialog>
       )}
 
-      {/* New group dialog */}
       <Dialog open={newGroupOpen} onOpenChange={setNewGroupOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
@@ -555,11 +696,11 @@ export function TopicsTab({ profileId, profileName }: Props) {
             placeholder="Group name"
             value={newGroupName}
             onChange={(e) => setNewGroupName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleCreateGroup()}
+            onKeyDown={(e) => e.key === 'Enter' && void handleCreateGroup()}
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setNewGroupOpen(false)}>Cancel</Button>
-            <Button onClick={handleCreateGroup} disabled={!newGroupName.trim()}>Create</Button>
+            <Button onClick={() => void handleCreateGroup()} disabled={!newGroupName.trim()}>Create</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

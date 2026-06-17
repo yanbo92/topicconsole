@@ -15,7 +15,7 @@ type MetaCache struct {
 }
 
 type brokerCache struct {
-	topics *cacheEntry[[]Topic]
+	topics map[string]*cacheEntry[[]Topic]
 }
 
 type cacheEntry[T any] struct {
@@ -38,39 +38,49 @@ func NewMetaCache() *MetaCache {
 func (c *MetaCache) broker(id string) *brokerCache {
 	bc, ok := c.brokers[id]
 	if !ok {
-		bc = &brokerCache{}
+		bc = &brokerCache{
+			topics: make(map[string]*cacheEntry[[]Topic]),
+		}
 		c.brokers[id] = bc
 	}
 	return bc
 }
 
-// GetTopics returns cached topics for a broker, if still valid.
-func (c *MetaCache) GetTopics(brokerID string) ([]Topic, bool) {
+func topicCacheKey(tenant, namespace string) string {
+	return tenant + "/" + namespace
+}
+
+// GetTopics returns cached topics for a broker namespace, if still valid.
+func (c *MetaCache) GetTopics(brokerID, tenant, namespace string) ([]Topic, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	bc := c.brokers[brokerID]
-	if bc == nil || !bc.topics.valid() {
+	if bc == nil {
 		return nil, false
 	}
-	return bc.topics.value, true
+	entry := bc.topics[topicCacheKey(tenant, namespace)]
+	if !entry.valid() {
+		return nil, false
+	}
+	return entry.value, true
 }
 
-// SetTopics stores topics in cache with TopicsTTL.
-func (c *MetaCache) SetTopics(brokerID string, topics []Topic) {
+// SetTopics stores topics for a broker namespace in cache with TopicsTTL.
+func (c *MetaCache) SetTopics(brokerID, tenant, namespace string, topics []Topic) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.broker(brokerID).topics = &cacheEntry[[]Topic]{
+	c.broker(brokerID).topics[topicCacheKey(tenant, namespace)] = &cacheEntry[[]Topic]{
 		value:     topics,
 		expiresAt: time.Now().Add(c.TopicsTTL),
 	}
 }
 
-// InvalidateTopics clears topics for a broker.
-func (c *MetaCache) InvalidateTopics(brokerID string) {
+// InvalidateTopics clears topics for a broker namespace.
+func (c *MetaCache) InvalidateTopics(brokerID, tenant, namespace string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if bc, ok := c.brokers[brokerID]; ok {
-		bc.topics = nil
+		delete(bc.topics, topicCacheKey(tenant, namespace))
 	}
 }
 

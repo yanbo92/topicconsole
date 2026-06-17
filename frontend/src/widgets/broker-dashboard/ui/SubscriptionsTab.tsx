@@ -1,32 +1,41 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Loader2, RefreshCw, Search } from 'lucide-react'
 
+import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
 import { ListSubscriptions, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
+  tenant: string | null
+  namespace: string | null
 }
 
-export function SubscriptionsTab({ profileId }: Props) {
+export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
+  const { t } = useI18n()
   const [subscriptions, setSubscriptions] = useState<pulsarmeta.Subscription[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
 
   const load = useCallback(async () => {
+    if (!tenant || !namespace) {
+      setSubscriptions([])
+      setError(null)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
-      const result = await ListSubscriptions(profileId)
+      const result = await ListSubscriptions(profileId, tenant, namespace)
       setSubscriptions(result ?? [])
     } catch (err) {
       setError(String(err))
     } finally {
       setLoading(false)
     }
-  }, [profileId])
+  }, [namespace, profileId, tenant])
 
   useEffect(() => {
     load()
@@ -45,7 +54,7 @@ export function SubscriptionsTab({ profileId }: Props) {
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search subscriptions..."
+            placeholder={t('Search subscriptions...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="h-7 pl-7 text-xs"
@@ -57,7 +66,7 @@ export function SubscriptionsTab({ profileId }: Props) {
           className="h-7 w-7"
           onClick={load}
           disabled={loading}
-          tooltip="Refresh subscriptions"
+          tooltip={t('Refresh subscriptions')}
         >
           {loading ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -73,20 +82,24 @@ export function SubscriptionsTab({ profileId }: Props) {
         {loading && subscriptions.length === 0 && !error ? (
           <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            Loading subscriptions...
+            {t('Loading subscriptions...')}
           </div>
+        ) : !tenant || !namespace ? (
+          <p className="py-8 text-center text-xs text-muted-foreground">
+            {t('Select a namespace to load subscriptions.')}
+          </p>
         ) : !loading && subscriptions.length === 0 && !error ? (
           <p className="py-8 text-center text-xs text-muted-foreground">
-            No Pulsar subscriptions found.
+            {t('No Pulsar subscriptions found.')}
           </p>
         ) : filtered.length > 0 ? (
           <table className="w-full text-xs">
             <thead className="sticky top-0 z-10 bg-background">
               <tr className="border-b border-border text-muted-foreground">
-                <th className="pb-1 text-left font-normal">Subscription</th>
-                <th className="pb-1 text-left font-normal">Topic</th>
-                <th className="pb-1 text-right font-normal">Backlog</th>
-                <th className="pb-1 text-right font-normal">Consumers</th>
+                <th className="pb-1 text-left font-normal">{t('Subscription')}</th>
+                <th className="pb-1 text-left font-normal">{t('Topic')}</th>
+                <th className="pb-1 text-right font-normal">{t('Backlog')}</th>
+                <th className="pb-1 text-right font-normal">{t('Consumers')}</th>
               </tr>
             </thead>
             <tbody>

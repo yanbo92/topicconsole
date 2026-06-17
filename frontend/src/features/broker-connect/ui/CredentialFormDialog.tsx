@@ -121,8 +121,6 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
       await TestConnectionDirect(
         currentProfile.addresses,
         currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
-        currentProfile.pulsar?.tenant ?? 'public',
-        currentProfile.pulsar?.namespace ?? 'default',
         currentProfile.tls as unknown as profileModel.TLSConfig,
         buildSaslConfig(values),
         values.password,
@@ -149,8 +147,6 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
       await TestConnectionDirect(
         currentProfile.addresses,
         currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
-        currentProfile.pulsar?.tenant ?? 'public',
-        currentProfile.pulsar?.namespace ?? 'default',
         currentProfile.tls as unknown as profileModel.TLSConfig,
         sasl,
         values.password,

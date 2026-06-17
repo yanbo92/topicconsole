@@ -10,7 +10,10 @@ import (
 )
 
 type Subscription struct {
+	FullTopicName string `json:"fullTopicName"`
 	Topic         string `json:"topic"`
+	Tenant        string `json:"tenant"`
+	Namespace     string `json:"namespace"`
 	Name          string `json:"name"`
 	Backlog       int64  `json:"backlog"`
 	ConsumerCount int    `json:"consumerCount"`
@@ -35,7 +38,10 @@ func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 		}
 		for name, sub := range stats.Subscriptions {
 			subscriptions = append(subscriptions, Subscription{
+				FullTopicName: fullName,
 				Topic:         topic,
+				Tenant:        tenant,
+				Namespace:     namespace,
 				Name:          name,
 				Backlog:       sub.MsgBacklog,
 				ConsumerCount: len(sub.Consumers),

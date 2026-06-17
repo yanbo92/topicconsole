@@ -5,8 +5,6 @@ export const baseSchema = z.object({
   name: z.string().min(1, 'Required'),
   serviceURL: z.string().min(1, 'Required'),
   adminURL: z.string().min(1, 'Required'),
-  tenant: z.string().min(1, 'Required'),
-  namespace: z.string().min(1, 'Required'),
   tlsEnabled: z.boolean(),
   tlsCaCertPath: z.string(),
   tlsClientCertPath: z.string(),
@@ -67,8 +65,6 @@ export function buildTestParams(values: {
   tlsClientKeyPath: string
   tlsInsecureSkipVerify: boolean
   adminURL: string
-  tenant: string
-  namespace: string
   initialCredMechanism: string
   initialCredPassword: string
   initialAdminAuthMode: string
@@ -80,7 +76,7 @@ export function buildTestParams(values: {
   if (mechanism === 'NONE') {
     const sasl = { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
     const adminSASL = { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
-    return { addresses, adminURL: values.adminURL.trim(), tenant: values.tenant.trim(), namespace: values.namespace.trim(), tls, sasl, password: '', adminAuthMode: 'NONE', adminSASL, adminPassword: '' }
+    return { addresses, adminURL: values.adminURL.trim(), tls, sasl, password: '', adminAuthMode: 'NONE', adminSASL, adminPassword: '' }
   }
   const sasl = { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} } as unknown as profile.SASLConfig
   const adminSASL = values.initialAdminAuthMode === 'OAUTHBEARER'
@@ -89,8 +85,6 @@ export function buildTestParams(values: {
   return {
     addresses,
     adminURL: values.adminURL.trim(),
-    tenant: values.tenant.trim(),
-    namespace: values.namespace.trim(),
     tls,
     sasl,
     password: values.initialCredPassword,

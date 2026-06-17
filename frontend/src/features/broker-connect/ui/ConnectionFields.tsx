@@ -59,36 +59,6 @@ export function ConnectionFields({ form }: ConnectionFieldsProps) {
           </FormItem>
         )}
       />
-
-      <div className="grid grid-cols-2 gap-3">
-        <FormField
-          control={form.control}
-          name="tenant"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tenant</FormLabel>
-              <FormControl>
-                <Input placeholder="public" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="namespace"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Namespace</FormLabel>
-              <FormControl>
-                <Input placeholder="default" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-      </div>
     </>
   )
 }

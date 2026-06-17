@@ -11,16 +11,20 @@ import {
 } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { useI18n } from '@/shared/lib/i18n'
 import { CreateTopic } from '@shared/api'
 
 interface Props {
   profileId: string
+  tenant: string | null
+  namespace: string | null
   open: boolean
   onOpenChange: (v: boolean) => void
   onCreated: () => void
 }
 
-export function CreateTopicDialog({ profileId, open, onOpenChange, onCreated }: Props) {
+export function CreateTopicDialog({ profileId, tenant, namespace, open, onOpenChange, onCreated }: Props) {
+  const { t } = useI18n()
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,11 +32,11 @@ export function CreateTopicDialog({ profileId, open, onOpenChange, onCreated }: 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed) return
+    if (!trimmed || !tenant || !namespace) return
     setLoading(true)
     setError(null)
     try {
-      await CreateTopic(profileId, {
+      await CreateTopic(profileId, tenant, namespace, {
         name: trimmed,
         partitions: 1,
         replicationFactor: 1,
@@ -59,12 +63,12 @@ export function CreateTopicDialog({ profileId, open, onOpenChange, onCreated }: 
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Create Topic</DialogTitle>
+          <DialogTitle>{t('Create Topic')}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="topic-name">Topic Name</Label>
+            <Label htmlFor="topic-name">{t('Topic Name')}</Label>
             <Input
               id="topic-name"
               value={name}
@@ -74,16 +78,23 @@ export function CreateTopicDialog({ profileId, open, onOpenChange, onCreated }: 
             />
           </div>
 
+          {tenant && namespace && (
+            <p className="text-xs text-muted-foreground">
+              {t('Selected namespace')}: <span className="font-mono">{tenant}/{namespace}</span>
+            </p>
+          )}
           <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-            Creates a non-partitioned persistent topic in the config&apos;s configured tenant and namespace.
+            {tenant && namespace
+              ? t('Creates a non-partitioned persistent topic in the selected namespace.')
+              : t('Select a namespace in the main tree before creating a topic.')}
           </p>
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <DialogFooter>
-            <Button type="submit" disabled={loading || !name.trim()}>
+            <Button type="submit" disabled={loading || !name.trim() || !tenant || !namespace}>
               {loading && <Loader2 className="animate-spin" />}
-              Create
+              {t('Create')}
             </Button>
           </DialogFooter>
         </form>

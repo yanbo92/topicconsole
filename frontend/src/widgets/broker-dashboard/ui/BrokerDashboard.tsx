@@ -20,6 +20,8 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
   const [activeTab, setActiveTab] = useState('topics')
   const [refreshKey, setRefreshKey] = useState(0)
   const [credDialogOpen, setCredDialogOpen] = useState(false)
+  const [selectedTenant, setSelectedTenant] = useState<string | null>(null)
+  const [selectedNamespace, setSelectedNamespace] = useState<string | null>(null)
 
   const { profiles, upsertProfile } = useProfileStore()
   const profile = profiles.find((p) => p.id === profileId)
@@ -39,6 +41,11 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
         setRefreshKey((k) => k + 1)
       }
     })
+  }, [profileId])
+
+  useEffect(() => {
+    setSelectedTenant(null)
+    setSelectedNamespace(null)
   }, [profileId])
 
   return (
@@ -90,7 +97,12 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
           )}
         </div>
       </div>
-      <ClusterStatsBar key={`stats-${refreshKey}`} profileId={profileId} />
+      <ClusterStatsBar
+        key={`stats-${refreshKey}`}
+        profileId={profileId}
+        tenant={selectedTenant}
+        namespace={selectedNamespace}
+      />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <TabsList className="mx-3 mt-2 self-start h-8">
@@ -104,6 +116,12 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
             key={`topics-${refreshKey}`}
             profileId={profileId}
             profileName={profileName}
+            selectedTenant={selectedTenant}
+            selectedNamespace={selectedNamespace}
+            onNamespaceSelect={(tenant, namespace) => {
+              setSelectedTenant(tenant)
+              setSelectedNamespace(namespace)
+            }}
           />
         </TabsContent>
 
@@ -111,6 +129,8 @@ export function BrokerDashboard({ profileId, profileName }: Props) {
           <SubscriptionsTab
             key={`subscriptions-${refreshKey}`}
             profileId={profileId}
+            tenant={selectedTenant}
+            namespace={selectedNamespace}
           />
         </TabsContent>
 

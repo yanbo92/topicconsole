@@ -1,29 +1,38 @@
 import { useEffect, useState, useCallback } from 'react'
 import { RefreshCw, Loader2 } from 'lucide-react'
 
+import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
 import { GetNamespaceStats, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
+  tenant: string | null
+  namespace: string | null
 }
 
-export function ClusterStatsBar({ profileId }: Props) {
+export function ClusterStatsBar({ profileId, tenant, namespace }: Props) {
+  const { t } = useI18n()
   const [stats, setStats] = useState<pulsarmeta.NamespaceStats | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
 
   const load = useCallback(async () => {
+    if (!tenant || !namespace) {
+      setStats(null)
+      setError(false)
+      return
+    }
     setLoading(true)
     setError(false)
     try {
-      setStats(await GetNamespaceStats(profileId))
+      setStats(await GetNamespaceStats(profileId, tenant, namespace))
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [profileId])
+  }, [namespace, profileId, tenant])
 
   useEffect(() => {
     load()
@@ -47,7 +56,9 @@ export function ClusterStatsBar({ profileId }: Props) {
           <StatItem label="Backlog" value={stats.backlogCount} />
         </>
       ) : error ? (
-        <span className="text-destructive">Failed to load namespace stats</span>
+        <span className="text-destructive">{t('Failed to load namespace stats')}</span>
+      ) : !tenant || !namespace ? (
+        <span>{t('Select a namespace to load stats.')}</span>
       ) : null}
 
       <div className="ml-auto">
@@ -57,7 +68,7 @@ export function ClusterStatsBar({ profileId }: Props) {
           className="h-5 w-5"
           onClick={load}
           disabled={loading}
-          tooltip="Refresh namespace stats"
+          tooltip={t('Refresh namespace stats')}
         >
           {loading ? (
             <Loader2 className="h-3 w-3 animate-spin" />

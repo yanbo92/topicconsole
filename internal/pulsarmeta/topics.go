@@ -22,7 +22,13 @@ func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespac
 		if name == "" {
 			continue
 		}
-		topics = append(topics, broker.Topic{Name: name, Partitions: 1})
+		topics = append(topics, broker.Topic{
+			FullName:   fullName,
+			Name:       name,
+			Tenant:     tenant,
+			Namespace:  namespace,
+			Partitions: 1,
+		})
 	}
 
 	sort.Slice(topics, func(i, j int) bool {

@@ -50,14 +50,6 @@ function adminURLFor(profile?: Profile) {
   return profile?.pulsar?.adminURL ?? 'http://localhost:18081'
 }
 
-function tenantFor(profile?: Profile) {
-  return profile?.pulsar?.tenant ?? 'public'
-}
-
-function namespaceFor(profile?: Profile) {
-  return profile?.pulsar?.namespace ?? 'default'
-}
-
 export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const { t } = useI18n()
   const isEdit = Boolean(profile)
@@ -72,8 +64,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       name: profile?.name ?? '',
       serviceURL: serviceURLFor(profile),
       adminURL: adminURLFor(profile),
-      tenant: tenantFor(profile),
-      namespace: namespaceFor(profile),
       tlsEnabled: profile?.tls.enabled ?? false,
       tlsCaCertPath: profile?.tls.caCertPath ?? '',
       tlsClientCertPath: profile?.tls.clientCertPath ?? '',
@@ -99,8 +89,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       name: profile?.name ?? '',
       serviceURL: serviceURLFor(profile),
       adminURL: adminURLFor(profile),
-      tenant: tenantFor(profile),
-      namespace: namespaceFor(profile),
       tlsEnabled: profile?.tls.enabled ?? false,
       tlsCaCertPath: profile?.tls.caCertPath ?? '',
       tlsClientCertPath: profile?.tls.clientCertPath ?? '',
@@ -128,8 +116,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         TestConnectionDirect(
           params.addresses,
           params.adminURL,
-          params.tenant,
-          params.namespace,
           params.tls,
           params.sasl,
           params.password,
@@ -145,8 +131,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     const base = emptyProfile()
     const serviceURL = values.serviceURL.trim()
     const adminURL = values.adminURL.trim()
-    const tenant = values.tenant.trim()
-    const namespace = values.namespace.trim()
     const profileData: Profile = {
       ...base,
       id: profile?.id ?? '',
@@ -155,8 +139,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       pulsar: {
         serviceURL,
         adminURL,
-        tenant,
-        namespace,
       },
       tls: {
         enabled: values.tlsEnabled,
@@ -252,8 +234,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         profile.id,
         params.addresses,
         params.adminURL,
-        params.tenant,
-        params.namespace,
         params.tls,
       ),
     )
@@ -267,8 +247,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       TestConnectionDirect(
         params.addresses,
         params.adminURL,
-        params.tenant,
-        params.namespace,
         params.tls,
         params.sasl,
         params.password,

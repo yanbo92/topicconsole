@@ -102,8 +102,6 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
   ) as unknown as profileModel.SASLConfig
 
   const currentAdminURL = profile.pulsar?.adminURL ?? 'http://localhost:18081'
-  const currentTenant = profile.pulsar?.tenant ?? 'public'
-  const currentNamespace = profile.pulsar?.namespace ?? 'default'
 
   const handleCredTest = async () => {
     const values = credForm.getValues()
@@ -111,8 +109,6 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
       TestConnectionDirect(
         profile.addresses,
         currentAdminURL,
-        currentTenant,
-        currentNamespace,
         profile.tls as unknown as profileModel.TLSConfig,
         { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig,
         values.credPassword,
@@ -128,8 +124,6 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
       TestConnectionDirect(
         profile.addresses,
         currentAdminURL,
-        currentTenant,
-        currentNamespace,
         profile.tls as unknown as profileModel.TLSConfig,
         { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig,
         values.credPassword,

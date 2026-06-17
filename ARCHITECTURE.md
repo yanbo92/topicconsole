@@ -42,8 +42,9 @@
 
 ## State And Persistence
 
-- Profiles, brokers, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
-- The UI presents brokers as a flat list. Every broker lives under one implicit `Default` profile created on first launch; the profile grouping layer is hidden in the UI even though the backend keeps the two-level `Profile → Broker` model in `profiles.json`.
+- Saved Pulsar profiles, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
+- A saved Pulsar profile persists connection endpoints plus auth, TLS, and Schema Registry settings. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in profile config.
+- The main shell treats each saved profile as one Pulsar connection and builds topic navigation dynamically as `tenant → namespace → topic` for the active profile.
 - Plugin definitions are stored in `plugins.json` under the OS config dir.
 - SASL passwords and Schema Registry passwords live in the OS keychain when available.
 - If the OS keychain is unavailable, secrets fall back to the encrypted `secrets.enc` file managed by `internal/profile/secret_store.go`.
@@ -54,6 +55,7 @@
 - `App` should orchestrate, not contain business logic.
 - Long-lived background work must have an explicit shutdown path on app shutdown and profile switch.
 - Frontend code should not reach into generated Wails bindings directly; keep the indirection through `@shared/api`.
+- Namespace-scoped UI such as topic creation, stats, and subscription views should derive their context from the current tree selection, not from persisted profile fields.
 - User-destructive Pulsar actions should remain explicit product actions, not hidden side effects.
 - Repo-local docs should explain recurring architecture and product choices that an agent cannot infer from filenames alone.
 

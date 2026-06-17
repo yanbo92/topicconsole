@@ -29,8 +29,8 @@ func TestListTopicsMapsAndSortsTopicNames(t *testing.T) {
 	}
 
 	want := []broker.Topic{
-		{Name: "alpha", Partitions: 1},
-		{Name: "zeta", Partitions: 1},
+		{FullName: "persistent://codex/default/alpha", Name: "alpha", Tenant: "codex", Namespace: "default", Partitions: 1},
+		{FullName: "persistent://codex/default/zeta", Name: "zeta", Tenant: "codex", Namespace: "default", Partitions: 1},
 	}
 	if !reflect.DeepEqual(topics, want) {
 		t.Fatalf("topics = %#v, want %#v", topics, want)

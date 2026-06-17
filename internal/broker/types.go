@@ -2,8 +2,17 @@ package broker
 
 // Topic is a Pulsar topic with basic metadata returned to the frontend.
 type Topic struct {
+	FullName   string `json:"fullName"`
 	Name       string `json:"name"`
+	Tenant     string `json:"tenant"`
+	Namespace  string `json:"namespace"`
 	Partitions int    `json:"partitions"`
+}
+
+type Namespace struct {
+	Tenant   string `json:"tenant"`
+	Name     string `json:"name"`
+	FullName string `json:"fullName"`
 }
 
 // CreateTopicRequest holds parameters for creating a Pulsar topic.
