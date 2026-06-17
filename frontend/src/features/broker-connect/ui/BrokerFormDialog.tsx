@@ -285,8 +285,8 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="max-h-[90vh] max-w-xl flex flex-col overflow-hidden">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? t('Edit Config') : t('Add Config')}</DialogTitle>
         </DialogHeader>
 
@@ -299,11 +299,13 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="connection" className="flex-1 min-h-0 overflow-y-auto mt-4">
+            <TabsContent value="connection" className="mt-4 flex min-h-0 flex-1 flex-col">
               <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <ConnectionFields form={form} />
-                  <DialogFooter className="pt-2">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+                  <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+                    <ConnectionFields form={form} />
+                  </div>
+                  <DialogFooter className="mt-4 shrink-0 border-t pt-4">
                     <Button type="button" variant="outline" onClick={handleTest} disabled={editTest.testing}>
                       {editTest.testing ? (
                         <>
@@ -329,7 +331,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
               </Form>
             </TabsContent>
 
-            <TabsContent value="users" className="flex-1 min-h-0 overflow-y-auto mt-4">
+            <TabsContent value="users" className="mt-4 flex-1 min-h-0 overflow-y-auto px-1">
               {storeProfile && (
                 <UsersTab
                   profile={storeProfile}
@@ -341,10 +343,12 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
           </Tabs>
         ) : (
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 overflow-y-auto">
-              <ConnectionFields form={form} />
-              <InitialCredentialFields form={form} />
-              <DialogFooter className="pt-2">
+            <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
+              <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+                <ConnectionFields form={form} />
+                <InitialCredentialFields form={form} />
+              </div>
+              <DialogFooter className="mt-4 shrink-0 border-t pt-4">
                 <Button type="button" variant="outline" onClick={handleTestDirect} disabled={addTest.testing || autoTesting}>
                   {addTest.testing ? (
                     <>
