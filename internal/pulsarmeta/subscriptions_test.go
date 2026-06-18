@@ -18,6 +18,8 @@ func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {
 				"persistent://codex/default/zeta",
 				"persistent://codex/default/alpha"
 			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[]`))
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/zeta/stats":
 			_, _ = w.Write([]byte(`{
 				"subscriptions": {
@@ -60,6 +62,8 @@ func TestListSubscriptionsSkipsDeletedTopics(t *testing.T) {
 				"persistent://codex/default/alpha",
 				"persistent://codex/default/zeta"
 			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[]`))
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/alpha/stats":
 			_, _ = w.Write([]byte(`{
 				"subscriptions": {
@@ -81,6 +85,51 @@ func TestListSubscriptionsSkipsDeletedTopics(t *testing.T) {
 
 	want := []Subscription{
 		{FullTopicName: "persistent://codex/default/alpha", Topic: "alpha", Tenant: "codex", Namespace: "default", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+	}
+	if !reflect.DeepEqual(subscriptions, want) {
+		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
+	}
+}
+
+func TestListSubscriptionsIncludesPartitionedTopics(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/alpha"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/orders"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/partitions":
+			_, _ = w.Write([]byte(`{"partitions":3,"deleted":false}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/alpha/stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"a-sub": {"msgBacklog": 7, "consumers": []}
+				}
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/partitioned-stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"orders-sub": {"msgBacklog": 11, "consumers": [{}, {}]}
+				}
+			}`))
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	subscriptions, err := ListSubscriptions(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("list subscriptions: %v", err)
+	}
+
+	want := []Subscription{
+		{FullTopicName: "persistent://codex/default/alpha", Topic: "alpha", Tenant: "codex", Namespace: "default", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+		{FullTopicName: "persistent://codex/default/orders", Topic: "orders", Tenant: "codex", Namespace: "default", Name: "orders-sub", Backlog: 11, ConsumerCount: 2},
 	}
 	if !reflect.DeepEqual(subscriptions, want) {
 		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)

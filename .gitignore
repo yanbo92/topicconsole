@@ -25,6 +25,7 @@ build/bin/
 frontend/node_modules/
 frontend/dist/
 .playwright-mcp/
+.playwright-cli/
 
 # Environment / secrets
 .env

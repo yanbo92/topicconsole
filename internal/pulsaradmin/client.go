@@ -20,6 +20,11 @@ type Client struct {
 	httpClient *http.Client
 }
 
+type TopicMetadata struct {
+	Partitions int  `json:"partitions"`
+	Deleted    bool `json:"deleted"`
+}
+
 type TopicStats struct {
 	MsgRateIn        float64                      `json:"msgRateIn"`
 	MsgRateOut       float64                      `json:"msgRateOut"`
@@ -83,6 +88,15 @@ func (c *Client) ListTopics(ctx context.Context, tenant, namespace string) ([]st
 	return topics, nil
 }
 
+func (c *Client) ListPartitionedTopics(ctx context.Context, tenant, namespace string) ([]string, error) {
+	var topics []string
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/partitioned"
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &topics); err != nil {
+		return nil, err
+	}
+	return topics, nil
+}
+
 func (c *Client) CreateTopic(ctx context.Context, tenant, namespace, topic string) error {
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic)
 	return c.doJSON(ctx, http.MethodPut, path, nil, nil)
@@ -105,6 +119,24 @@ func (c *Client) ListSubscriptions(ctx context.Context, tenant, namespace, topic
 func (c *Client) GetTopicStats(ctx context.Context, tenant, namespace, topic string) (TopicStats, error) {
 	var stats TopicStats
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/stats"
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &stats); err != nil {
+		return TopicStats{}, err
+	}
+	return stats, nil
+}
+
+func (c *Client) GetPartitionedTopicMetadata(ctx context.Context, tenant, namespace, topic string) (TopicMetadata, error) {
+	var metadata TopicMetadata
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/partitions"
+	if err := c.doJSON(ctx, http.MethodGet, path, nil, &metadata); err != nil {
+		return TopicMetadata{}, err
+	}
+	return metadata, nil
+}
+
+func (c *Client) GetPartitionedTopicStats(ctx context.Context, tenant, namespace, topic string) (TopicStats, error) {
+	var stats TopicStats
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/partitioned-stats"
 	if err := c.doJSON(ctx, http.MethodGet, path, nil, &stats); err != nil {
 		return TopicStats{}, err
 	}

@@ -6,7 +6,6 @@ import (
 	"sort"
 
 	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsartopic"
 )
 
 type Subscription struct {
@@ -20,29 +19,24 @@ type Subscription struct {
 }
 
 func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]Subscription, error) {
-	fullNames, err := admin.ListTopics(ctx, tenant, namespace)
+	topics, err := listNamespaceTopics(ctx, admin, tenant, namespace)
 	if err != nil {
-		return nil, fmt.Errorf("list Pulsar topics: %w", err)
+		return nil, err
 	}
 
 	subscriptions := make([]Subscription, 0)
-	for _, fullName := range fullNames {
-		topic := pulsartopic.ShortName(fullName)
-		if topic == "" {
-			continue
-		}
-
-		stats, err := admin.GetTopicStats(ctx, tenant, namespace, topic)
+	for _, topic := range topics {
+		stats, err := getListedTopicStats(ctx, admin, topic)
 		if err != nil {
 			if pulsaradmin.IsHTTPStatus(err, 404) {
 				continue
 			}
-			return nil, fmt.Errorf("get Pulsar topic stats for %s: %w", topic, err)
+			return nil, fmt.Errorf("get Pulsar topic stats for %s: %w", topic.Name, err)
 		}
 		for name, sub := range stats.Subscriptions {
 			subscriptions = append(subscriptions, Subscription{
-				FullTopicName: fullName,
-				Topic:         topic,
+				FullTopicName: topic.FullName,
+				Topic:         topic.Name,
 				Tenant:        tenant,
 				Namespace:     namespace,
 				Name:          name,

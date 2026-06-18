@@ -35,6 +35,9 @@ These notes pin the external Pulsar facts used by the migration plan.
 - List tenants: `GET /admin/v2/tenants`
 - List namespaces: `GET /admin/v2/namespaces/{tenant}`
 - List persistent topics: `GET /admin/v2/persistent/{tenant}/{namespace}`
+- List partitioned persistent topics: `GET /admin/v2/persistent/{tenant}/{namespace}/partitioned`
+- Get partitioned topic metadata: `GET /admin/v2/persistent/{tenant}/{namespace}/{topic}/partitions`
+- Get partitioned topic stats: `GET /admin/v2/persistent/{tenant}/{namespace}/{topic}/partitioned-stats`
 - Create non-partitioned persistent topic: `PUT /admin/v2/persistent/{tenant}/{namespace}/{topic}`
 - Delete non-partitioned persistent topic: `DELETE /admin/v2/persistent/{tenant}/{namespace}/{topic}`
 
