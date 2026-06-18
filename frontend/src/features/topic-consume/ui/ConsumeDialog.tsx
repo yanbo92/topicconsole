@@ -25,6 +25,7 @@ import { Label } from '@/shared/ui/label'
 
 import { StartConsumer } from '@shared/api'
 import { useSessionStore } from '@entities/session'
+import { useI18n } from '@/shared/lib/i18n'
 
 const schema = z.object({
   subscriptionName: z.string().min(1, 'Subscription name is required'),
@@ -49,6 +50,7 @@ export function ConsumeDialog({
 }: Props) {
   const [startPosition, setStartPosition] = useState<'latest' | 'earliest'>('latest')
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
 
   const addSession = useSessionStore((s) => s.addSession)
 
@@ -83,7 +85,7 @@ export function ConsumeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
-            Subscribe to Topic
+            {t('Subscribe to Topic')}
           </DialogTitle>
         </DialogHeader>
 
@@ -102,7 +104,7 @@ export function ConsumeDialog({
               name="subscriptionName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Subscription Name</FormLabel>
+                  <FormLabel>{t('Subscription Name')}</FormLabel>
                   <FormControl>
                     <Input placeholder="my-subscription" {...field} />
                   </FormControl>
@@ -112,9 +114,9 @@ export function ConsumeDialog({
             />
 
             <div className="space-y-2">
-              <Label className="text-xs">Start From</Label>
+              <Label className="text-xs">{t('Start From')}</Label>
               <p className="text-xs text-muted-foreground -mt-1">
-                Used only when creating a new subscription.
+                {t('Used only when creating a new subscription.')}
               </p>
               <div className="flex gap-3">
                 {(['latest', 'earliest'] as const).map((opt) => (
@@ -129,7 +131,7 @@ export function ConsumeDialog({
                       onChange={() => setStartPosition(opt)}
                       className="accent-primary"
                     />
-                    <span className="capitalize">{opt}</span>
+                    <span>{t(opt === 'latest' ? 'Latest' : 'Earliest')}</span>
                   </label>
                 ))}
               </div>
@@ -139,11 +141,11 @@ export function ConsumeDialog({
 
             <DialogFooter>
               <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
-                Subscribe
+                {t('Subscribe')}
               </Button>
             </DialogFooter>
           </form>
