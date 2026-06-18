@@ -7,6 +7,7 @@ import { ClusterStatsBar } from '@widgets/cluster-stats-bar'
 import { EventsOn, SwitchProfileCredential } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { CredentialFormDialog } from '@features/broker-connect'
+import { TopicsTab } from './TopicsTab'
 import { SubscriptionsTab } from './SubscriptionsTab'
 import { ActiveSessionsTab } from './ActiveSessionsTab'
 
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export function BrokerDashboard({ profileId, profileName, selectedTenant, selectedNamespace }: Props) {
-  const [activeTab, setActiveTab] = useState('subscriptions')
+  const [activeTab, setActiveTab] = useState('topics')
   const [refreshKey, setRefreshKey] = useState(0)
   const [credDialogOpen, setCredDialogOpen] = useState(false)
 
@@ -100,9 +101,20 @@ export function BrokerDashboard({ profileId, profileName, selectedTenant, select
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
         <TabsList className="mx-3 mt-2 self-start h-8">
+          <TabsTrigger value="topics" className="text-xs px-3 py-1">Topics</TabsTrigger>
           <TabsTrigger value="subscriptions" className="text-xs px-3 py-1">Subscriptions</TabsTrigger>
           <TabsTrigger value="sessions" className="text-xs px-3 py-1">Sessions</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="topics" className="flex-1 min-h-0 mt-0">
+          <TopicsTab
+            key={`topics-${refreshKey}`}
+            profileId={profileId}
+            profileName={profileName}
+            selectedTenant={selectedTenant}
+            selectedNamespace={selectedNamespace}
+          />
+        </TabsContent>
 
         <TabsContent value="subscriptions" className="flex-1 min-h-0 mt-0">
           <SubscriptionsTab

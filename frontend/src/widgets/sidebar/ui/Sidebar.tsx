@@ -11,7 +11,7 @@ const LS_COLLAPSED = 'sidebar-collapsed'
 function readWidth(): number {
   const v = localStorage.getItem(LS_WIDTH)
   const n = v ? Number(v) : NaN
-  return Number.isFinite(n) && n >= 240 && n <= 520 ? n : 288
+  return Number.isFinite(n) && n >= 180 && n <= 360 ? n : 224
 }
 
 function readCollapsed(): boolean {
@@ -51,7 +51,7 @@ export function Sidebar({
     const onMouseMove = (e: MouseEvent) => {
       if (!isDragging.current) return
       const delta = e.clientX - dragStartX.current
-      const newWidth = Math.min(520, Math.max(240, dragStartWidth.current + delta))
+      const newWidth = Math.min(360, Math.max(180, dragStartWidth.current + delta))
       widthRef.current = newWidth
       setWidth(newWidth)
     }
@@ -115,7 +115,6 @@ export function Sidebar({
             {profileId && profileName ? (
               <ResourceTree
                 profileId={profileId}
-                profileName={profileName}
                 selectedTenant={selectedTenant}
                 selectedNamespace={selectedNamespace}
                 onNamespaceSelect={onNamespaceSelect}

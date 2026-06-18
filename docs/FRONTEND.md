@@ -44,8 +44,9 @@
 - `frontend/src/widgets/profile-bar/ui/ProfileBar.tsx`: top shell controls, including the config switcher
 - `frontend/src/features/broker-switcher/ui/BrokerSwitcher.tsx`: active config selection and quick-switch behavior
 - `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: active config resource navigation and sidebar sizing/collapse behavior
-- `frontend/src/widgets/sidebar/ui/ResourceTree.tsx`: live `tenant → namespace → topic` discovery tree, pinned topics, and topic group actions
+- `frontend/src/widgets/sidebar/ui/ResourceTree.tsx`: live tenant and namespace discovery tree
 - `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: active-profile tabs and namespace-scoped dashboard state
+- `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: selected-namespace topic list, pinned topics, topic groups, and topic actions
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering
 - `frontend/src/entities/profile/model/store.ts`: profile cache and active-profile bootstrap
 - `frontend/src/entities/session/model/store.ts`: active session state
@@ -54,16 +55,17 @@
 
 - A saved profile stores connection endpoints plus auth-related settings only; it does not persist a default tenant or namespace.
 - The active profile dashboard loads tenants, namespaces, and topics live through Wails RPC calls backed by Pulsar admin APIs.
-- Namespace selection in the topics tree drives stats, subscription listing, and create-topic actions for the current profile.
+- Namespace selection in the sidebar drives stats, subscription listing, topic listing, and create-topic actions for the current profile.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.
 
 ## Shell Navigation
 
 - The top profile bar is the canonical place to choose the active config. It should keep quick switching via `BrokerSwitcher` and `Cmd/Ctrl+K`.
-- The left sidebar is the navigation tree for the active config's Pulsar resources: `tenant → namespace → topic`.
+- The left sidebar is the navigation tree for the active config's tenants and namespaces.
+- Topic rows, topic groups, pinned topics, and topic action menus belong in the main `Topics` view for the selected namespace.
 - Do not keep a second config picker in the sidebar; duplicate config selection makes it unclear whether the user is switching connections or browsing resources.
 - When no config is selected, the sidebar should show an empty state that points users to the top config selector or Settings.
-- Switching configs resets and reloads the sidebar resource tree for the new active config.
+- Switching configs resets and reloads the sidebar namespace tree for the new active config.
 
 ## Current Gaps
 

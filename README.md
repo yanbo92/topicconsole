@@ -60,7 +60,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 - **Virtualized list** — 50 000+ messages, no freezing
 
 **Admin operations**
-- Browse Pulsar topics through a live tenant, namespace, and topic tree
+- Browse live Pulsar tenants and namespaces, then manage topics in the main view
 - Create / delete non-partitioned persistent topics
 - View namespace-level topic, producer, consumer, subscription, and backlog counts
 - List topic subscriptions from Pulsar Admin
@@ -93,7 +93,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 2. Press **⌘,** (macOS) or **Ctrl+,** (Windows/Linux) to open Settings.
 3. Click **Add Broker**, fill in the Pulsar service/admin URLs, then **Test Connection**.
 4. Save and close Settings. Your config appears in the top bar.
-5. Use the left sidebar to expand tenants, namespaces, and topics.
+5. Use the left sidebar to select a tenant and namespace, then manage topics in the main view.
 6. Click a topic → **Observe** (reader, no durable cursor) or **Consume** (subscription with ack).
 
 **Keyboard shortcuts**
