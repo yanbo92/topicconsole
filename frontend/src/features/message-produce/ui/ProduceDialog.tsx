@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Plus, Trash2, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from 'lucide-react'
 
 import {
   Dialog,
@@ -51,6 +51,7 @@ interface Props {
 
 export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null)
+  const [optionsOpen, setOptionsOpen] = useState(false)
 
   const {
     register,
@@ -86,7 +87,7 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
   }
 
   const handleOpenChange = (v: boolean) => {
-    if (!v) { reset(); setResult(null) }
+    if (!v) { reset(); setResult(null); setOptionsOpen(false) }
     onOpenChange(v)
   }
 
@@ -100,11 +101,6 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="key">Key</Label>
-            <Input id="key" placeholder="(empty)" {...register('key')} />
-          </div>
-
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <Label htmlFor="value">Value</Label>
@@ -135,44 +131,64 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
             )}
           </div>
 
-          {/* Headers */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>Headers</Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 gap-1 px-2 text-xs"
-                onClick={() => append({ key: '', value: '' })}
-              >
-                <Plus className="h-3 w-3" />
-                Add
-              </Button>
-            </div>
-            {fields.map((field, idx) => (
-              <div key={field.id} className="flex gap-2">
-                <Input
-                  placeholder="Key"
-                  className="h-7 text-xs"
-                  {...register(`headers.${idx}.key`)}
-                />
-                <Input
-                  placeholder="Value"
-                  className="h-7 text-xs"
-                  {...register(`headers.${idx}.value`)}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                  onClick={() => remove(idx)}
-                >
-                  <Trash2 className="h-3 w-3" />
-                </Button>
+          <div className="space-y-3">
+            <button
+              type="button"
+              aria-expanded={optionsOpen}
+              className="flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+              onClick={() => setOptionsOpen((v) => !v)}
+            >
+              {optionsOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+              Options
+            </button>
+
+            {optionsOpen && (
+              <div className="space-y-3 rounded-md border border-border p-3">
+                <div className="space-y-1">
+                  <Label htmlFor="key">Key</Label>
+                  <Input id="key" placeholder="(empty)" {...register('key')} />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>Headers</Label>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 gap-1 px-2 text-xs"
+                      onClick={() => append({ key: '', value: '' })}
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add
+                    </Button>
+                  </div>
+                  {fields.map((field, idx) => (
+                    <div key={field.id} className="flex gap-2">
+                      <Input
+                        placeholder="Key"
+                        className="h-7 text-xs"
+                        {...register(`headers.${idx}.key`)}
+                      />
+                      <Input
+                        placeholder="Value"
+                        className="h-7 text-xs"
+                        {...register(`headers.${idx}.value`)}
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                        onClick={() => remove(idx)}
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ))}
+            )}
           </div>
 
           {result && (
