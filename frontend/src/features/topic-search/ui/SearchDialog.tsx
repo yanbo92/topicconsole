@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Loader2, Search } from 'lucide-react'
 
+import { useI18n } from '@/shared/lib/i18n'
 import { Button } from '@/shared/ui/button'
 import {
   Dialog,
@@ -40,6 +41,7 @@ export function SearchDialog({
   const [maxScan, setMaxScan] = useState('1000000')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
 
   const addSession = useSearchStore((s) => s.addSession)
 
@@ -111,24 +113,27 @@ export function SearchDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Search className="h-4 w-4 text-primary" />
-            Search Topic
+            {t('Search Topic')}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-3 py-1">
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Topic</p>
-            <p className="text-sm font-medium font-mono">{topic}</p>
+        <div className="space-y-4">
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>
+              <span className="font-medium text-foreground/80">{profileName}</span>
+              {' / '}
+              <span className="font-mono break-all">{topic}</span>
+            </p>
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Key Pattern</Label>
+            <Label className="text-xs">{t('Key Pattern')}</Label>
             <Input
-              placeholder={useRegex ? 'Regex pattern...' : 'Substring...'}
+              placeholder={useRegex ? t('Regex pattern...') : t('Substring...')}
               value={keyPattern}
               onChange={(e) => setKeyPattern(e.target.value)}
               className="h-8 text-xs font-mono"
@@ -136,9 +141,9 @@ export function SearchDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Value Pattern</Label>
+            <Label className="text-xs">{t('Value Pattern')}</Label>
             <Input
-              placeholder={useRegex ? 'Regex pattern...' : 'Substring...'}
+              placeholder={useRegex ? t('Regex pattern...') : t('Substring...')}
               value={valuePattern}
               onChange={(e) => setValuePattern(e.target.value)}
               className="h-8 text-xs font-mono"
@@ -151,11 +156,11 @@ export function SearchDialog({
               onCheckedChange={(v) => setUseRegex(v === true)}
               className="h-3.5 w-3.5"
             />
-            Use Regex
+            {t('Use Regex')}
           </label>
 
           <div className="space-y-1.5">
-            <Label className="text-xs">Publish Time Range</Label>
+            <Label className="text-xs">{t('Publish Time Range')}</Label>
             <div className="grid grid-cols-2 gap-3">
               <Input
                 type="datetime-local"
@@ -163,7 +168,7 @@ export function SearchDialog({
                 value={timestampFrom}
                 onChange={(e) => setTimestampFrom(e.target.value)}
                 className="h-8 text-xs font-mono"
-                aria-label="Publish time from"
+                aria-label={t('Publish time from')}
               />
               <Input
                 type="datetime-local"
@@ -171,14 +176,14 @@ export function SearchDialog({
                 value={timestampTo}
                 onChange={(e) => setTimestampTo(e.target.value)}
                 className="h-8 text-xs font-mono"
-                aria-label="Publish time to"
+                aria-label={t('Publish time to')}
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs">Max Results</Label>
+              <Label className="text-xs">{t('Max Results')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -188,7 +193,7 @@ export function SearchDialog({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Max Scan</Label>
+              <Label className="text-xs">{t('Max Scan')}</Label>
               <Input
                 type="number"
                 min={1}
@@ -203,16 +208,12 @@ export function SearchDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            {t('Cancel')}
           </Button>
-          <Button
-            size="sm"
-            onClick={handleStart}
-            disabled={loading || !hasCriteria || !!regexError}
-          >
+          <Button onClick={handleStart} disabled={loading || !hasCriteria || !!regexError}>
             {loading && <Loader2 className="animate-spin" />}
-            Start Search
+            {t('Start Search')}
           </Button>
         </DialogFooter>
       </DialogContent>

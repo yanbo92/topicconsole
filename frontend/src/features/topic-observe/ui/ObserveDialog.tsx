@@ -13,6 +13,7 @@ import { Label } from '@/shared/ui/label'
 
 import { StartObserver } from '@shared/api'
 import { useSessionStore } from '@entities/session'
+import { useI18n } from '@/shared/lib/i18n'
 
 type StartMode = 'latest' | 'earliest'
 
@@ -34,6 +35,7 @@ export function ObserveDialog({
   const [startMode, setStartMode] = useState<StartMode>('latest')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
 
   const addSession = useSessionStore((s) => s.addSession)
 
@@ -61,26 +63,25 @@ export function ObserveDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Radio className="h-4 w-4 text-primary" />
-            Observe Topic
+            {t('Observe Topic')}
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-3 py-1">
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Config</p>
-            <p className="text-sm font-medium">{profileName}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Topic</p>
-            <p className="text-sm font-medium font-mono">{topic}</p>
+        <div className="space-y-4">
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>
+              <span className="font-medium text-foreground/80">{profileName}</span>
+              {' / '}
+              <span className="font-mono break-all">{topic}</span>
+            </p>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs">Start From</Label>
+            <Label className="text-xs">{t('Start From')}</Label>
             <div className="flex flex-col gap-2">
               {(
                 [
@@ -97,8 +98,8 @@ export function ObserveDialog({
                     className="accent-primary mt-0.5"
                   />
                   <div>
-                    <span className="text-sm">{label}</span>
-                    <p className="text-xs text-muted-foreground">{desc}</p>
+                    <span className="text-sm">{t(label)}</span>
+                    <p className="text-xs text-muted-foreground">{t(desc)}</p>
                   </div>
                 </label>
               ))}
@@ -109,12 +110,12 @@ export function ObserveDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            Cancel
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t('Cancel')}
           </Button>
-          <Button size="sm" onClick={handleStart} disabled={loading}>
+          <Button onClick={handleStart} disabled={loading}>
             {loading && <Loader2 className="animate-spin" />}
-            Start Observing
+            {t('Start Observing')}
           </Button>
         </DialogFooter>
       </DialogContent>

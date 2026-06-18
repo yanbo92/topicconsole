@@ -320,6 +320,7 @@ function StreamPaneInner() {
 
       <ProduceDialog
         profileId={session.profileId}
+        profileName={session.profileName}
         topic={session.topic}
         open={produceOpen}
         onOpenChange={setProduceOpen}

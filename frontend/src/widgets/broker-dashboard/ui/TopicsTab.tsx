@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ChevronDown, ChevronRight, FolderOpen, Loader2, Plus, RefreshCw, Search, Star } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { useI18n } from '@/shared/lib/i18n'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
@@ -87,6 +88,7 @@ function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' |
 }
 
 export function TopicsTab({ profileId, profileName, selectedTenant, selectedNamespace }: Props) {
+  const { t } = useI18n()
   const { profiles } = useProfileStore()
   const [topics, setTopics] = useState<Topic[]>([])
   const [loadingTopics, setLoadingTopics] = useState(false)
@@ -127,7 +129,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       setTopics(result ?? [])
     } catch (err) {
       setTopics([])
-      toast.error('Failed to load topics', { description: String(err) })
+      toast.error(t('Failed to load topics'), { description: String(err) })
     } finally {
       setLoadingTopics(false)
     }
@@ -213,7 +215,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       setNewGroupName('')
       setNewGroupOpen(false)
     } catch (err) {
-      toast.error('Failed to create group', { description: String(err) })
+      toast.error(t('Failed to create group'), { description: String(err) })
     }
   }
 
@@ -222,7 +224,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       await DeleteTopicGroup(profileId, groupId)
       await refreshProfile()
     } catch (err) {
-      toast.error('Failed to delete group', { description: String(err) })
+      toast.error(t('Failed to delete group'), { description: String(err) })
     }
   }
 
@@ -234,7 +236,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       await SaveTopicGroup(profileId, updated as any)
       await refreshProfile()
     } catch (err) {
-      toast.error('Failed to assign topic to group', { description: String(err) })
+      toast.error(t('Failed to assign topic to group'), { description: String(err) })
     }
   }
 
@@ -246,7 +248,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       await SaveTopicGroup(profileId, updated as any)
       await refreshProfile()
     } catch (err) {
-      toast.error('Failed to remove topic from group', { description: String(err) })
+      toast.error(t('Failed to remove topic from group'), { description: String(err) })
     }
   }
 
@@ -259,7 +261,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       }
       await refreshProfile()
     } catch (err) {
-      toast.error('Failed to update pin', { description: String(err) })
+      toast.error(t('Failed to update pin'), { description: String(err) })
     }
   }
 
@@ -484,6 +486,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
 
       <CreateTopicDialog
         profileId={profileId}
+        profileName={profileName}
         tenant={selectedTenant}
         namespace={selectedNamespace}
         open={createOpen}
@@ -498,13 +501,15 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
         <AlertDialog open onOpenChange={(v) => !v && setDeleteTopicTarget(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete Topic</AlertDialogTitle>
+              <AlertDialogTitle>{t('Delete Topic')}</AlertDialogTitle>
               <AlertDialogDescription>
-                Delete topic <span className="font-mono">{deleteTopicTarget.topic}</span>? All data will be permanently lost.
+                {t('Delete topic')}{' '}
+                <span className="font-mono break-all">{deleteTopicTarget.topic}</span>
+                {t('? All data will be permanently lost.')}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 onClick={async () => {
@@ -513,7 +518,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
                   void loadTopicsForNamespace(true)
                 }}
               >
-                Delete
+                {t('Delete')}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -521,20 +526,31 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       )}
 
       <Dialog open={newGroupOpen} onOpenChange={setNewGroupOpen}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Create Topic Group</DialogTitle>
+            <DialogTitle>{t('Create Topic Group')}</DialogTitle>
           </DialogHeader>
-          <Input
-            placeholder="Group name"
-            value={newGroupName}
-            onChange={(e) => setNewGroupName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && void handleCreateGroup()}
-          />
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setNewGroupOpen(false)}>Cancel</Button>
-            <Button onClick={() => void handleCreateGroup()} disabled={!newGroupName.trim()}>Create</Button>
-          </DialogFooter>
+          <div className="space-y-4">
+            <div className="space-y-1 text-xs text-muted-foreground">
+              <p>
+                <span className="font-medium text-foreground/80">{profileName}</span>
+              </p>
+            </div>
+            <Input
+              placeholder={t('Group name')}
+              value={newGroupName}
+              onChange={(e) => setNewGroupName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && void handleCreateGroup()}
+            />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setNewGroupOpen(false)}>
+                {t('Cancel')}
+              </Button>
+              <Button onClick={() => void handleCreateGroup()} disabled={!newGroupName.trim()}>
+                {t('Create')}
+              </Button>
+            </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

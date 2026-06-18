@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useForm, useFieldArray, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ChevronDown, ChevronRight, Plus, Trash2, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, Plus, Trash2, Loader2, Send } from 'lucide-react'
 
 import {
   Dialog,
@@ -16,6 +16,7 @@ import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { JsonHighlight } from '@/shared/ui/json-highlight'
 import { ProduceMessage, type broker } from '@shared/api'
+import { useI18n } from '@/shared/lib/i18n'
 
 function prettyJson(str: string): string {
   try {
@@ -44,14 +45,16 @@ type FormData = z.infer<typeof schema>
 
 interface Props {
   profileId: string
+  profileName?: string
   topic: string
   open: boolean
   onOpenChange: (open: boolean) => void
 }
 
-export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
+export function ProduceDialog({ profileId, profileName, topic, open, onOpenChange }: Props) {
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const { t } = useI18n()
 
   const {
     register,
@@ -93,17 +96,30 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            Produce to <span className="font-mono text-sm">{topic}</span>
+          <DialogTitle className="flex items-center gap-2">
+            <Send className="h-4 w-4 text-primary" />
+            {t('Produce Message')}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>
+              {profileName && (
+                <>
+                  <span className="font-medium text-foreground/80">{profileName}</span>
+                  {' / '}
+                </>
+              )}
+              <span className="font-mono break-all">{topic}</span>
+            </p>
+          </div>
+
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <Label htmlFor="value">Value</Label>
+              <Label htmlFor="value">{t('Value')}</Label>
               <Button
                 type="button"
                 variant="ghost"
@@ -111,7 +127,7 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
                 className="h-5 px-2 text-xs"
                 onClick={() => setValue('value', prettyJson(watchedValue ?? ''))}
               >
-                Format JSON
+                {t('Format JSON')}
               </Button>
             </div>
             <textarea
@@ -139,19 +155,19 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
               onClick={() => setOptionsOpen((v) => !v)}
             >
               {optionsOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-              Options
+              {t('Options')}
             </button>
 
             {optionsOpen && (
               <div className="space-y-3 rounded-md border border-border p-3">
                 <div className="space-y-1">
-                  <Label htmlFor="key">Key</Label>
-                  <Input id="key" placeholder="(empty)" {...register('key')} />
+                  <Label htmlFor="key">{t('Key')}</Label>
+                  <Input id="key" placeholder={t('(empty)')} {...register('key')} />
                 </div>
 
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <Label>Headers</Label>
+                    <Label>{t('Headers')}</Label>
                     <Button
                       type="button"
                       variant="ghost"
@@ -160,18 +176,18 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
                       onClick={() => append({ key: '', value: '' })}
                     >
                       <Plus className="h-3 w-3" />
-                      Add
+                      {t('Add')}
                     </Button>
                   </div>
                   {fields.map((field, idx) => (
                     <div key={field.id} className="flex gap-2">
                       <Input
-                        placeholder="Key"
+                        placeholder={t('Key')}
                         className="h-7 text-xs"
                         {...register(`headers.${idx}.key`)}
                       />
                       <Input
-                        placeholder="Value"
+                        placeholder={t('Value')}
                         className="h-7 text-xs"
                         {...register(`headers.${idx}.value`)}
                       />
@@ -198,9 +214,12 @@ export function ProduceDialog({ profileId, topic, open, onOpenChange }: Props) {
           )}
 
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              {t('Cancel')}
+            </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Produce
+              {t('Produce')}
             </Button>
           </DialogFooter>
         </form>

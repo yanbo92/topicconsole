@@ -81,7 +81,7 @@ export function ConsumeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
@@ -95,7 +95,7 @@ export function ConsumeDialog({
               <p>
                 <span className="font-medium text-foreground/80">{profileName}</span>
                 {' / '}
-                <span className="font-mono">{topic}</span>
+                <span className="font-mono break-all">{topic}</span>
               </p>
             </div>
 
@@ -140,10 +140,10 @@ export function ConsumeDialog({
             {error && <p className="text-xs text-destructive">{error}</p>}
 
             <DialogFooter>
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 {t('Cancel')}
               </Button>
-              <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>
+              <Button type="submit" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting && <Loader2 className="animate-spin" />}
                 {t('Subscribe')}
               </Button>

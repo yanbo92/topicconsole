@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Plus } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import {
@@ -16,6 +16,7 @@ import { CreateTopic } from '@shared/api'
 
 interface Props {
   profileId: string
+  profileName: string
   tenant: string | null
   namespace: string | null
   open: boolean
@@ -23,7 +24,15 @@ interface Props {
   onCreated: () => void
 }
 
-export function CreateTopicDialog({ profileId, tenant, namespace, open, onOpenChange, onCreated }: Props) {
+export function CreateTopicDialog({
+  profileId,
+  profileName,
+  tenant,
+  namespace,
+  open,
+  onOpenChange,
+  onCreated,
+}: Props) {
   const { t } = useI18n()
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
@@ -61,12 +70,25 @@ export function CreateTopicDialog({ profileId, tenant, namespace, open, onOpenCh
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('Create Topic')}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <Plus className="h-4 w-4 text-primary" />
+            {t('Create Topic')}
+          </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1 text-xs text-muted-foreground">
+            <p>
+              <span className="font-medium text-foreground/80">{profileName}</span>
+              {' / '}
+              <span className="font-mono break-all">
+                {tenant && namespace ? `${tenant}/${namespace}` : t('No namespace selected')}
+              </span>
+            </p>
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="topic-name">{t('Topic Name')}</Label>
             <Input
@@ -92,6 +114,9 @@ export function CreateTopicDialog({ profileId, tenant, namespace, open, onOpenCh
           {error && <p className="text-sm text-destructive">{error}</p>}
 
           <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              {t('Cancel')}
+            </Button>
             <Button type="submit" disabled={loading || !name.trim() || !tenant || !namespace}>
               {loading && <Loader2 className="animate-spin" />}
               {t('Create')}
