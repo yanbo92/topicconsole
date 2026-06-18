@@ -5,3 +5,4 @@ Store in-flight execution plans here when work spans multiple commits, sessions,
 ## Current Plans
 
 - [Quality hardening](quality-hardening.md)
+- [Timestamp start and existing subscription warning](timestamp-start-warning.md)
