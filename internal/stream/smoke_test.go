@@ -199,3 +199,143 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 		t.Fatalf("received acked message again: id=%s payload=%q", msg.ID(), string(msg.Payload()))
 	}
 }
+
+func TestLocalPulsarTimestampStartSmoke(t *testing.T) {
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar timestamp start integration test")
+	}
+
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = pulsarconn.DefaultServiceURL
+	}
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	runID := time.Now().UnixNano()
+	topicName := fmt.Sprintf("timestamp-smoke-%d", runID)
+	topic := "persistent://codex/default/" + topicName
+	beforePayload := fmt.Sprintf("codex-pulsar-before-%d", runID)
+	afterPayload := fmt.Sprintf("codex-pulsar-after-%d", runID)
+
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	defer func() {
+		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
+			t.Logf("delete topic %s: %v", topicName, err)
+		}
+	}()
+
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "before-key",
+		Value: beforePayload,
+	}); err != nil {
+		t.Fatalf("produce before message: %v", err)
+	}
+	cutoff := time.Now()
+	time.Sleep(250 * time.Millisecond)
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "after-key",
+		Value: afterPayload,
+	}); err != nil {
+		t.Fatalf("produce after message: %v", err)
+	}
+
+	type emitted struct {
+		eventName string
+		message   PulsarMessage
+	}
+	observerEvents := make(chan emitted, 2)
+	observerManager := NewManager(ctx, func(eventName string, data any) {
+		msg, ok := data.(PulsarMessage)
+		if !ok {
+			t.Errorf("observer event data = %T, want PulsarMessage", data)
+			return
+		}
+		observerEvents <- emitted{eventName: eventName, message: msg}
+	})
+	defer observerManager.StopAll()
+
+	observerSessionID, err := observerManager.StartObserver(profile.Profile{
+		ID: "local-pulsar",
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+		},
+	}, authToken, topic, ObserverOpts{StartTime: &cutoff})
+	if err != nil {
+		t.Fatalf("start timestamp observer: %v", err)
+	}
+
+	select {
+	case event := <-observerEvents:
+		if event.eventName != "stream:"+observerSessionID {
+			t.Fatalf("observer eventName = %q, want stream:%s", event.eventName, observerSessionID)
+		}
+		if event.message.Value == beforePayload {
+			t.Fatalf("observer received message before cutoff: %q", event.message.Value)
+		}
+		if event.message.Value != afterPayload {
+			t.Fatalf("observer value = %q, want %q", event.message.Value, afterPayload)
+		}
+	case <-ctx.Done():
+		t.Fatalf("wait for timestamp observer event: %v", ctx.Err())
+	}
+	observerManager.StopAll()
+
+	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
+	if err != nil {
+		t.Fatalf("create Pulsar client: %v", err)
+	}
+	subscription := fmt.Sprintf("timestamp-sub-%d", runID)
+	existingConsumer, err := client.Subscribe(pulsar.ConsumerOptions{
+		Topic:                       topic,
+		SubscriptionName:            subscription,
+		Type:                        pulsar.Shared,
+		SubscriptionInitialPosition: pulsar.SubscriptionPositionEarliest,
+	})
+	if err != nil {
+		client.Close()
+		t.Fatalf("create existing subscription: %v", err)
+	}
+	existingConsumer.Close()
+	client.Close()
+
+	consumerEvents := make(chan emitted, 2)
+	consumerManager := NewManager(ctx, func(eventName string, data any) {
+		msg, ok := data.(PulsarMessage)
+		if !ok {
+			t.Errorf("consumer event data = %T, want PulsarMessage", data)
+			return
+		}
+		consumerEvents <- emitted{eventName: eventName, message: msg}
+	})
+	defer consumerManager.StopAll()
+
+	consumerSessionID, err := consumerManager.StartConsumer(profile.Profile{
+		ID: "local-pulsar",
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+		},
+	}, authToken, topic, ConsumerOpts{SubscriptionName: subscription, StartTime: &cutoff})
+	if err != nil {
+		t.Fatalf("start timestamp consumer: %v", err)
+	}
+
+	select {
+	case event := <-consumerEvents:
+		if event.eventName != "stream:"+consumerSessionID {
+			t.Fatalf("consumer eventName = %q, want stream:%s", event.eventName, consumerSessionID)
+		}
+		if event.message.Value == beforePayload {
+			t.Fatalf("consumer received message before cutoff: %q", event.message.Value)
+		}
+		if event.message.Value != afterPayload {
+			t.Fatalf("consumer value = %q, want %q", event.message.Value, afterPayload)
+		}
+	case <-ctx.Done():
+		t.Fatalf("wait for timestamp consumer event: %v", ctx.Err())
+	}
+}

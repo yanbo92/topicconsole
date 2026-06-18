@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync"
+	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
 	"pulsardesk/internal/pulsarconn"
@@ -55,6 +56,7 @@ func newConsumer(
 	topic string,
 	subscription string,
 	startPosition string,
+	startTime *time.Time,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
@@ -77,6 +79,13 @@ func newConsumer(
 	if err != nil {
 		client.Close()
 		return nil, fmt.Errorf("consumer %s: subscribe: %w", sessionID, err)
+	}
+	if startTime != nil {
+		if err := consumer.SeekByTime(*startTime); err != nil {
+			consumer.Close()
+			client.Close()
+			return nil, fmt.Errorf("consumer %s: seek by publish time: %w", sessionID, err)
+		}
 	}
 
 	sessCtx, cancel := context.WithCancel(appCtx)

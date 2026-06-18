@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"pulsardesk/internal/apperr"
@@ -18,6 +19,8 @@ type EmitFunc func(eventName string, data any)
 type ObserverOpts struct {
 	// StartPosition: "latest" (default) | "earliest"
 	StartPosition string
+	// StartTime, when set, seeks by Pulsar publish time before reading.
+	StartTime *time.Time
 	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
 	Registry *schema.Registry
 }
@@ -28,27 +31,29 @@ type ConsumerOpts struct {
 	// StartPosition: "latest" (default) | "earliest"
 	// Applied only when the subscription cursor has no position yet.
 	StartPosition string
+	// StartTime, when set, seeks the subscription by Pulsar publish time before receiving.
+	StartTime *time.Time
 	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
 	Registry *schema.Registry
 }
 
 // Manager owns all active sessions and handles their lifecycle.
 type Manager struct {
-	mu             sync.RWMutex
-	sessions       map[string]Session
+	mu              sync.RWMutex
+	sessions        map[string]Session
 	profileSessions map[string][]string // profileID -> []sessionID
-	ctx            context.Context
-	emit           EmitFunc
+	ctx             context.Context
+	emit            EmitFunc
 }
 
 // NewManager creates a Manager. ctx is the application-level context.
 // emit wraps runtime.EventsEmit — must be goroutine-safe.
 func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 	return &Manager{
-		sessions:       make(map[string]Session),
+		sessions:        make(map[string]Session),
 		profileSessions: make(map[string][]string),
-		ctx:            ctx,
-		emit:           emit,
+		ctx:             ctx,
+		emit:            emit,
 	}
 }
 
@@ -56,7 +61,7 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts ObserverOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition,
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -76,7 +81,7 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts ConsumerOpts) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition,
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime,
 		buildDecode(opts.Registry),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)

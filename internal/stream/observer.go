@@ -34,6 +34,7 @@ func newObserver(
 	authToken string,
 	topic string,
 	startPosition string,
+	startTime *time.Time,
 	decode func([]byte) string,
 	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
@@ -44,7 +45,7 @@ func newObserver(
 
 	startMessageID := pulsar.LatestMessageID()
 	startInclusive := false
-	if startPosition == "earliest" {
+	if startTime != nil || startPosition == "earliest" {
 		startMessageID = pulsar.EarliestMessageID()
 		startInclusive = true
 	}
@@ -55,7 +56,15 @@ func newObserver(
 		StartMessageIDInclusive: startInclusive,
 	})
 	if err != nil {
+		client.Close()
 		return nil, fmt.Errorf("observer %s: create Pulsar reader: %w", sessionID, err)
+	}
+	if startTime != nil {
+		if err := reader.SeekByTime(*startTime); err != nil {
+			reader.Close()
+			client.Close()
+			return nil, fmt.Errorf("observer %s: seek by publish time: %w", sessionID, err)
+		}
 	}
 
 	sessCtx, cancel := context.WithCancel(appCtx)

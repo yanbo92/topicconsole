@@ -9,13 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
+import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 
-import { StartObserver } from '@shared/api'
+import { StartObserver, StartObserverAtTimestamp } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 import { useI18n } from '@/shared/lib/i18n'
 
-type StartMode = 'latest' | 'earliest'
+type StartMode = 'latest' | 'earliest' | 'timestamp'
 
 interface Props {
   profileId: string
@@ -33,6 +34,7 @@ export function ObserveDialog({
   onOpenChange,
 }: Props) {
   const [startMode, setStartMode] = useState<StartMode>('latest')
+  const [publishTime, setPublishTime] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
@@ -43,14 +45,22 @@ export function ObserveDialog({
     setLoading(true)
     setError(null)
     try {
-      const sessionId = await StartObserver(profileId, topic, startMode)
+      const timestampMs = toUnixMillis(publishTime)
+      if (startMode === 'timestamp' && (timestampMs === undefined || timestampMs <= 0)) {
+        setError('Invalid publish time')
+        return
+      }
+
+      const sessionId = startMode === 'timestamp'
+        ? await StartObserverAtTimestamp(profileId, topic, timestampMs!)
+        : await StartObserver(profileId, topic, startMode)
 
       addSession({
         id: sessionId,
         profileId,
         profileName,
         topic,
-        startPosition: startMode,
+        startPosition: startMode === 'timestamp' ? `publish time: ${formatPublishTime(timestampMs!)}` : startMode,
         mode: 'observer',
       })
       onOpenChange(false)
@@ -87,6 +97,7 @@ export function ObserveDialog({
                 [
                   { value: 'latest', label: 'Latest', desc: 'From now (new messages only)' },
                   { value: 'earliest', label: 'From beginning', desc: 'Read all available messages' },
+                  { value: 'timestamp', label: 'Publish time', desc: 'Start from a selected publish time' },
                 ] as const
               ).map(({ value: opt, label, desc }) => (
                 <label key={opt} className="flex items-start gap-1.5 cursor-pointer">
@@ -104,6 +115,16 @@ export function ObserveDialog({
                 </label>
               ))}
             </div>
+            {startMode === 'timestamp' && (
+              <Input
+                type="datetime-local"
+                step="1"
+                value={publishTime}
+                onChange={(e) => setPublishTime(e.target.value)}
+                className="h-8 text-xs font-mono"
+                aria-label={t('Publish time')}
+              />
+            )}
           </div>
 
           {error && <p className="text-xs text-destructive">{error}</p>}
@@ -121,4 +142,14 @@ export function ObserveDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+function toUnixMillis(value: string): number | undefined {
+  if (!value) return undefined
+  const ms = new Date(value).getTime()
+  return Number.isNaN(ms) ? undefined : ms
+}
+
+function formatPublishTime(timestampMs: number): string {
+  return new Date(timestampMs).toLocaleString()
 }
