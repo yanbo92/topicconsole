@@ -4,4 +4,5 @@ Store in-flight execution plans here when work spans multiple commits, sessions,
 
 ## Current Plans
 
+- [Batch open stream sessions](batch-open-stream-sessions.md)
 - [Quality hardening](quality-hardening.md)
