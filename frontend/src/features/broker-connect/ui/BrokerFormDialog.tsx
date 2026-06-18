@@ -296,7 +296,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
             <TabsContent value="connection" className="mt-4 flex min-h-0 flex-1 flex-col">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-                  <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+                  <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto p-1">
                     <ConnectionFields form={form} />
                   </div>
                   {renderFeedback(editTest.testResult)}
@@ -339,7 +339,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         ) : (
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col">
-              <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1">
+              <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto p-1">
                 <ConnectionFields form={form} />
                 <InitialCredentialFields form={form} />
               </div>
