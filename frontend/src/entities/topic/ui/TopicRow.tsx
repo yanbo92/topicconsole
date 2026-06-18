@@ -14,6 +14,7 @@ interface Props {
   topic: Topic
   focused?: boolean
   pinned?: boolean
+  onSelect: (topic: Topic) => void
   onObserve: (topic: Topic) => void
   onConsume: (topic: Topic) => void
   onProduce: (topic: Topic) => void
@@ -23,7 +24,7 @@ interface Props {
   onTogglePin?: (topic: Topic) => void
 }
 
-export function TopicRow({ topic, focused, pinned, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin }: Props) {
+export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin }: Props) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -43,7 +44,8 @@ export function TopicRow({ topic, focused, pinned, onObserve, onConsume, onProdu
         'hover:bg-accent/60 transition-colors cursor-pointer',
         focused && 'ring-2 ring-ring',
       )}
-      onClick={() => onObserve(topic)}
+      onClick={() => onSelect(topic)}
+      onDoubleClick={() => onObserve(topic)}
     >
       {onTogglePin && (
         <button

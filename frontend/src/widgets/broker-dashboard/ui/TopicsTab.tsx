@@ -93,6 +93,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   const [search, setSearch] = useState('')
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
 
   const [observeTarget, setObserveTarget] = useState<TopicTarget | null>(null)
   const [consumeTarget, setConsumeTarget] = useState<TopicTarget | null>(null)
@@ -135,6 +136,10 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   useEffect(() => {
     void loadTopicsForNamespace()
   }, [loadTopicsForNamespace])
+
+  useEffect(() => {
+    setSelectedTopic(null)
+  }, [selectedTenant, selectedNamespace])
 
   const regexError = useMemo(() => {
     if (!regexEnabled || !search) return false
@@ -263,7 +268,9 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       <div className="min-w-0 flex-1">
         <TopicRow
           topic={topic}
+          focused={selectedTopic === topic.fullName}
           pinned={pinnedSet.has(topic.fullName)}
+          onSelect={() => setSelectedTopic(topic.fullName)}
           onObserve={() => setObserveTarget(makeTarget(topic))}
           onConsume={() => setConsumeTarget(makeTarget(topic))}
           onProduce={() => setProduceTarget(makeTarget(topic))}

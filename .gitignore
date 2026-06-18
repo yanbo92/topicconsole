@@ -24,6 +24,7 @@ build/bin/
 # Frontend
 frontend/node_modules/
 frontend/dist/
+.playwright-mcp/
 
 # Environment / secrets
 .env
