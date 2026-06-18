@@ -89,7 +89,9 @@ func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatalf("list subscriptions: %v", err)
 	}
-	if !slices.Contains(subscriptions, Subscription{Topic: topicName, Name: subscriptionName}) {
+	if !slices.ContainsFunc(subscriptions, func(sub Subscription) bool {
+		return sub.Topic == topicName && sub.Name == subscriptionName
+	}) {
 		t.Fatalf("subscriptions = %#v, want %s/%s", subscriptions, topicName, subscriptionName)
 	}
 

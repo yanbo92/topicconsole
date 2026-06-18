@@ -51,3 +51,38 @@ func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {
 		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
 	}
 }
+
+func TestListSubscriptionsSkipsDeletedTopics(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/alpha",
+				"persistent://codex/default/zeta"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/alpha/stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"a-sub": {"msgBacklog": 7, "consumers": []}
+				}
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/zeta/stats":
+			http.Error(w, `{"reason":"Topic persistent://codex/default/zeta not found"}`, http.StatusNotFound)
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	subscriptions, err := ListSubscriptions(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("list subscriptions: %v", err)
+	}
+
+	want := []Subscription{
+		{FullTopicName: "persistent://codex/default/alpha", Topic: "alpha", Tenant: "codex", Namespace: "default", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+	}
+	if !reflect.DeepEqual(subscriptions, want) {
+		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
+	}
+}

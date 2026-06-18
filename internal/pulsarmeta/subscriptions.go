@@ -34,6 +34,9 @@ func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 
 		stats, err := admin.GetTopicStats(ctx, tenant, namespace, topic)
 		if err != nil {
+			if pulsaradmin.IsHTTPStatus(err, 404) {
+				continue
+			}
 			return nil, fmt.Errorf("get Pulsar topic stats for %s: %w", topic, err)
 		}
 		for name, sub := range stats.Subscriptions {

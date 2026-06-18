@@ -36,6 +36,10 @@ func GetNamespaceStats(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 		}
 		topicStats, err := admin.GetTopicStats(ctx, tenant, namespace, topic)
 		if err != nil {
+			if pulsaradmin.IsHTTPStatus(err, 404) {
+				stats.TopicCount--
+				continue
+			}
 			return NamespaceStats{}, fmt.Errorf("get Pulsar topic stats for %s: %w", topic, err)
 		}
 		stats.ProducerCount += len(topicStats.Publishers)

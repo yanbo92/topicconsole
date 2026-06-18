@@ -148,6 +148,13 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body any, out 
 	return json.NewDecoder(resp.Body).Decode(out)
 }
 
+func IsHTTPStatus(err error, code int) bool {
+	if err == nil {
+		return false
+	}
+	return strings.Contains(err.Error(), fmt.Sprintf("HTTP %d:", code))
+}
+
 func pathEscape(segment string) string {
 	return url.PathEscape(segment)
 }

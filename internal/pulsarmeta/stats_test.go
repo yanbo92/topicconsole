@@ -50,3 +50,39 @@ func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {
 		t.Fatalf("stats = %#v", stats)
 	}
 }
+
+func TestGetNamespaceStatsSkipsDeletedTopics(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/a",
+				"persistent://codex/default/b"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/stats":
+			_, _ = w.Write([]byte(`{
+				"publishers": [{}],
+				"subscriptions": {
+					"a-sub": {"msgBacklog": 11, "consumers": [{}]}
+				}
+			}`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/b/stats":
+			http.Error(w, `{"reason":"Topic persistent://codex/default/b not found"}`, http.StatusNotFound)
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	stats, err := GetNamespaceStats(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("namespace stats: %v", err)
+	}
+	if stats.TopicCount != 1 ||
+		stats.SubscriptionCount != 1 ||
+		stats.ProducerCount != 1 ||
+		stats.ConsumerCount != 1 ||
+		stats.BacklogCount != 11 {
+		t.Fatalf("stats = %#v", stats)
+	}
+}
