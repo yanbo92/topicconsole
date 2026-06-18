@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Play, Users, Send, Info, Search, MoreHorizontal, Trash2, Star } from 'lucide-react'
+import { useI18n } from '@/shared/lib/i18n'
 import { cn } from '@/shared/lib/utils'
 import {
   DropdownMenu,
@@ -26,6 +27,11 @@ interface Props {
 
 export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const { locale } = useI18n()
+
+  const partitionLabel = locale === 'zh-CN'
+    ? `${topic.partitions} 分区`
+    : `${topic.partitions} partition${topic.partitions === 1 ? '' : 's'}`
 
   useEffect(() => {
     if (focused && ref.current) {
@@ -65,8 +71,8 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
         </button>
       )}
       <span className="flex-1 truncate text-foreground/90">{topic.name}</span>
-      <span className="text-muted-foreground/60 shrink-0 tabular-nums">
-        {topic.partitions}p
+      <span className="text-muted-foreground/60 shrink-0 tabular-nums" title={partitionLabel}>
+        {partitionLabel}
       </span>
 
       <DropdownMenu>
