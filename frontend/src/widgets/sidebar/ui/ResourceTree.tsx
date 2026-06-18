@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Database, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
+import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
 import { ListNamespaces, ListTenants, type broker as brokerModel } from '@shared/api'
 
@@ -11,6 +12,7 @@ interface Props {
   selectedTenant: string | null
   selectedNamespace: string | null
   onNamespaceSelect: (tenant: string, namespace: string) => void
+  onCollapse: () => void
 }
 
 export function ResourceTree({
@@ -18,7 +20,9 @@ export function ResourceTree({
   selectedTenant,
   selectedNamespace,
   onNamespaceSelect,
+  onCollapse,
 }: Props) {
+  const { t } = useI18n()
   const [tenants, setTenants] = useState<string[]>([])
   const [loadingTenants, setLoadingTenants] = useState(false)
   const [namespacesByTenant, setNamespacesByTenant] = useState<Record<string, brokerModel.Namespace[]>>({})
@@ -74,20 +78,31 @@ export function ResourceTree({
     <div className="flex h-full flex-col">
       <div className="flex shrink-0 items-center justify-between px-3 py-2">
         <span className="text-xs font-medium text-muted-foreground">Pulsar</span>
-        <IconButton
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
-          onClick={() => void loadTenants()}
-          disabled={loadingTenants}
-          tooltip="Refresh namespaces"
-        >
-          {loadingTenants ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-        </IconButton>
+        <div className="flex items-center gap-0.5">
+          <IconButton
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={onCollapse}
+            tooltip={t('Collapse sidebar')}
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </IconButton>
+          <IconButton
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={() => void loadTenants()}
+            disabled={loadingTenants}
+            tooltip={t('Refresh namespaces')}
+          >
+            {loadingTenants ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" />
+            )}
+          </IconButton>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">

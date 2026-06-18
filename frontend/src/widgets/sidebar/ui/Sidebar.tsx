@@ -86,47 +86,35 @@ export function Sidebar({
           </IconButton>
         </div>
       ) : (
-        <>
-          <div className="flex items-center justify-between px-3 py-2">
-            <div className="min-w-0">
-              <span className="block text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                {t('Resources')}
-              </span>
-              {profileName && (
-                <span className="block truncate text-[10px] text-muted-foreground/70">
-                  {profileName}
-                </span>
-              )}
-            </div>
-            <div className="flex items-center gap-0.5">
-              <IconButton
-                variant="ghost"
-                size="icon"
-                className="h-6 w-6"
-                onClick={() => toggleCollapsed(true)}
-                tooltip={t('Collapse sidebar')}
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-              </IconButton>
-            </div>
-          </div>
-
-          <div className="min-h-0 flex-1">
-            {profileId && profileName ? (
-              <ResourceTree
-                profileId={profileId}
-                selectedTenant={selectedTenant}
-                selectedNamespace={selectedNamespace}
-                onNamespaceSelect={onNamespaceSelect}
-              />
-            ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
+        <div className="min-h-0 flex-1">
+          {profileId && profileName ? (
+            <ResourceTree
+              profileId={profileId}
+              selectedTenant={selectedTenant}
+              selectedNamespace={selectedNamespace}
+              onNamespaceSelect={onNamespaceSelect}
+              onCollapse={() => toggleCollapsed(true)}
+            />
+          ) : (
+            <div className="flex h-full flex-col">
+              <div className="flex shrink-0 justify-end px-3 py-2">
+                <IconButton
+                  variant="ghost"
+                  size="icon"
+                  className="h-6 w-6"
+                  onClick={() => toggleCollapsed(true)}
+                  tooltip={t('Collapse sidebar')}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </IconButton>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
                 <Server className="h-5 w-5" />
                 <p>{t('Select a config from the top bar to browse resources.')}</p>
               </div>
-            )}
-          </div>
-        </>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Drag handle for resize */}
