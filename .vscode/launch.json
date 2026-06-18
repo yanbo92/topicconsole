@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Kafkalet Browser",
+      "name": "PulsarDesk",
       "type": "node-terminal",
       "request": "launch",
       "command": "wails dev",
