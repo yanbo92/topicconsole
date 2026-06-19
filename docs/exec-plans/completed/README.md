@@ -4,6 +4,7 @@ Move finished execution plans here instead of deleting them. They become part of
 
 ## Archived Plans
 
+- [Batch open stream sessions](batch-open-stream-sessions.md)
 - [Kafka-to-Pulsar migration](pulsar-migration.md)
 - [Pulsar namespace discovery](pulsar-namespace-discovery.md)
 - [Pulsar product decision cleanup](pulsar-product-decisions.md)

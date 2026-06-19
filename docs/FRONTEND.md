@@ -57,12 +57,15 @@
 - The active profile dashboard loads tenants, namespaces, and topics live through Wails RPC calls backed by Pulsar admin APIs.
 - Namespace selection in the sidebar drives stats, subscription listing, topic listing, and create-topic actions for the current profile.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.
+- Batch stream opening keeps one source per tab. The batch dialog may browse topics from any saved profile by passing explicit profile IDs to discovery RPCs; it must not call `SwitchProfile` just to browse another config.
+- Stream tabs must keep collecting backend `stream:<sessionId>` events while inactive. Batch-opened observer/consumer tabs are expected to run concurrently, not only after the user focuses each tab.
 
 ## Shell Navigation
 
 - The top profile bar is the canonical place to choose the active config. It should keep quick switching via `BrokerSwitcher` and `Cmd/Ctrl+K`.
 - The left sidebar is the navigation tree for the active config's tenants and namespaces.
 - Topic rows, topic groups, pinned topics, and topic action menus belong in the main `Topics` view for the selected namespace.
+- Batch topic selection belongs in the `Topics` view, while cross-config batch additions belong in the batch dialog's temporary source basket. Starting a batch creates ordinary one-topic stream tabs.
 - Do not keep a second config picker in the sidebar; duplicate config selection makes it unclear whether the user is switching connections or browsing resources.
 - When no config is selected, the sidebar should show an empty state that points users to the top config selector or Settings.
 - Switching configs resets and reloads the sidebar namespace tree for the new active config.

@@ -1,5 +1,7 @@
 # Batch Open Stream Sessions
 
+Completed. Users can select topics from the current namespace or add topics from any saved config in a batch dialog, then open one observer or consumer tab per selected source.
+
 ## Goal
 
 Let users select multiple Pulsar topics, potentially from different saved configs, and open them as separate reader or consumer tabs in one action.
@@ -17,13 +19,8 @@ Success means:
 
 - Frontend selection and launch orchestration:
   - `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`
-  - `frontend/src/entities/topic/ui/TopicRow.tsx`
-  - new shared batch launcher components under `frontend/src/features/` if needed
-  - `frontend/src/entities/session/model/store.ts`
+  - `frontend/src/features/batch-open-streams/ui/BatchOpenStreamsDialog.tsx`
   - `frontend/src/shared/lib/i18n.tsx`
-- Existing stream dialogs may be reused or split into single-source and batch-source components:
-  - `frontend/src/features/topic-observe/ui/ObserveDialog.tsx`
-  - `frontend/src/features/topic-consume/ui/ConsumeDialog.tsx`
 - Existing Wails RPCs should be reused first:
   - `StartObserver`
   - `StartObserverAtTimestamp`
@@ -197,49 +194,73 @@ Prefer allowing duplicates for now because existing single-topic actions already
 
 ## Steps
 
-1. Define source and result types in frontend.
+1. Define source and result types in frontend. Completed.
    - Add `StreamSource` and `BatchStartResult` types near the batch launcher.
    - Keep `StreamSession` unchanged.
    - Verify: `make frontend-lint frontend-build`.
 
-2. Add current-profile multi-select in `TopicsTab`.
+2. Add current-profile multi-select in `TopicsTab`. Completed.
    - Support checkbox or modifier selection without breaking row click/focus.
    - Show selected count and batch action toolbar.
    - Verify: browser smoke of selecting multiple topics; `make frontend-lint frontend-build`.
 
-3. Add batch observe dialog.
+3. Add batch observe dialog. Completed.
    - Reuse existing start mode UI where practical.
    - Launch one observer session per selected source.
    - Report partial failures.
    - Verify: frontend build plus local Pulsar smoke with at least two topics.
 
-4. Add batch consume dialog.
+4. Add batch consume dialog. Completed.
    - Reuse existing consume start mode and timestamp validation.
    - Add shared subscription name.
    - Launch one consumer session per selected source.
    - Verify: frontend build plus local Pulsar smoke with at least two topics.
 
-5. Add batch publish-time warning.
+5. Add batch publish-time warning. Completed.
    - Classify sources with `SubscriptionExists`.
    - Show one grouped warning modal for existing/unverified subscriptions.
    - Confirm starts all sources; cancel preserves selection.
    - Verify: unit-level component checks if available, otherwise browser smoke plus `make verify`.
 
-6. Add cross-config picker.
+6. Add cross-config picker. Completed.
    - Use `ListProfiles`, `ListTenants`, `ListNamespaces`, and `ListTopics` with explicit profile IDs.
    - Do not call `SwitchProfile` while browsing the picker.
    - Add selected sources from any saved config into the same basket.
    - Verify: with two saved configs or fixtures, add sources from both and start sessions.
 
-7. Add end-to-end coverage.
+7. Add end-to-end coverage. Completed.
    - Extend local Pulsar integration tests only if backend behavior changes.
    - Prefer browser smoke against `http://localhost:34115/` for UI selection and launch.
    - Verify: `make verify`; if local Pulsar is available, `make pulsar-go-smoke`.
 
-8. Update docs and complete the plan.
+8. Update docs and complete the plan. Completed.
    - Update `docs/FRONTEND.md` or product docs if the workflow becomes user-visible enough to document.
    - Move this plan to `docs/exec-plans/completed/`.
    - Verify: `make harness-check`.
+
+## Validation
+
+- `make frontend-lint`
+- `make frontend-build`
+- `make harness-check`
+- Docker Pulsar cross-config E2E:
+  - Used the local standalone broker from `docker-compose.pulsar.yml`.
+  - Created two isolated test resources:
+    - `persistent://codex_a/default/e2e_a`
+    - `persistent://codex_b/default/e2e_b`
+  - Started Wails dev with an isolated temporary home at `/tmp/pulsardesk-e2e-home.Sa9msF` so user profiles were not modified.
+  - Wrote two saved profiles in that temporary home:
+    - `Codex Local A` (`profileId: codex-local-a`)
+    - `Codex Local B` (`profileId: codex-local-b`)
+  - Drove headless Chromium against `http://localhost:34115/`.
+  - Opened `Batch open`, added `e2e_a` from `Codex Local A` and `e2e_b` from `Codex Local B` through the cross-config picker, and launched observer sessions.
+  - Produced messages to both topics after launch and verified both observer tabs received their own messages:
+    - `OBSERVE_E2E_OK`
+  - Repeated the same flow in consumer mode with a generated shared subscription name, produced messages after launch, and verified both consumer tabs received their own messages:
+    - `CONSUME_E2E_OK`
+- E2E finding fixed during validation:
+  - The first cross-config run exposed that `StreamPane` only subscribed to the active session's `stream:<sessionId>` event. Batch-opened inactive tabs could miss live messages.
+  - `StreamPane` now subscribes to every open stream session and RAF-batches message merges per session.
 
 ## Decisions
 
@@ -249,10 +270,9 @@ Prefer allowing duplicates for now because existing single-topic actions already
 - Preserve partial success. A batch action should not roll back sessions that already opened successfully.
 - Start with shared subscription naming for batch consume; template naming is useful but not required for the first implementation.
 
-## Open Questions
+## Follow-up Options
 
-- Should the current-profile multi-select ship before the cross-config picker, or should the first user-visible version include both?
-- Where should the cross-config batch launcher live: dashboard toolbar, top bar, command palette, or a dedicated "Batch open" button?
-- Should duplicate source/session launches be allowed, skipped, or require confirmation?
-- Should batch consume support per-source subscription names in the first version, or is a shared name enough?
-- Should active consumer count/backlog be shown in the batch publish-time warning when available?
+- Add template subscription naming, such as `{topic}-debug`.
+- Add a global command-palette entry for batch open.
+- Add richer warning metadata, such as active consumer count or backlog, when available.
+- Add a dedicated automated frontend interaction test harness instead of one-off browser smoke scripts.

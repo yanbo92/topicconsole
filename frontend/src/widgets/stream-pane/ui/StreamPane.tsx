@@ -96,34 +96,49 @@ function StreamPaneInner() {
     }
   }, [allMessages.length, anchorsTail, anchorsHead])
 
-  // RAF-batched merge to keep sort cost amortized under high throughput.
   useEffect(() => {
-    if (!activeSessionId) return
     setCommitResult(null)
+  }, [activeSessionId])
 
-    const pending: PulsarMessage[] = []
+  const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
+
+  // RAF-batched merge to keep sort cost amortized under high throughput.
+  // Subscribe to every open stream session, not only the active tab, so
+  // background observer/consumer tabs keep collecting messages.
+  useEffect(() => {
+    if (!sessionIdsKey) return
+
+    const sessionIds = sessionIdsKey.split('\u0000')
+    const pendingBySession = new Map<string, PulsarMessage[]>()
+
     let rafHandle: number | null = null
 
     const flush = () => {
       rafHandle = null
-      if (pending.length === 0) return
-      const batch = pending.splice(0, pending.length)
-      mergeMessages(activeSessionId, batch)
+      for (const [sessionId, pending] of pendingBySession.entries()) {
+        if (pending.length === 0) continue
+        const batch = pending.splice(0, pending.length)
+        mergeMessages(sessionId, batch)
+      }
     }
 
-    const unsubscribe = EventsOn(`stream:${activeSessionId}`, (msg: PulsarMessage) => {
-      pending.push(msg)
-      if (rafHandle == null) {
-        rafHandle = requestAnimationFrame(flush)
-      }
-    })
+    const unsubscribes = sessionIds.map((sessionId) => (
+      EventsOn(`stream:${sessionId}`, (msg: PulsarMessage) => {
+        const pending = pendingBySession.get(sessionId) ?? []
+        pending.push(msg)
+        pendingBySession.set(sessionId, pending)
+        if (rafHandle == null) {
+          rafHandle = requestAnimationFrame(flush)
+        }
+      })
+    ))
 
     return () => {
-      unsubscribe()
+      for (const unsubscribe of unsubscribes) unsubscribe()
       if (rafHandle != null) cancelAnimationFrame(rafHandle)
-      if (pending.length > 0) mergeMessages(activeSessionId, pending)
+      flush()
     }
-  }, [activeSessionId, mergeMessages])
+  }, [mergeMessages, sessionIdsKey])
 
   const handleStop = async () => {
     if (!activeSessionId) return
