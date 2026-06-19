@@ -1,1 +1,1 @@
-export { BatchOpenStreamsDialog, type StreamSource } from './ui/BatchOpenStreamsDialog'
+export { BatchOpenStreamsDialog } from './ui/BatchOpenStreamsDialog'

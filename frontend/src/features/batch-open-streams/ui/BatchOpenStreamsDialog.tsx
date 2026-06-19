@@ -49,7 +49,7 @@ import { useSessionStore } from '@entities/session'
 type BatchMode = 'observer' | 'consumer'
 type StartMode = 'latest' | 'earliest' | 'timestamp'
 
-export interface StreamSource {
+interface StreamSource {
   profileId: string
   profileName: string
   topic: string
@@ -71,17 +71,13 @@ interface PendingBatchWarning {
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
-  initialSources: StreamSource[]
   defaultProfileId: string
-  defaultMode?: BatchMode
 }
 
 export function BatchOpenStreamsDialog({
   open,
   onOpenChange,
-  initialSources,
   defaultProfileId,
-  defaultMode = 'observer',
 }: Props) {
   const { t } = useI18n()
   const addSession = useSessionStore((s) => s.addSession)
@@ -111,15 +107,16 @@ export function BatchOpenStreamsDialog({
 
   useEffect(() => {
     if (!open) return
-    setSources(dedupeSources(initialSources))
-    setMode(defaultMode)
+    setSources([])
+    setMode('observer')
     setStartMode('latest')
     setPublishTime('')
     setSubscriptionName('')
     setError(null)
     setResults([])
     setPendingWarning(null)
-  }, [defaultMode, initialSources, open])
+    setPickerProfileId(defaultProfileId)
+  }, [defaultProfileId, open])
 
   useEffect(() => {
     if (!open) return

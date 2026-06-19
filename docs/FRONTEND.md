@@ -65,7 +65,7 @@
 - The top profile bar is the canonical place to choose the active config. It should keep quick switching via `BrokerSwitcher` and `Cmd/Ctrl+K`.
 - The left sidebar is the navigation tree for the active config's tenants and namespaces.
 - Topic rows, topic groups, pinned topics, and topic action menus belong in the main `Topics` view for the selected namespace.
-- Batch topic selection belongs in the `Topics` view, while cross-config batch additions belong in the batch dialog's temporary source basket. Starting a batch creates ordinary one-topic stream tabs.
+- Batch stream opening belongs behind the `Topics` view's dedicated `Batch open` entry. The batch dialog owns its temporary source basket, including additions from the current config and other saved configs. Starting a batch creates ordinary one-topic stream tabs.
 - Do not keep a second config picker in the sidebar; duplicate config selection makes it unclear whether the user is switching connections or browsing resources.
 - When no config is selected, the sidebar should show an empty state that points users to the top config selector or Settings.
 - Switching configs resets and reloads the sidebar namespace tree for the new active config.

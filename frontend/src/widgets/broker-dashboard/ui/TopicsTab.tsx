@@ -34,7 +34,7 @@ import {
 import { TopicRow, type Topic } from '@entities/topic'
 import { useProfileStore, type TopicGroup } from '@entities/profile'
 import { ConsumeDialog } from '@features/topic-consume'
-import { BatchOpenStreamsDialog, type StreamSource } from '@features/batch-open-streams'
+import { BatchOpenStreamsDialog } from '@features/batch-open-streams'
 import { CreateTopicDialog } from '@features/topic-create'
 import { TopicInfoDialog } from '@features/topic-info'
 import { ObserveDialog } from '@features/topic-observe'
@@ -97,13 +97,10 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
-  const [selectedSourceKeys, setSelectedSourceKeys] = useState<Set<string>>(new Set())
 
   const [observeTarget, setObserveTarget] = useState<TopicTarget | null>(null)
   const [consumeTarget, setConsumeTarget] = useState<TopicTarget | null>(null)
   const [batchOpen, setBatchOpen] = useState(false)
-  const [batchMode, setBatchMode] = useState<'observer' | 'consumer'>('observer')
-  const [batchInitialSources, setBatchInitialSources] = useState<StreamSource[]>([])
   const [produceTarget, setProduceTarget] = useState<TopicTarget | null>(null)
   const [infoTarget, setInfoTarget] = useState<TopicTarget | null>(null)
   const [searchTarget, setSearchTarget] = useState<TopicTarget | null>(null)
@@ -146,7 +143,6 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
 
   useEffect(() => {
     setSelectedTopic(null)
-    setSelectedSourceKeys(new Set())
   }, [selectedTenant, selectedNamespace])
 
   const regexError = useMemo(() => {
@@ -207,34 +203,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
     topic: topic.fullName,
   })
 
-  const makeSource = (topic: Topic): StreamSource => ({
-    profileId,
-    profileName,
-    topic: topic.fullName,
-  })
-
-  const toggleTopicSelection = (topic: Topic) => {
-    const key = streamSourceKey(makeSource(topic))
-    setSelectedSourceKeys((prev) => {
-      const next = new Set(prev)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-  }
-
-  const selectedSources = useMemo(() => (
-    Array.from(selectedSourceKeys)
-      .map((key) => key.split('\u0000')[1])
-      .filter(Boolean)
-      .map(resolveTopic)
-      .filter(isSelectedNamespaceTopic)
-      .map(makeSource)
-  ), [isSelectedNamespaceTopic, profileId, profileName, resolveTopic, selectedSourceKeys])
-
-  const openBatchDialog = (mode: 'observer' | 'consumer', sources: StreamSource[]) => {
-    setBatchMode(mode)
-    setBatchInitialSources(sources)
+  const openBatchDialog = () => {
     setBatchOpen(true)
   }
 
@@ -304,12 +273,6 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
 
   const renderTopicRow = (topic: Topic, groupId?: string) => (
     <div key={groupId ? `${groupId}:${topic.fullName}` : topic.fullName} className="group/topic flex items-center">
-      <Checkbox
-        checked={selectedSourceKeys.has(streamSourceKey(makeSource(topic)))}
-        onCheckedChange={() => toggleTopicSelection(topic)}
-        className="mr-1 h-3.5 w-3.5 shrink-0"
-        aria-label={t('Select topic')}
-      />
       <div className="min-w-0 flex-1">
         <TopicRow
           topic={topic}
@@ -378,7 +341,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
         <label className="flex cursor-pointer select-none items-center gap-1.5 text-xs text-muted-foreground">
           <Checkbox
             checked={regexEnabled}
-            onCheckedChange={(v) => setRegexEnabled(v === true)}
+            onCheckedChange={(v: boolean | 'indeterminate') => setRegexEnabled(v === true)}
             className="h-3.5 w-3.5"
           />
           Regex
@@ -399,10 +362,10 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
           variant="outline"
           size="sm"
           className="h-7 gap-1 text-xs"
-          onClick={() => openBatchDialog('observer', selectedSources)}
+          onClick={openBatchDialog}
         >
           <Layers className="h-3 w-3" />
-          {t('Batch open')}
+          {t('Batch')}
         </Button>
         <Button
           variant="outline"
@@ -520,23 +483,6 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
         )}
       </div>
 
-      {selectedSources.length > 0 && (
-        <div className="flex shrink-0 items-center gap-2 border-t px-3 py-2 text-xs">
-          <span className="text-muted-foreground">
-            {selectedSources.length} {t('selected')}
-          </span>
-          <Button size="sm" className="h-7 text-xs" onClick={() => openBatchDialog('observer', selectedSources)}>
-            {t('Observe selected')}
-          </Button>
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => openBatchDialog('consumer', selectedSources)}>
-            {t('Consume selected')}
-          </Button>
-          <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setSelectedSourceKeys(new Set())}>
-            {t('Clear selection')}
-          </Button>
-        </div>
-      )}
-
       {observeTarget && (
         <ObserveDialog {...observeTarget} open={Boolean(observeTarget)} onOpenChange={(v) => !v && setObserveTarget(null)} />
       )}
@@ -546,9 +492,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       <BatchOpenStreamsDialog
         open={batchOpen}
         onOpenChange={setBatchOpen}
-        initialSources={batchInitialSources}
         defaultProfileId={profileId}
-        defaultMode={batchMode}
       />
       {produceTarget && (
         <ProduceDialog {...produceTarget} open={Boolean(produceTarget)} onOpenChange={(v) => !v && setProduceTarget(null)} />
@@ -631,8 +575,4 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
       </Dialog>
     </div>
   )
-}
-
-function streamSourceKey(source: StreamSource): string {
-  return `${source.profileId}\u0000${source.topic}`
 }
