@@ -83,6 +83,9 @@ func listNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant,
 			},
 			partitioned: true,
 		}
+		for i := 0; i < metadata.Partitions; i++ {
+			delete(topicsByName, fmt.Sprintf("%s-partition-%d", fullName, i))
+		}
 	}
 
 	topics := make([]listedTopic, 0, len(topicsByName))

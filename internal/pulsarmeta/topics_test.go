@@ -73,3 +73,37 @@ func TestListTopicsIncludesPartitionedTopicsWithMetadata(t *testing.T) {
 		t.Fatalf("topics = %#v, want %#v", topics, want)
 	}
 }
+
+func TestListTopicsSkipsPhysicalPartitionsOfPartitionedTopics(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/playground-partitioned-partition-0",
+				"persistent://codex/default/playground-partitioned-partition-1",
+				"persistent://codex/default/playground-partitioned-partition-2"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/playground-partitioned"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/playground-partitioned/partitions":
+			_, _ = w.Write([]byte(`{"partitions":3,"deleted":false}`))
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	topics, err := ListTopics(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("list topics: %v", err)
+	}
+
+	want := []broker.Topic{
+		{FullName: "persistent://codex/default/playground-partitioned", Name: "playground-partitioned", Tenant: "codex", Namespace: "default", Partitions: 3},
+	}
+	if !reflect.DeepEqual(topics, want) {
+		t.Fatalf("topics = %#v, want %#v", topics, want)
+	}
+}
