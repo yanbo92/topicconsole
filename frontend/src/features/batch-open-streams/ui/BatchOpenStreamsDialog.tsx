@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2, Plus, Radio, Trash2, Users } from 'lucide-react'
+import { CheckCircle2, Clock3, Layers3, Loader2, Plus, Radio, Trash2, Users } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
+import { cn } from '@/shared/lib/utils'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import {
   AlertDialog,
@@ -17,6 +19,7 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -104,6 +107,8 @@ export function BatchOpenStreamsDialog({
   const sourceKeys = useMemo(() => new Set(sources.map(sourceKey)), [sources])
   const selectedProfile = profiles.find((p) => p.id === pickerProfileId)
   const canLaunch = sources.length > 0 && !loading
+  const successCount = results.filter((r) => r.ok).length
+  const failureCount = results.length - successCount
 
   useEffect(() => {
     if (!open) return
@@ -389,50 +394,45 @@ export function BatchOpenStreamsDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              {mode === 'observer' ? <Radio className="h-4 w-4 text-primary" /> : <Users className="h-4 w-4 text-primary" />}
-              {t('Batch open streams')}
-            </DialogTitle>
+        <DialogContent className="h-[min(860px,92vh)] max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0">
+          <DialogHeader className="border-b bg-gradient-to-br from-primary/10 via-background to-background px-6 py-5 pr-12">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="space-y-2">
+                <DialogTitle className="flex items-center gap-3 text-xl">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    {mode === 'observer' ? <Radio className="h-4 w-4" /> : <Users className="h-4 w-4" />}
+                  </span>
+                  {t('Batch open streams')}
+                </DialogTitle>
+                <DialogDescription>
+                  {t('Build a reusable launch list, then open observers or consumers with the same start position.')}
+                </DialogDescription>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="secondary" className="gap-1.5 rounded-lg px-3 py-1">
+                  <Layers3 className="h-3.5 w-3.5" />
+                  {sources.length} {t('Selected')}
+                </Badge>
+                <Badge variant="outline" className="gap-1.5 rounded-lg px-3 py-1">
+                  <Clock3 className="h-3.5 w-3.5" />
+                  {t(mode === 'observer' ? 'Observer' : 'Consumer')}
+                </Badge>
+              </div>
+            </div>
           </DialogHeader>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-            <section className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs">{t('Selected topics')}</Label>
-                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setSources([])} disabled={sources.length === 0}>
-                  {t('Clear')}
-                </Button>
-              </div>
-              <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">
-                {sources.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-muted-foreground">{t('No topics selected.')}</p>
-                ) : (
-                  sources.map((source) => (
-                    <div key={sourceKey(source)} className="flex items-start gap-2 rounded bg-muted/30 px-2 py-1.5 text-xs">
-                      <div className="min-w-0 flex-1">
-                        <p className="font-medium text-foreground/80">{source.profileName}</p>
-                        <p className="break-all font-mono text-muted-foreground">{source.topic}</p>
-                      </div>
-                      <button
-                        type="button"
-                        className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
-                        aria-label={t('Remove topic')}
-                        onClick={() => removeSource(source)}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  ))
-                )}
+          <div className="grid min-h-0 gap-0 overflow-hidden grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)_360px]">
+            <section className="flex min-h-0 flex-col gap-4 border-r p-5">
+              <div className="shrink-0">
+                <p className="text-sm font-semibold">{t('Choose source')}</p>
+                <p className="text-xs text-muted-foreground">{t('Pick a config, tenant, and namespace to browse topics.')}</p>
               </div>
 
-              <div className="space-y-3 rounded-md border p-3">
-                <Label className="text-xs">{t('Add topics from any config')}</Label>
-                <div className="grid grid-cols-3 gap-2">
+              <div className="grid shrink-0 gap-2">
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Config')}</Label>
                   <Select value={pickerProfileId} onValueChange={setPickerProfileId}>
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder={t('Select config')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -441,8 +441,11 @@ export function BatchOpenStreamsDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Tenant')}</Label>
                   <Select value={tenant} onValueChange={setTenant} disabled={!pickerProfileId || tenants.length === 0}>
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder={t('Tenant')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -451,8 +454,11 @@ export function BatchOpenStreamsDialog({
                       ))}
                     </SelectContent>
                   </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Namespace')}</Label>
                   <Select value={namespaceName} onValueChange={setNamespaceName} disabled={!tenant || namespaces.length === 0}>
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder={t('Namespace')} />
                     </SelectTrigger>
                     <SelectContent>
@@ -462,15 +468,27 @@ export function BatchOpenStreamsDialog({
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
 
-                <div className="max-h-52 overflow-y-auto rounded-md border">
+              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-card">
+                <div className="flex shrink-0 items-center justify-between border-b bg-muted/30 px-3 py-2">
+                  <div>
+                    <p className="text-xs font-medium">{t('Topics in namespace')}</p>
+                    <p className="text-[11px] text-muted-foreground">{topics.length} {t('Available')}</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={addAllPickerTopics} disabled={topics.length === 0 || !selectedProfile}>
+                    <Plus className="h-3.5 w-3.5" />
+                    {t('Add all visible topics')}
+                  </Button>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto">
                   {pickerLoading ? (
-                    <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-center py-12 text-xs text-muted-foreground">
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {t('Loading topics...')}
                     </div>
                   ) : topics.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-muted-foreground">{t('No topics found.')}</p>
+                    <p className="py-12 text-center text-xs text-muted-foreground">{t('No topics found.')}</p>
                   ) : (
                     topics.map((topic) => {
                       const source = selectedProfile ? {
@@ -480,13 +498,16 @@ export function BatchOpenStreamsDialog({
                       } : null
                       const added = source ? sourceKeys.has(sourceKey(source)) : false
                       return (
-                        <div key={topic.fullName} className="flex items-center gap-2 border-b px-2 py-1.5 text-xs last:border-b-0">
+                        <div key={topic.fullName} className="group flex items-center gap-3 border-b px-3 py-2.5 text-xs last:border-b-0 hover:bg-muted/40">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                            <Layers3 className="h-3.5 w-3.5" />
+                          </div>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-foreground/90">{topic.name}</p>
+                            <p className="truncate font-medium text-foreground/90">{topic.name}</p>
                             <p className="truncate font-mono text-[10px] text-muted-foreground">{topic.fullName}</p>
                           </div>
-                          <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={() => addPickerTopic(topic)} disabled={added || !selectedProfile}>
-                            <Plus className="mr-1 h-3 w-3" />
+                          <Button type="button" variant={added ? 'secondary' : 'outline'} size="sm" className="h-7 text-xs" onClick={() => addPickerTopic(topic)} disabled={added || !selectedProfile}>
+                            {added ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
                             {added ? t('Added') : t('Add')}
                           </Button>
                         </div>
@@ -494,62 +515,133 @@ export function BatchOpenStreamsDialog({
                     })
                   )}
                 </div>
-                <Button type="button" variant="outline" size="sm" className="h-7 text-xs" onClick={addAllPickerTopics} disabled={topics.length === 0 || !selectedProfile}>
-                  {t('Add all visible topics')}
-                </Button>
               </div>
             </section>
 
-            <section className="space-y-4">
-              <div className="space-y-2">
-                <Label className="text-xs">{t('Mode')}</Label>
-                <div className="flex gap-3 text-sm">
-                  {(['observer', 'consumer'] as const).map((value) => (
-                    <label key={value} className="flex cursor-pointer items-center gap-1.5">
+            <section className="flex min-h-0 flex-col gap-4 border-r p-5">
+              <div className="flex shrink-0 items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">{t('Launch list')}</p>
+                  <p className="text-xs text-muted-foreground">{t('These streams will open when you start the batch.')}</p>
+                </div>
+                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setSources([])} disabled={sources.length === 0}>
+                  {t('Clear')}
+                </Button>
+              </div>
+
+              <div className="min-h-0 flex-1 space-y-2 overflow-y-auto rounded-xl border bg-muted/20 p-2">
+                {sources.length === 0 ? (
+                  <div className="flex min-h-48 flex-col items-center justify-center rounded-lg border border-dashed bg-background/60 px-6 py-10 text-center">
+                    <Layers3 className="mb-3 h-8 w-8 text-muted-foreground/60" />
+                    <p className="text-sm font-medium">{t('Nothing queued yet.')}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{t('Add topics from any config')}</p>
+                  </div>
+                ) : (
+                  sources.map((source, index) => (
+                    <div key={sourceKey(source)} className="flex items-start gap-3 rounded-lg border bg-background px-3 py-2.5 text-xs shadow-sm">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
+                        {index + 1}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-foreground/85">{source.profileName}</p>
+                        <p className="break-all font-mono text-[11px] text-muted-foreground">{source.topic}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-destructive"
+                        aria-label={t('Remove topic')}
+                        onClick={() => removeSource(source)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+
+            <section className="flex min-h-0 flex-col gap-5 p-5">
+              <div className="shrink-0">
+                <p className="text-sm font-semibold">{t('Start settings')}</p>
+                <p className="text-xs text-muted-foreground">{t('Launch plan')}</p>
+              </div>
+
+              <div className="shrink-0 space-y-2">
+                <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Mode')}</Label>
+                <div className="grid gap-2">
+                  {(
+                    [
+                      { value: 'observer', icon: Radio, label: 'Observer', desc: 'Open read-only stream sessions without a subscription.' },
+                      { value: 'consumer', icon: Users, label: 'Consumer', desc: 'Open subscription-backed consumers for every selected topic.' },
+                    ] as const
+                  ).map(({ value, icon: Icon, label, desc }) => (
+                    <label
+                      key={value}
+                      className={cn(
+                        'flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors hover:bg-muted/40',
+                        mode === value && 'border-primary/60 bg-primary/5',
+                      )}
+                    >
                       <input
                         type="radio"
                         value={value}
                         checked={mode === value}
                         onChange={() => setMode(value)}
-                        className="accent-primary"
+                        className="sr-only"
                       />
-                      <span>{t(value === 'observer' ? 'Observer' : 'Consumer')}</span>
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium">{t(label)}</span>
+                        <span className="block text-xs text-muted-foreground">{t(desc)}</span>
+                      </span>
                     </label>
                   ))}
                 </div>
               </div>
 
               {mode === 'consumer' && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs">{t('Subscription Name')}</Label>
+                <div className="shrink-0 space-y-1.5">
+                  <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Subscription Name')}</Label>
                   <Input
                     value={subscriptionName}
                     onChange={(e) => setSubscriptionName(e.target.value)}
                     placeholder="my-subscription"
-                    className="h-8 text-xs"
+                    className="h-9 text-xs"
                   />
                 </div>
               )}
 
-              <div className="space-y-2">
-                <Label className="text-xs">{t('Start From')}</Label>
-                <div className="flex flex-col gap-2">
+              <div className="shrink-0 space-y-2">
+                <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Start From')}</Label>
+                <div className="grid gap-2">
                   {(
                     [
-                      { value: 'latest', label: 'Latest' },
-                      { value: 'earliest', label: 'Earliest' },
-                      { value: 'timestamp', label: 'Publish time' },
+                      { value: 'latest', label: 'Latest', desc: 'New messages only' },
+                      { value: 'earliest', label: 'Earliest', desc: 'Replay from earliest available message' },
+                      { value: 'timestamp', label: 'Publish time', desc: 'Seek to a publish timestamp' },
                     ] as const
-                  ).map(({ value, label }) => (
-                    <label key={value} className="flex cursor-pointer items-center gap-1.5 text-sm">
+                  ).map(({ value, label, desc }) => (
+                    <label
+                      key={value}
+                      className={cn(
+                        'flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/40',
+                        startMode === value && 'border-primary/60 bg-primary/5',
+                      )}
+                    >
                       <input
                         type="radio"
                         value={value}
                         checked={startMode === value}
                         onChange={() => setStartMode(value)}
-                        className="accent-primary"
+                        className="sr-only"
                       />
-                      <span>{t(label)}</span>
+                      <span>
+                        <span className="block font-medium">{t(label)}</span>
+                        <span className="block text-xs text-muted-foreground">{t(desc)}</span>
+                      </span>
+                      {startMode === value && <CheckCircle2 className="h-4 w-4 text-primary" />}
                     </label>
                   ))}
                 </div>
@@ -559,20 +651,26 @@ export function BatchOpenStreamsDialog({
                     step="1"
                     value={publishTime}
                     onChange={(e) => setPublishTime(e.target.value)}
-                    className="h-8 text-xs font-mono"
+                    className="h-9 text-xs font-mono"
                     aria-label={t('Publish time')}
                   />
                 )}
               </div>
 
-              {error && <p className="text-xs text-destructive">{t(error)}</p>}
+              {error && <p className="shrink-0 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">{t(error)}</p>}
 
               {results.length > 0 && (
-                <div className="space-y-2 rounded-md border p-3">
-                  <Label className="text-xs">{t('Batch result')}</Label>
-                  <div className="max-h-48 space-y-1 overflow-y-auto">
+                <div className="flex min-h-0 flex-1 flex-col gap-3 rounded-xl border bg-card p-3">
+                  <div className="flex shrink-0 items-center justify-between gap-3">
+                    <Label className="text-xs">{t('Batch result')}</Label>
+                    <div className="flex gap-2 text-[11px]">
+                      <span className="text-emerald-600">{successCount} {t('Opened')}</span>
+                      {failureCount > 0 && <span className="text-destructive">{failureCount} {t('Failed')}</span>}
+                    </div>
+                  </div>
+                  <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto">
                     {results.map((result) => (
-                      <div key={sourceKey(result.source)} className="rounded bg-muted/30 px-2 py-1.5 text-xs">
+                      <div key={sourceKey(result.source)} className="rounded-lg bg-muted/30 px-2.5 py-2 text-xs">
                         <p className={result.ok ? 'text-emerald-600' : 'text-destructive'}>
                           {result.ok ? t('Opened') : t('Failed')}
                         </p>
@@ -586,7 +684,14 @@ export function BatchOpenStreamsDialog({
             </section>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="border-t bg-muted/30 px-6 py-4">
+            <div className="mr-auto text-left text-xs text-muted-foreground">
+              {canLaunch ? (
+                <span>{sources.length} {t('Selected')} · {t('Ready to open')}</span>
+              ) : (
+                <span>{t('Fix the highlighted settings before launching.')}</span>
+              )}
+            </div>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={loading}>
               {t('Cancel')}
             </Button>
