@@ -1,4 +1,5 @@
-import { LayoutDashboard, Eye, Users, Search, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, LayoutDashboard, Eye, Users, Search, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/ui/tooltip'
 import { useSessionStore } from '@entities/session'
@@ -49,23 +50,30 @@ export function SessionTabBar({
   onWorkspaceSelect,
   onWorkspaceClose,
 }: Props) {
+  const tabListRef = useRef<HTMLDivElement | null>(null)
+  const tabRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
   const { sessions, activeSessionId, setActiveSessionId, removeSession } = useSessionStore()
   const searchSessions = useSearchStore((s) => s.sessions)
   const activeSearchId = useSearchStore((s) => s.activeSearchId)
   const setActiveSearchId = useSearchStore((s) => s.setActiveSearchId)
   const removeSearchSession = useSearchStore((s) => s.removeSession)
 
-  const dashboardItems: TabItem[] = dashboardTabs.map((tab) => ({
-    id: tab.id,
-    kind: 'dashboard',
-    profileId: tab.profileId,
-    profileName: tab.profileName,
-    tenant: tab.tenant,
-    namespace: tab.namespace,
-  }))
+  const dashboardItems = useMemo<TabItem[]>(
+    () => dashboardTabs.map((tab) => ({
+      id: tab.id,
+      kind: 'dashboard',
+      profileId: tab.profileId,
+      profileName: tab.profileName,
+      tenant: tab.tenant,
+      namespace: tab.namespace,
+    })),
+    [dashboardTabs],
+  )
 
-  const streamTabs: TabItem[] = Object.values(sessions)
-    .map((s) => ({
+  const streamTabs = useMemo<TabItem[]>(
+    () => Object.values(sessions).map((s) => ({
       id: s.id,
       kind: 'stream',
       profileId: s.profileId,
@@ -73,26 +81,101 @@ export function SessionTabBar({
       topic: s.topic,
       mode: s.mode,
       subscriptionName: s.subscriptionName,
-    }))
+    })),
+    [sessions],
+  )
 
-  const searchTabs: TabItem[] = Object.values(searchSessions)
-    .map((s) => ({
+  const searchTabs = useMemo<TabItem[]>(
+    () => Object.values(searchSessions).map((s) => ({
       id: s.id,
       kind: 'search',
       profileId: s.profileId,
       profileName: s.profileName,
       topic: s.topic,
-    }))
+    })),
+    [searchSessions],
+  )
 
-  const allTabs = [...dashboardItems, ...streamTabs, ...searchTabs]
-
-  if (allTabs.length === 0) return null
-
+  const allTabs = useMemo(
+    () => [...dashboardItems, ...streamTabs, ...searchTabs],
+    [dashboardItems, searchTabs, streamTabs],
+  )
   const fallbackActiveId = activeSearchId ?? activeSessionId
   const isActive = (tab: TabItem) =>
     activeWorkspace
       ? activeWorkspace.kind === tab.kind && activeWorkspace.id === tab.id
       : tab.id === fallbackActiveId
+
+  const updateScrollButtons = () => {
+    const container = tabListRef.current
+    if (!container) {
+      setCanScrollLeft(false)
+      setCanScrollRight(false)
+      return
+    }
+
+    const maxScrollLeft = container.scrollWidth - container.clientWidth
+    setCanScrollLeft(container.scrollLeft > 0)
+    setCanScrollRight(maxScrollLeft > 0 && container.scrollLeft < maxScrollLeft - 1)
+  }
+
+  useEffect(() => {
+    const activeTab = allTabs.find((tab) => isActive(tab))
+    const container = tabListRef.current
+    if (!container) return
+
+    if (activeTab) {
+      const tabNode = tabRefs.current[activeTab.id]
+      if (tabNode) {
+        const tabLeft = tabNode.offsetLeft
+        const tabRight = tabLeft + tabNode.offsetWidth
+        const visibleLeft = container.scrollLeft
+        const visibleRight = visibleLeft + container.clientWidth
+
+        if (tabLeft < visibleLeft) {
+          container.scrollTo({ left: tabLeft, behavior: 'smooth' })
+        } else if (tabRight > visibleRight) {
+          container.scrollTo({
+            left: tabRight - container.clientWidth,
+            behavior: 'smooth',
+          })
+        }
+      }
+    }
+
+    const timer = window.setTimeout(updateScrollButtons, 180)
+    return () => window.clearTimeout(timer)
+  }, [activeWorkspace, activeSearchId, activeSessionId, allTabs])
+
+  useEffect(() => {
+    updateScrollButtons()
+
+    const container = tabListRef.current
+    if (!container) return
+
+    const handleScroll = () => updateScrollButtons()
+    container.addEventListener('scroll', handleScroll, { passive: true })
+
+    const observer = new ResizeObserver(() => updateScrollButtons())
+    observer.observe(container)
+
+    return () => {
+      container.removeEventListener('scroll', handleScroll)
+      observer.disconnect()
+    }
+  }, [allTabs])
+
+  if (allTabs.length === 0) return null
+
+  const scrollTabs = (direction: 'left' | 'right') => {
+    const container = tabListRef.current
+    if (!container) return
+    const delta = Math.max(container.clientWidth * 0.6, 160)
+    container.scrollBy({
+      left: direction === 'left' ? -delta : delta,
+      behavior: 'smooth',
+    })
+  }
 
   const handleSelect = (tab: TabItem) => {
     if (tab.kind === 'dashboard') {
@@ -126,79 +209,113 @@ export function SessionTabBar({
   }
 
   return (
-    <div
-      role="tablist"
-      aria-label="Workspace tabs"
-      className="flex h-9 shrink-0 items-end overflow-x-auto border-b border-border bg-muted/30 px-2 pt-1"
-    >
-      {allTabs.map((tab) => (
-        <div
-          key={tab.id}
-          className={cn(
-            'group flex h-8 max-w-[280px] items-center rounded-t-md border border-b-0 text-xs transition-colors',
-            isActive(tab)
-              ? 'border-border bg-background text-foreground'
-              : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
-          )}
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isActive(tab)}
-                onClick={() => handleSelect(tab)}
-                className="flex h-full min-w-0 items-center gap-1.5 px-3"
-              >
-                {tab.kind === 'dashboard' ? (
-                  <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                ) : tab.kind === 'search' ? (
-                  <Search className="h-3.5 w-3.5 shrink-0 text-orange-500/70" />
-                ) : tab.mode === 'consumer' ? (
-                  <Users className="h-3.5 w-3.5 shrink-0 text-primary/70" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
-                )}
-                <span className="max-w-[96px] shrink-0 truncate text-[10px] uppercase tracking-wide text-muted-foreground/80">
-                  {tab.profileName}
-                </span>
-                <span className="shrink-0 text-muted-foreground/50">/</span>
-                <span className="truncate font-mono">
-                  {tab.kind === 'dashboard' ? `${tab.tenant}/${tab.namespace}` : tab.topic}
-                </span>
-                {tab.kind === 'stream' && tab.mode === 'consumer' && tab.subscriptionName && (
-                  <span className="max-w-[80px] truncate text-muted-foreground/60">
-                    {tab.subscriptionName}
+    <div className="flex h-9 min-w-0 shrink-0 items-center gap-1 border-b border-border bg-muted/30 px-2">
+      <button
+        type="button"
+        onClick={() => scrollTabs('left')}
+        disabled={!canScrollLeft}
+        aria-label="Scroll tabs left"
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition-colors',
+          canScrollLeft
+            ? 'hover:border-border hover:bg-background/80 hover:text-foreground'
+            : 'cursor-default opacity-30',
+        )}
+      >
+        <ChevronLeft className="h-3.5 w-3.5" />
+      </button>
+      <div
+        ref={tabListRef}
+        role="tablist"
+        aria-label="Workspace tabs"
+        className="flex w-0 min-w-0 flex-1 items-end gap-0 overflow-x-auto pt-1"
+      >
+        {allTabs.map((tab) => (
+          <div
+            key={tab.id}
+            ref={(node) => {
+              tabRefs.current[tab.id] = node
+            }}
+            className={cn(
+              'group flex h-8 max-w-[280px] shrink-0 items-center rounded-t-md border border-b-0 text-xs transition-colors',
+              isActive(tab)
+                ? 'border-border bg-background text-foreground'
+                : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
+            )}
+          >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive(tab)}
+                  onClick={() => handleSelect(tab)}
+                  className="flex h-full min-w-0 items-center gap-1.5 px-3"
+                >
+                  {tab.kind === 'dashboard' ? (
+                    <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  ) : tab.kind === 'search' ? (
+                    <Search className="h-3.5 w-3.5 shrink-0 text-orange-500/70" />
+                  ) : tab.mode === 'consumer' ? (
+                    <Users className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                  ) : (
+                    <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+                  )}
+                  <span className="max-w-[96px] shrink-0 truncate text-[10px] uppercase tracking-wide text-muted-foreground/80">
+                    {tab.profileName}
                   </span>
-                )}
-                {tab.kind === 'search' && (
-                  <span className="text-[10px] text-orange-500/60">search</span>
-                )}
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {tab.kind === 'dashboard'
-                ? `${tab.profileName} / ${tab.tenant}/${tab.namespace}`
-                : `${tab.profileName} / ${tab.topic}${tab.subscriptionName ? ` / ${tab.subscriptionName}` : ''}`}
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={(e) => handleClose(tab, e)}
-                className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                aria-label={tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
-            </TooltipContent>
-          </Tooltip>
-        </div>
-      ))}
+                  <span className="shrink-0 text-muted-foreground/50">/</span>
+                  <span className="truncate font-mono">
+                    {tab.kind === 'dashboard' ? `${tab.tenant}/${tab.namespace}` : tab.topic}
+                  </span>
+                  {tab.kind === 'stream' && tab.mode === 'consumer' && tab.subscriptionName && (
+                    <span className="max-w-[80px] truncate text-muted-foreground/60">
+                      {tab.subscriptionName}
+                    </span>
+                  )}
+                  {tab.kind === 'search' && (
+                    <span className="text-[10px] text-orange-500/60">search</span>
+                  )}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {tab.kind === 'dashboard'
+                  ? `${tab.profileName} / ${tab.tenant}/${tab.namespace}`
+                  : `${tab.profileName} / ${tab.topic}${tab.subscriptionName ? ` / ${tab.subscriptionName}` : ''}`}
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => handleClose(tab, e)}
+                  className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  aria-label={tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
+              </TooltipContent>
+            </Tooltip>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => scrollTabs('right')}
+        disabled={!canScrollRight}
+        aria-label="Scroll tabs right"
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded border border-transparent text-muted-foreground transition-colors',
+          canScrollRight
+            ? 'hover:border-border hover:bg-background/80 hover:text-foreground'
+            : 'cursor-default opacity-30',
+        )}
+      >
+        <ChevronRight className="h-3.5 w-3.5" />
+      </button>
     </div>
   )
 }
