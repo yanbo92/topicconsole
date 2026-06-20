@@ -5,10 +5,11 @@ import { toast } from 'sonner'
 import { cn } from '@/shared/lib/utils'
 import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
-import { ListNamespaces, ListTenants, SwitchProfile, type broker as brokerModel } from '@shared/api'
+import { ListNamespaces, ListTenants, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 
 interface Props {
+  selectedProfileId: string | null
   selectedTenant: string | null
   selectedNamespace: string | null
   onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
@@ -18,6 +19,7 @@ interface Props {
 const keyFor = (profileId: string, value: string) => `${profileId}\u0000${value}`
 
 export function ResourceTree({
+  selectedProfileId,
   selectedTenant,
   selectedNamespace,
   onNamespaceSelect,
@@ -25,8 +27,7 @@ export function ResourceTree({
 }: Props) {
   const { t } = useI18n()
   const profiles = useProfileStore((s) => s.profiles)
-  const activeProfileId = useProfileStore((s) => s.activeProfileId)
-  const setActiveProfileId = useProfileStore((s) => s.setActiveProfileId)
+  const lastUsedProfileId = useProfileStore((s) => s.activeProfileId)
   const [tenantsByProfile, setTenantsByProfile] = useState<Record<string, string[]>>({})
   const [loadingTenants, setLoadingTenants] = useState<Record<string, boolean>>({})
   const [namespacesByTenant, setNamespacesByTenant] = useState<Record<string, brokerModel.Namespace[]>>({})
@@ -61,41 +62,23 @@ export function ResourceTree({
     }
   }, [])
 
-  const selectProfile = useCallback(async (profileId: string) => {
-    if (profileId !== activeProfileId) {
-      try {
-        await SwitchProfile(profileId)
-        setActiveProfileId(profileId)
-      } catch (err) {
-        toast.error(t('Failed to switch config'), { description: String(err) })
-        return
-      }
-    }
-
+  const expandProfile = useCallback((profileId: string) => {
     setExpandedProfiles((prev) => {
       const next = new Set(prev)
       next.add(profileId)
       return next
     })
     void loadTenants(profileId)
-  }, [activeProfileId, loadTenants, setActiveProfileId, t])
+  }, [loadTenants])
 
   useEffect(() => {
-    if (!activeProfileId) return
-    setExpandedProfiles((prev) => {
-      const next = new Set(prev)
-      next.add(activeProfileId)
-      return next
-    })
-    void loadTenants(activeProfileId)
-  }, [activeProfileId, loadTenants])
+    const initialProfileId = lastUsedProfileId ?? profiles[0]?.id
+    if (!initialProfileId) return
+    expandProfile(initialProfileId)
+  }, [expandProfile, lastUsedProfileId, profiles])
 
   const toggleProfile = async (profileId: string) => {
     const profileExpanded = expandedProfiles.has(profileId)
-    if (profileId !== activeProfileId) {
-      await selectProfile(profileId)
-      return
-    }
     setExpandedProfiles((prev) => {
       const next = new Set(prev)
       if (profileExpanded) next.delete(profileId)
@@ -108,9 +91,6 @@ export function ResourceTree({
   }
 
   const toggleTenant = async (profileId: string, tenant: string) => {
-    if (profileId !== activeProfileId) {
-      await selectProfile(profileId)
-    }
     const key = keyFor(profileId, tenant)
     const willExpand = !expandedTenants.has(key)
     setExpandedTenants((prev) => {
@@ -125,9 +105,6 @@ export function ResourceTree({
   }
 
   const selectNamespace = async (profileId: string, tenant: string, namespace: string) => {
-    if (profileId !== activeProfileId) {
-      await selectProfile(profileId)
-    }
     onNamespaceSelect(profileId, tenant, namespace)
   }
 
@@ -152,7 +129,7 @@ export function ResourceTree({
         <div className="space-y-1">
           {profiles.map((profile) => {
             const profileExpanded = expandedProfiles.has(profile.id)
-            const profileActive = profile.id === activeProfileId
+            const profileSelected = profile.id === selectedProfileId
             const tenants = tenantsByProfile[profile.id] ?? []
             const profileLoading = loadingTenants[profile.id] ?? false
 
@@ -161,7 +138,7 @@ export function ResourceTree({
                 <div
                   className={cn(
                     'flex w-full items-center gap-1 rounded px-1.5 py-1 text-left text-xs hover:bg-accent/40',
-                    profileActive && 'bg-accent/40 text-foreground',
+                    profileSelected && 'bg-accent/40 text-foreground',
                   )}
                 >
                   <button
@@ -171,11 +148,6 @@ export function ResourceTree({
                     {profileExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                     <Server className="h-3 w-3 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate font-medium">{profile.name}</span>
-                    {profileActive && (
-                      <span className="rounded bg-primary/10 px-1 text-[10px] text-primary">
-                        {t('Active')}
-                      </span>
-                    )}
                   </button>
                   <button
                     className="rounded p-0.5 text-muted-foreground hover:bg-accent/60 disabled:opacity-50"
@@ -205,7 +177,8 @@ export function ResourceTree({
                         const tenantKey = keyFor(profile.id, tenant)
                         const tenantExpanded = expandedTenants.has(tenantKey)
                         const namespaces = namespacesByTenant[tenantKey] ?? []
-                        const tenantSelected = profileActive && selectedTenant === tenant
+                        const tenantSelected =
+                          profile.id === selectedProfileId && selectedTenant === tenant
 
                         return (
                           <div key={tenantKey}>
@@ -225,7 +198,10 @@ export function ResourceTree({
                             {tenantExpanded && (
                               <div className="ml-4 space-y-1">
                                 {namespaces.map((ns) => {
-                                  const nsSelected = profileActive && selectedTenant === tenant && selectedNamespace === ns.name
+                                  const nsSelected =
+                                    profile.id === selectedProfileId &&
+                                    selectedTenant === tenant &&
+                                    selectedNamespace === ns.name
                                   return (
                                     <button
                                       key={ns.fullName}

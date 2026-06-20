@@ -21,6 +21,7 @@ function readCollapsed(): boolean {
 }
 
 interface Props {
+  selectedProfileId: string | null
   selectedTenant: string | null
   selectedNamespace: string | null
   onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
@@ -28,6 +29,7 @@ interface Props {
 }
 
 export function Sidebar({
+  selectedProfileId,
   selectedTenant,
   selectedNamespace,
   onNamespaceSelect,
@@ -90,6 +92,7 @@ export function Sidebar({
         <div className="min-h-0 flex-1">
           {profiles.length > 0 ? (
             <ResourceTree
+              selectedProfileId={selectedProfileId}
               selectedTenant={selectedTenant}
               selectedNamespace={selectedNamespace}
               onNamespaceSelect={onNamespaceSelect}

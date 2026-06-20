@@ -11,13 +11,13 @@ PulsarDesk should feel like a lightweight developer tool, not a heavy Pulsar con
 - Observer mode is a core differentiator and must remain easy to find and safe to use.
 - Credentials should remain local-first and out of plain repo or app config files.
 - Feature work should keep common developer workflows fast: connect, inspect, search, consume, produce, and adjust settings without mode confusion.
-- Keep shell navigation roles distinct: choose the active config in the top bar, pick tenants and namespaces in the left navigation, and act on topics in the main view.
+- Keep shell navigation roles distinct: browse saved configs in the left navigation, let workspace tabs carry their own profile context, and act on topics in the main view without forcing a global profile mode.
 
 ## Key User Jobs
 
-1. Create and switch between environment-scoped profiles such as prod, staging, and dev.
+1. Create and manage environment-scoped profiles such as prod, staging, and dev.
 2. Add brokers, test connectivity, and manage multiple credentials per broker.
-3. Browse the active config's tenants and namespaces without also switching configs in the same navigation surface.
+3. Browse tenants and namespaces across saved configs without first switching the whole app into a different profile mode.
 4. Inspect topics and messages without durable subscription side effects when desired.
 5. Use a Pulsar subscription intentionally when acknowledgement/cursor behavior is wanted.
 6. Search, decode, and export messages with enough context to debug real systems.
