@@ -290,13 +290,13 @@ export function SessionTabBar({
                   type="button"
                   onClick={(e) => handleClose(tab, e)}
                   className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
+                  aria-label={tab.kind === 'dashboard' ? 'Close detail view' : 'Close session'}
                 >
                   <X className="h-3 w-3" />
                 </button>
               </TooltipTrigger>
               <TooltipContent>
-                {tab.kind === 'dashboard' ? 'Close dashboard' : 'Close session'}
+                {tab.kind === 'dashboard' ? 'Close detail view' : 'Close session'}
               </TooltipContent>
             </Tooltip>
           </div>

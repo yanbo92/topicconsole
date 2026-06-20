@@ -236,7 +236,7 @@ export function MainPage() {
               ) : (
                 <div className="flex h-full items-center justify-center">
                   <p className="text-sm text-muted-foreground">
-                    {t('Select a namespace from the left sidebar to open a dashboard.')}
+                    {t('Select a namespace from the left sidebar to open its detail view.')}
                   </p>
                 </div>
               )}
