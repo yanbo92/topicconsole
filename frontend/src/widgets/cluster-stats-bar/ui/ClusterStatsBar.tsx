@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { RefreshCw, Loader2 } from 'lucide-react'
 
 import { useI18n } from '@/shared/lib/i18n'
@@ -16,21 +16,32 @@ export function ClusterStatsBar({ profileId, tenant, namespace }: Props) {
   const [stats, setStats] = useState<pulsarmeta.NamespaceStats | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(false)
+  const requestSeq = useRef(0)
 
   const load = useCallback(async () => {
+    const requestId = ++requestSeq.current
     if (!tenant || !namespace) {
       setStats(null)
       setError(false)
+      setLoading(false)
       return
     }
     setLoading(true)
     setError(false)
     try {
-      setStats(await GetNamespaceStats(profileId, tenant, namespace))
+      const nextStats = await GetNamespaceStats(profileId, tenant, namespace)
+      if (requestId === requestSeq.current) {
+        setStats(nextStats)
+      }
     } catch {
-      setError(true)
+      if (requestId === requestSeq.current) {
+        setError(true)
+        setStats(null)
+      }
     } finally {
-      setLoading(false)
+      if (requestId === requestSeq.current) {
+        setLoading(false)
+      }
     }
   }, [namespace, profileId, tenant])
 

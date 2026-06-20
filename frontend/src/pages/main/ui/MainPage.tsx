@@ -50,14 +50,17 @@ export function MainPage() {
       <ProfileBar onSettingsClick={() => setView('settings')} />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar
-          profileId={activeProfile?.id ?? null}
-          profileName={activeProfile?.name ?? null}
           selectedTenant={selectedTenant}
           selectedNamespace={selectedNamespace}
+          onConfigSelect={() => {
+            setSelectedTenant(null)
+            setSelectedNamespace(null)
+          }}
           onNamespaceSelect={(tenant, namespace) => {
             setSelectedTenant(tenant)
             setSelectedNamespace(namespace)
-            }}
+          }}
+          onSettingsClick={() => setView('settings')}
         />
         <main className="flex flex-1 flex-col overflow-hidden">
           {!isLoading && profiles.length === 0 ? (
@@ -104,7 +107,7 @@ export function MainPage() {
           ) : (
             <div className="flex h-full items-center justify-center">
               <p className="text-sm text-muted-foreground">
-                {t('Select a config from the top bar to get started.')}
+                {t('Select a config from the left sidebar to get started.')}
               </p>
             </div>
           )}

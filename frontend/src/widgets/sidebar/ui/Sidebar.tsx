@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronRight, ChevronLeft, Server } from 'lucide-react'
 
+import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
+import { useProfileStore } from '@entities/profile'
 import { useI18n } from '@/shared/lib/i18n'
 import { ResourceTree } from './ResourceTree'
 
@@ -19,21 +21,22 @@ function readCollapsed(): boolean {
 }
 
 interface Props {
-  profileId: string | null
-  profileName: string | null
   selectedTenant: string | null
   selectedNamespace: string | null
+  onConfigSelect: () => void
   onNamespaceSelect: (tenant: string, namespace: string) => void
+  onSettingsClick: () => void
 }
 
 export function Sidebar({
-  profileId,
-  profileName,
   selectedTenant,
   selectedNamespace,
+  onConfigSelect,
   onNamespaceSelect,
+  onSettingsClick,
 }: Props) {
   const { t } = useI18n()
+  const profiles = useProfileStore((s) => s.profiles)
 
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [width, setWidth] = useState(readWidth)
@@ -87,11 +90,11 @@ export function Sidebar({
         </div>
       ) : (
         <div className="min-h-0 flex-1">
-          {profileId && profileName ? (
+          {profiles.length > 0 ? (
             <ResourceTree
-              profileId={profileId}
               selectedTenant={selectedTenant}
               selectedNamespace={selectedNamespace}
+              onConfigSelect={onConfigSelect}
               onNamespaceSelect={onNamespaceSelect}
               onCollapse={() => toggleCollapsed(true)}
             />
@@ -110,7 +113,10 @@ export function Sidebar({
               </div>
               <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-xs text-muted-foreground">
                 <Server className="h-5 w-5" />
-                <p>{t('Select a config from the top bar to browse resources.')}</p>
+                <p>{t('No configs yet. Add one to connect to a Pulsar cluster.')}</p>
+                <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onSettingsClick}>
+                  {t('Get Started')}
+                </Button>
               </div>
             </div>
           )}
