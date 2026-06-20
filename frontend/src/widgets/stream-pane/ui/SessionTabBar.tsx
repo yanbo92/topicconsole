@@ -1,4 +1,4 @@
-import { Eye, Users, Search, X } from 'lucide-react'
+import { LayoutDashboard, Eye, Users, Search, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/ui/tooltip'
 import { useSessionStore } from '@entities/session'
@@ -15,7 +15,17 @@ interface TabItem {
   subscriptionName?: string
 }
 
-export function SessionTabBar() {
+interface Props {
+  showDashboard?: boolean
+  dashboardActive?: boolean
+  onDashboardSelect?: () => void
+}
+
+export function SessionTabBar({
+  showDashboard = false,
+  dashboardActive = false,
+  onDashboardSelect,
+}: Props) {
   const { sessions, activeSessionId, setActiveSessionId, removeSession } = useSessionStore()
   const searchSessions = useSearchStore((s) => s.sessions)
   const activeSearchId = useSearchStore((s) => s.activeSearchId)
@@ -38,7 +48,7 @@ export function SessionTabBar() {
 
   const allTabs = [...streamTabs, ...searchTabs]
 
-  if (allTabs.length === 0) return null
+  if (allTabs.length === 0 && !showDashboard) return null
 
   const activeId = activeSearchId ?? activeSessionId
 
@@ -64,47 +74,76 @@ export function SessionTabBar() {
   }
 
   return (
-    <div className="flex border-b border-border overflow-x-auto shrink-0 bg-background">
-      {allTabs.map((tab) => (
+    <div
+      role="tablist"
+      aria-label="Workspace tabs"
+      className="flex h-9 shrink-0 items-end overflow-x-auto border-b border-border bg-muted/30 px-2 pt-1"
+    >
+      {showDashboard && (
         <button
-          key={tab.id}
-          onClick={() => handleSelect(tab)}
+          type="button"
+          role="tab"
+          aria-selected={dashboardActive}
+          onClick={onDashboardSelect}
           className={cn(
-            'flex items-center gap-1.5 px-3 py-1.5 text-xs border-r border-border whitespace-nowrap transition-colors',
-            tab.id === activeId
-              ? 'bg-accent text-foreground'
-              : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+            'flex h-8 max-w-[180px] items-center gap-1.5 rounded-t-md border border-b-0 px-3 text-xs transition-colors',
+            dashboardActive
+              ? 'border-border bg-background text-foreground'
+              : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
           )}
         >
-          {tab.kind === 'search' ? (
-            <Search className="h-3 w-3 shrink-0 text-orange-500/70" />
-          ) : tab.mode === 'consumer' ? (
-            <Users className="h-3 w-3 shrink-0 text-primary/70" />
-          ) : (
-            <Eye className="h-3 w-3 shrink-0 text-primary/70" />
+          <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <span className="truncate">Dashboard</span>
+        </button>
+      )}
+      {allTabs.map((tab) => (
+        <div
+          key={tab.id}
+          className={cn(
+            'group flex h-8 max-w-[280px] items-center rounded-t-md border border-b-0 text-xs transition-colors',
+            tab.id === activeId
+              ? 'border-border bg-background text-foreground'
+              : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
           )}
-          <span className="max-w-[120px] truncate font-mono">{tab.topic}</span>
-          {tab.kind === 'stream' && tab.mode === 'consumer' && tab.subscriptionName && (
-            <span className="text-muted-foreground/60 truncate max-w-[80px]">
-              {tab.subscriptionName}
-            </span>
-          )}
-          {tab.kind === 'search' && (
-            <span className="text-orange-500/60 text-[10px]">search</span>
-          )}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab.id === activeId}
+            onClick={() => handleSelect(tab)}
+            className="flex h-full min-w-0 items-center gap-1.5 px-3"
+          >
+            {tab.kind === 'search' ? (
+              <Search className="h-3.5 w-3.5 shrink-0 text-orange-500/70" />
+            ) : tab.mode === 'consumer' ? (
+              <Users className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+            ) : (
+              <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+            )}
+            <span className="truncate font-mono">{tab.topic}</span>
+            {tab.kind === 'stream' && tab.mode === 'consumer' && tab.subscriptionName && (
+              <span className="max-w-[80px] truncate text-muted-foreground/60">
+                {tab.subscriptionName}
+              </span>
+            )}
+            {tab.kind === 'search' && (
+              <span className="text-[10px] text-orange-500/60">search</span>
+            )}
+          </button>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
+                type="button"
                 onClick={(e) => handleClose(tab, e)}
-                className="ml-1 rounded p-0.5 hover:text-destructive transition-colors"
+                className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
                 aria-label="Close session"
               >
-                <X className="h-2.5 w-2.5" />
+                <X className="h-3 w-3" />
               </button>
             </TooltipTrigger>
             <TooltipContent>Close session</TooltipContent>
           </Tooltip>
-        </button>
+        </div>
       ))}
     </div>
   )

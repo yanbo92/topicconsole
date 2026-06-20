@@ -33,8 +33,6 @@ function matchToMessage(m: SearchMatch): PulsarMessage {
 
 export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const session = useSearchStore((s) => s.sessions[sessionId])
-  const appendMatch = useSearchStore((s) => s.appendMatch)
-  const updateProgress = useSearchStore((s) => s.updateProgress)
   const removeSession = useSearchStore((s) => s.removeSession)
 
   const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
@@ -49,20 +47,6 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
     estimateSize: () => ROW_HEIGHT,
     overscan: 15,
   })
-
-  // Subscribe to search events
-  useEffect(() => {
-    const unsubMatch = EventsOn(`search:match:${sessionId}`, (m: SearchMatch) => {
-      appendMatch(sessionId, m)
-    })
-    const unsubProgress = EventsOn(`search:progress:${sessionId}`, (p: SearchProgress) => {
-      updateProgress(sessionId, p)
-    })
-    return () => {
-      unsubMatch()
-      unsubProgress()
-    }
-  }, [sessionId, appendMatch, updateProgress])
 
   const handleStop = async () => {
     await StopSearch(sessionId)
@@ -219,4 +203,31 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
       />
     </div>
   )
+}
+
+export function SearchEventBridge() {
+  const sessions = useSearchStore((s) => s.sessions)
+  const appendMatch = useSearchStore((s) => s.appendMatch)
+  const updateProgress = useSearchStore((s) => s.updateProgress)
+  const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
+
+  useEffect(() => {
+    if (!sessionIdsKey) return
+
+    const sessionIds = sessionIdsKey.split('\u0000')
+    const unsubscribes = sessionIds.flatMap((sessionId) => [
+      EventsOn(`search:match:${sessionId}`, (match: SearchMatch) => {
+        appendMatch(sessionId, match)
+      }),
+      EventsOn(`search:progress:${sessionId}`, (progress: SearchProgress) => {
+        updateProgress(sessionId, progress)
+      }),
+    ])
+
+    return () => {
+      for (const unsubscribe of unsubscribes) unsubscribe()
+    }
+  }, [appendMatch, sessionIdsKey, updateProgress])
+
+  return null
 }

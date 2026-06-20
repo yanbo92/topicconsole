@@ -1,2 +1,2 @@
 export { SearchDialog } from './ui/SearchDialog'
-export { SearchResultsPane } from './ui/SearchResultsPane'
+export { SearchEventBridge, SearchResultsPane } from './ui/SearchResultsPane'

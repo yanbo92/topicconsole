@@ -44,9 +44,53 @@ export function StreamPane() {
   return <StreamPaneInner />
 }
 
+export function StreamEventBridge() {
+  const sessions = useSessionStore((s) => s.sessions)
+  const mergeMessages = useSessionStore((s) => s.mergeMessages)
+  const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
+
+  // Subscribe to every open stream session, not only the active tab, so
+  // background observer/consumer tabs keep collecting messages.
+  useEffect(() => {
+    if (!sessionIdsKey) return
+
+    const sessionIds = sessionIdsKey.split('\u0000')
+    const pendingBySession = new Map<string, PulsarMessage[]>()
+
+    let rafHandle: number | null = null
+
+    const flush = () => {
+      rafHandle = null
+      for (const [sessionId, pending] of pendingBySession.entries()) {
+        if (pending.length === 0) continue
+        const batch = pending.splice(0, pending.length)
+        mergeMessages(sessionId, batch)
+      }
+    }
+
+    const unsubscribes = sessionIds.map((sessionId) => (
+      EventsOn(`stream:${sessionId}`, (msg: PulsarMessage) => {
+        const pending = pendingBySession.get(sessionId) ?? []
+        pending.push(msg)
+        pendingBySession.set(sessionId, pending)
+        if (rafHandle == null) {
+          rafHandle = requestAnimationFrame(flush)
+        }
+      })
+    ))
+
+    return () => {
+      for (const unsubscribe of unsubscribes) unsubscribe()
+      if (rafHandle != null) cancelAnimationFrame(rafHandle)
+      flush()
+    }
+  }, [mergeMessages, sessionIdsKey])
+
+  return null
+}
+
 function StreamPaneInner() {
-  const { sessions, activeSessionId, mergeMessages, removeSession, clearMessages } =
-    useSessionStore()
+  const { sessions, activeSessionId, removeSession, clearMessages } = useSessionStore()
   const plugins = usePluginStore((s) => s.plugins)
 
   const session = activeSessionId ? sessions[activeSessionId] : null
@@ -99,46 +143,6 @@ function StreamPaneInner() {
   useEffect(() => {
     setCommitResult(null)
   }, [activeSessionId])
-
-  const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
-
-  // RAF-batched merge to keep sort cost amortized under high throughput.
-  // Subscribe to every open stream session, not only the active tab, so
-  // background observer/consumer tabs keep collecting messages.
-  useEffect(() => {
-    if (!sessionIdsKey) return
-
-    const sessionIds = sessionIdsKey.split('\u0000')
-    const pendingBySession = new Map<string, PulsarMessage[]>()
-
-    let rafHandle: number | null = null
-
-    const flush = () => {
-      rafHandle = null
-      for (const [sessionId, pending] of pendingBySession.entries()) {
-        if (pending.length === 0) continue
-        const batch = pending.splice(0, pending.length)
-        mergeMessages(sessionId, batch)
-      }
-    }
-
-    const unsubscribes = sessionIds.map((sessionId) => (
-      EventsOn(`stream:${sessionId}`, (msg: PulsarMessage) => {
-        const pending = pendingBySession.get(sessionId) ?? []
-        pending.push(msg)
-        pendingBySession.set(sessionId, pending)
-        if (rafHandle == null) {
-          rafHandle = requestAnimationFrame(flush)
-        }
-      })
-    ))
-
-    return () => {
-      for (const unsubscribe of unsubscribes) unsubscribe()
-      if (rafHandle != null) cancelAnimationFrame(rafHandle)
-      flush()
-    }
-  }, [mergeMessages, sessionIdsKey])
 
   const handleStop = async () => {
     if (!activeSessionId) return
