@@ -34,14 +34,24 @@ const COLUMNS: Array<{ field: SortField; label: string }> = [
 
 const GRID_TEMPLATE = '104px 148px 168px 1fr'
 
-export function StreamPane() {
-  const activeSearchId = useSearchStore((s) => s.activeSearchId)
+interface StreamPaneContentProps {
+  sessionId?: string | null
+  searchId?: string | null
+}
 
-  if (activeSearchId) {
-    return <SearchResultsPane sessionId={activeSearchId} />
+export function StreamPane(props: StreamPaneContentProps = {}) {
+  return <StreamPaneContent {...props} />
+}
+
+export function StreamPaneContent({ sessionId, searchId }: StreamPaneContentProps) {
+  const activeSearchId = useSearchStore((s) => s.activeSearchId)
+  const effectiveSearchId = searchId === undefined ? activeSearchId : searchId
+
+  if (effectiveSearchId) {
+    return <SearchResultsPane sessionId={effectiveSearchId} />
   }
 
-  return <StreamPaneInner />
+  return <StreamPaneInner sessionId={sessionId} />
 }
 
 export function StreamEventBridge() {
@@ -89,11 +99,12 @@ export function StreamEventBridge() {
   return null
 }
 
-function StreamPaneInner() {
+function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const { sessions, activeSessionId, removeSession, clearMessages } = useSessionStore()
   const plugins = usePluginStore((s) => s.plugins)
 
-  const session = activeSessionId ? sessions[activeSessionId] : null
+  const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
+  const session = effectiveSessionId ? sessions[effectiveSessionId] : null
   const topic = session?.topic ?? ''
 
   const sort = useSessionStore((s) => (topic ? s.getSort(topic) : DEFAULT_SORT))
@@ -142,25 +153,25 @@ function StreamPaneInner() {
 
   useEffect(() => {
     setCommitResult(null)
-  }, [activeSessionId])
+  }, [effectiveSessionId])
 
   const handleStop = async () => {
-    if (!activeSessionId) return
-    await StopSession(activeSessionId)
-    removeSession(activeSessionId)
+    if (!effectiveSessionId) return
+    await StopSession(effectiveSessionId)
+    removeSession(effectiveSessionId)
   }
 
   const handleClear = () => {
-    if (!activeSessionId) return
-    clearMessages(activeSessionId)
+    if (!effectiveSessionId) return
+    clearMessages(effectiveSessionId)
   }
 
   const handleCommit = async () => {
-    if (!activeSessionId) return
+    if (!effectiveSessionId) return
     setCommitting(true)
     setCommitResult(null)
     try {
-      await CommitSession(activeSessionId)
+      await CommitSession(effectiveSessionId)
       setCommitResult(`✓ Acknowledged (${allMessages.length} msgs)`)
     } catch (err) {
       setCommitResult(`✗ ${String(err)}`)

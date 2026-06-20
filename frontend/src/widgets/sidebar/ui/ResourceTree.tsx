@@ -7,14 +7,11 @@ import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
 import { ListNamespaces, ListTenants, SwitchProfile, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
-import { useSearchStore } from '@entities/search'
-import { useSessionStore } from '@entities/session'
 
 interface Props {
   selectedTenant: string | null
   selectedNamespace: string | null
-  onConfigSelect: () => void
-  onNamespaceSelect: (tenant: string, namespace: string) => void
+  onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
   onCollapse: () => void
 }
 
@@ -23,7 +20,6 @@ const keyFor = (profileId: string, value: string) => `${profileId}\u0000${value}
 export function ResourceTree({
   selectedTenant,
   selectedNamespace,
-  onConfigSelect,
   onNamespaceSelect,
   onCollapse,
 }: Props) {
@@ -37,20 +33,6 @@ export function ResourceTree({
   const [loadingNamespaces, setLoadingNamespaces] = useState<Record<string, boolean>>({})
   const [expandedProfiles, setExpandedProfiles] = useState<Set<string>>(new Set())
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set())
-
-  const clearWorkspaceTabs = useCallback(() => {
-    const sessionState = useSessionStore.getState()
-    for (const sessionId of Object.keys(sessionState.sessions)) {
-      sessionState.removeSession(sessionId)
-    }
-    sessionState.setActiveSessionId(null)
-
-    const searchState = useSearchStore.getState()
-    for (const sessionId of Object.keys(searchState.sessions)) {
-      searchState.removeSession(sessionId)
-    }
-    searchState.setActiveSearchId(null)
-  }, [])
 
   const loadTenants = useCallback(async (profileId: string, force?: boolean) => {
     if (!force && tenantsByProfile[profileId]) return
@@ -83,8 +65,6 @@ export function ResourceTree({
     if (profileId !== activeProfileId) {
       try {
         await SwitchProfile(profileId)
-        clearWorkspaceTabs()
-        onConfigSelect()
         setActiveProfileId(profileId)
       } catch (err) {
         toast.error(t('Failed to switch config'), { description: String(err) })
@@ -98,7 +78,7 @@ export function ResourceTree({
       return next
     })
     void loadTenants(profileId)
-  }, [activeProfileId, clearWorkspaceTabs, loadTenants, onConfigSelect, setActiveProfileId, t])
+  }, [activeProfileId, loadTenants, setActiveProfileId, t])
 
   useEffect(() => {
     if (!activeProfileId) return
@@ -148,7 +128,7 @@ export function ResourceTree({
     if (profileId !== activeProfileId) {
       await selectProfile(profileId)
     }
-    onNamespaceSelect(tenant, namespace)
+    onNamespaceSelect(profileId, tenant, namespace)
   }
 
   return (

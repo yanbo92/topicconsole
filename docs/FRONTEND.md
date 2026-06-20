@@ -3,7 +3,7 @@
 ## Current Shape
 
 - `frontend/src/app/router.tsx` is intentionally minimal and renders `MainPage`.
-- `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, settings toggle, and full-height workspace tabs for the dashboard, stream sessions, and search sessions.
+- `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, settings toggle, and per-config full-height workspace tabs for dashboard, stream, and search views.
 - `frontend/src/pages/settings/ui/SettingsPage.tsx` owns saved Pulsar config management, import/export, update checks, and plugin management entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
 - `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
@@ -55,7 +55,7 @@
 
 - A saved profile stores connection endpoints plus auth-related settings only; it does not persist a default tenant or namespace.
 - The active profile dashboard loads tenants, namespaces, and topics live through Wails RPC calls backed by Pulsar admin APIs.
-- Config selection in the sidebar switches the active profile. Namespace selection below that config drives stats, subscription listing, topic listing, and create-topic actions for the current profile.
+- Config selection in the sidebar switches the active profile. Namespace selection below that config opens or focuses a dashboard workspace tab keyed by profile, tenant, and namespace; that dashboard drives stats, subscription listing, topic listing, and create-topic actions.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.
 - Batch stream opening keeps one source per tab. The batch dialog may browse topics from any saved profile by passing explicit profile IDs to discovery RPCs; it must not call `SwitchProfile` just to browse another config.
 - Stream tabs must keep collecting backend `stream:<sessionId>` events while inactive. Batch-opened observer/consumer tabs are expected to run concurrently, not only after the user focuses each tab.
@@ -64,13 +64,14 @@
 ## Shell Navigation
 
 - The left sidebar is the canonical place to choose the active config and browse that config's tenants and namespaces.
-- Switching configs from the sidebar calls `SwitchProfile`, which stops current stream/search sessions and clears the frontend workspace tabs.
+- Switching configs from the sidebar calls `SwitchProfile` and scopes the visible workspace tab strip to that config. Existing dashboard, stream, and search tabs for the same config are kept and restored when the user returns to that config.
+- Selecting a namespace opens or focuses a dashboard workspace tab. Dashboard tabs are frontend view state only; they do not create backend stream/search sessions.
 - The dashboard and every reader/consumer/search session share one browser-style workspace tab strip. Opening a stream session should switch the main content area to a full-height tab, not split the dashboard and stream vertically.
 - Topic rows, topic groups, pinned topics, and topic action menus belong in the main `Topics` view for the selected namespace.
 - Batch stream opening belongs behind the `Topics` view's dedicated `Batch open` entry. The batch dialog owns its temporary source basket, including additions from the current config and other saved configs. Starting a batch creates ordinary one-topic stream tabs.
 - Do not add another config picker to the top bar; duplicate config selection makes it unclear whether the user is switching connections or browsing resources.
 - When no config exists, the sidebar should show an empty state that points users to Settings.
-- Switching configs clears the selected namespace and loads the selected config's namespace tree.
+- Switching configs loads the selected config's namespace tree without clearing that config's existing workspace tabs.
 
 ## Current Gaps
 

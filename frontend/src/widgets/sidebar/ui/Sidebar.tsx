@@ -23,15 +23,13 @@ function readCollapsed(): boolean {
 interface Props {
   selectedTenant: string | null
   selectedNamespace: string | null
-  onConfigSelect: () => void
-  onNamespaceSelect: (tenant: string, namespace: string) => void
+  onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
   onSettingsClick: () => void
 }
 
 export function Sidebar({
   selectedTenant,
   selectedNamespace,
-  onConfigSelect,
   onNamespaceSelect,
   onSettingsClick,
 }: Props) {
@@ -94,7 +92,6 @@ export function Sidebar({
             <ResourceTree
               selectedTenant={selectedTenant}
               selectedNamespace={selectedNamespace}
-              onConfigSelect={onConfigSelect}
               onNamespaceSelect={onNamespaceSelect}
               onCollapse={() => toggleCollapsed(true)}
             />
