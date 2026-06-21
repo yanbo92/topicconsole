@@ -4,9 +4,11 @@ import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
 import { useI18n } from '@/shared/lib/i18n'
+import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 import { IconButton } from '@/shared/ui/icon-button'
 import { ListNamespaces, ListTenants, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
+import { isPulsarSystemNamespace, isPulsarSystemTenant } from '@entities/topic'
 
 interface Props {
   selectedProfileId: string | null
@@ -34,6 +36,7 @@ export function ResourceTree({
   const [loadingNamespaces, setLoadingNamespaces] = useState<Record<string, boolean>>({})
   const [expandedProfiles, setExpandedProfiles] = useState<Set<string>>(new Set())
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set())
+  const [showSystemResources] = useSystemResourcesVisibility()
 
   const loadTenants = useCallback(async (profileId: string, force?: boolean) => {
     if (!force && tenantsByProfile[profileId]) return
@@ -130,7 +133,9 @@ export function ResourceTree({
           {profiles.map((profile) => {
             const profileExpanded = expandedProfiles.has(profile.id)
             const profileSelected = profile.id === selectedProfileId
-            const tenants = tenantsByProfile[profile.id] ?? []
+            const tenants = (tenantsByProfile[profile.id] ?? []).filter((tenant) => (
+              showSystemResources || !isPulsarSystemTenant(tenant)
+            ))
             const profileLoading = loadingTenants[profile.id] ?? false
 
             return (
@@ -176,7 +181,9 @@ export function ResourceTree({
                       tenants.map((tenant) => {
                         const tenantKey = keyFor(profile.id, tenant)
                         const tenantExpanded = expandedTenants.has(tenantKey)
-                        const namespaces = namespacesByTenant[tenantKey] ?? []
+                        const namespaces = (namespacesByTenant[tenantKey] ?? []).filter((ns) => (
+                          showSystemResources || !isPulsarSystemNamespace(tenant, ns.name)
+                        ))
                         const tenantSelected =
                           profile.id === selectedProfileId && selectedTenant === tenant
 

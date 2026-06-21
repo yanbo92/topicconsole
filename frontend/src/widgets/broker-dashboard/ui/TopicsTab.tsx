@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, FolderOpen, Layers, Loader2, Plus, RefreshCw
 import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
+import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
@@ -31,7 +32,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
-import { TopicRow, type Topic } from '@entities/topic'
+import { isPulsarSystemTopic, TopicRow, type Topic } from '@entities/topic'
 import { useProfileStore, type TopicGroup } from '@entities/profile'
 import { ConsumeDialog } from '@features/topic-consume'
 import { BatchOpenStreamsDialog } from '@features/batch-open-streams'
@@ -97,6 +98,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
   const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
+  const [showSystemResources] = useSystemResourcesVisibility()
 
   const [observeTarget, setObserveTarget] = useState<TopicTarget | null>(null)
   const [consumeTarget, setConsumeTarget] = useState<TopicTarget | null>(null)
@@ -175,6 +177,11 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
 
     return true
   }, [minPartitions, regexEnabled, regexError, search])
+
+  const matchesVisibleTopic = useCallback((topic: Topic) => {
+    if (!showSystemResources && isPulsarSystemTopic(topic)) return false
+    return matchesTopic(topic)
+  }, [matchesTopic, showSystemResources])
 
   const topicMap = useMemo(() => {
     const map = new Map<string, Topic>()
@@ -320,11 +327,11 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
     </div>
   )
 
-  const visibleTopics = topics.filter(matchesTopic)
+  const visibleTopics = topics.filter(matchesVisibleTopic)
   const pinnedResolved = pinnedTopics
     .map(resolveTopic)
     .filter(isSelectedNamespaceTopic)
-    .filter(matchesTopic)
+    .filter(matchesVisibleTopic)
 
   return (
     <div className="flex h-full flex-col">
@@ -427,7 +434,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
               const groupTopics = group.topics
                 .map(resolveTopic)
                 .filter(isSelectedNamespaceTopic)
-                .filter(matchesTopic)
+                .filter(matchesVisibleTopic)
               const isCollapsed = collapsedGroups.has(group.id)
 
               return (
