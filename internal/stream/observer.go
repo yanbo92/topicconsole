@@ -99,7 +99,7 @@ func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) stri
 			EntryID:   msg.ID().EntryID(),
 			Key:       msg.Key(),
 			Value:     decode(msg.Payload()),
-			Timestamp: pulsarTimestamp(msg),
+			Timestamp: msg.PublishTime(),
 			Headers:   convertProperties(msg.Properties()),
 		})
 	}
@@ -111,13 +111,6 @@ func pulsarPartition(id pulsar.MessageID) int32 {
 		return 0
 	}
 	return partition
-}
-
-func pulsarTimestamp(msg pulsar.Message) time.Time {
-	if eventTime := msg.EventTime(); !eventTime.IsZero() {
-		return eventTime
-	}
-	return msg.PublishTime()
 }
 
 func convertProperties(properties map[string]string) []Header {

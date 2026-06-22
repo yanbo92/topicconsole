@@ -13,5 +13,5 @@ export {
 } from './model/filter'
 export { getComparator } from './lib/compareMessages'
 export { applyColumnFilter } from './lib/applyColumnFilter'
-export { MessageRow } from './ui/MessageRow'
+export { MESSAGE_GRID_WITH_KEY, MESSAGE_GRID_WITHOUT_KEY, MessageRow } from './ui/MessageRow'
 export { MessageDetailDialog } from './ui/MessageDetailDialog'

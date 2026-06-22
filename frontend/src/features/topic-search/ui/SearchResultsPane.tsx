@@ -13,7 +13,12 @@ import {
 import { EventsOn, StopSearch } from '@shared/api'
 import { useSearchStore } from '@entities/search'
 import type { SearchMatch, SearchProgress } from '@entities/search'
-import { MessageRow, MessageDetailDialog } from '@entities/message'
+import {
+  MESSAGE_GRID_WITH_KEY,
+  MESSAGE_GRID_WITHOUT_KEY,
+  MessageRow,
+  MessageDetailDialog,
+} from '@entities/message'
 import type { PulsarMessage } from '@entities/message'
 import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
 
@@ -72,6 +77,8 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const pct = totalEst > 0 ? Math.min(100, Math.round((scanned / totalEst) * 100)) : 0
 
   const messages = matches.map(matchToMessage)
+  const showKeyColumn = messages.some((msg) => msg.key.trim() !== '')
+  const gridTemplate = showKeyColumn ? MESSAGE_GRID_WITH_KEY : MESSAGE_GRID_WITHOUT_KEY
 
   return (
     <div className="flex h-full flex-col">
@@ -159,11 +166,11 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
       {/* Column header */}
       <div
         className="grid text-[10px] text-muted-foreground border-b border-border/60 px-3 py-1 shrink-0"
-        style={{ gridTemplateColumns: '104px 148px 168px 1fr' }}
+        style={{ gridTemplateColumns: gridTemplate }}
       >
         <span>#Entry</span>
         <span>Publish Time</span>
-        <span>Key</span>
+        {showKeyColumn && <span>Key</span>}
         <span>Value</span>
       </div>
 
@@ -181,6 +188,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
                 <MessageRow
                   key={vItem.key}
                   message={msg}
+                  showKey={showKeyColumn}
                   style={{
                     position: 'absolute',
                     top: vItem.start,

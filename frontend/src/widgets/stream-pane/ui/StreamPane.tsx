@@ -14,7 +14,12 @@ import { EventsOn, StopSession, CommitSession } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 import { useSearchStore } from '@entities/search'
 import { SearchResultsPane } from '@features/topic-search'
-import { MessageRow, MessageDetailDialog } from '@entities/message'
+import {
+  MESSAGE_GRID_WITH_KEY,
+  MESSAGE_GRID_WITHOUT_KEY,
+  MessageRow,
+  MessageDetailDialog,
+} from '@entities/message'
 import type { PulsarMessage, SortField } from '@entities/message'
 import { applyColumnFilter, DEFAULT_SORT, EMPTY_COLUMN_FILTER } from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
@@ -31,8 +36,6 @@ const COLUMNS: Array<{ field: SortField; label: string }> = [
   { field: 'key', label: 'Key' },
   { field: 'value', label: 'Value' },
 ]
-
-const GRID_TEMPLATE = '104px 148px 168px 1fr'
 
 interface StreamPaneContentProps {
   sessionId?: string | null
@@ -121,6 +124,14 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const [produceOpen, setProduceOpen] = useState(false)
 
   const messages = applyColumnFilter(allMessages, filter)
+  const showKeyColumn =
+    messages.some((msg) => msg.key.trim() !== '') ||
+    filter.key.trim() !== '' ||
+    sort.some((item) => item.field === 'key')
+  const visibleColumns = showKeyColumn
+    ? COLUMNS
+    : COLUMNS.filter((col) => col.field !== 'key')
+  const gridTemplate = showKeyColumn ? MESSAGE_GRID_WITH_KEY : MESSAGE_GRID_WITHOUT_KEY
 
   const parentRef = useRef<HTMLDivElement>(null)
 
@@ -292,9 +303,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
       {/* Column header with per-column filter + sort */}
       <div
         className="grid border-b border-border/60 px-3 py-1 shrink-0 gap-2"
-        style={{ gridTemplateColumns: GRID_TEMPLATE }}
+        style={{ gridTemplateColumns: gridTemplate }}
       >
-        {COLUMNS.map((col) => (
+        {visibleColumns.map((col) => (
           <ColumnHeader
             key={col.field}
             label={col.label}
@@ -322,6 +333,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                   key={vItem.key}
                   message={msg}
                   decodedValue={applyPlugin(msg, session.topic, plugins)}
+                  showKey={showKeyColumn}
                   style={{
                     position: 'absolute',
                     top: vItem.start,
