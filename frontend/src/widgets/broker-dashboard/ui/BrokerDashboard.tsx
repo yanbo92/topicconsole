@@ -17,6 +17,7 @@ interface Props {
 export function BrokerDashboard({ profileId, profileName, selectedTenant, selectedNamespace }: Props) {
   const [activeTab, setActiveTab] = useState('topics')
   const [refreshKey, setRefreshKey] = useState(0)
+  const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
 
   useEffect(() => {
     return EventsOn('profile:credential-switched', (payload: any) => {
@@ -26,6 +27,10 @@ export function BrokerDashboard({ profileId, profileName, selectedTenant, select
     })
   }, [profileId])
 
+  useEffect(() => {
+    setSelectedTopic(null)
+  }, [selectedNamespace, selectedTenant])
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <ClusterStatsBar
@@ -33,6 +38,7 @@ export function BrokerDashboard({ profileId, profileName, selectedTenant, select
         profileId={profileId}
         tenant={selectedTenant}
         namespace={selectedNamespace}
+        selectedTopic={selectedTopic}
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col flex-1 min-h-0">
@@ -49,6 +55,8 @@ export function BrokerDashboard({ profileId, profileName, selectedTenant, select
             profileName={profileName}
             selectedTenant={selectedTenant}
             selectedNamespace={selectedNamespace}
+            selectedTopic={selectedTopic}
+            onSelectedTopicChange={setSelectedTopic}
           />
         </TabsContent>
 

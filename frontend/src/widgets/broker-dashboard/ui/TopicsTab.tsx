@@ -63,6 +63,8 @@ interface Props {
   profileName: string
   selectedTenant: string | null
   selectedNamespace: string | null
+  selectedTopic: string | null
+  onSelectedTopicChange: (topic: string | null) => void
 }
 
 function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' | 'tenant' | 'namespace'> {
@@ -89,7 +91,14 @@ function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' |
   }
 }
 
-export function TopicsTab({ profileId, profileName, selectedTenant, selectedNamespace }: Props) {
+export function TopicsTab({
+  profileId,
+  profileName,
+  selectedTenant,
+  selectedNamespace,
+  selectedTopic,
+  onSelectedTopicChange,
+}: Props) {
   const { t } = useI18n()
   const { profiles } = useProfileStore()
   const [topics, setTopics] = useState<Topic[]>([])
@@ -97,7 +106,6 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   const [search, setSearch] = useState('')
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
-  const [selectedTopic, setSelectedTopic] = useState<string | null>(null)
   const [showSystemResources] = useSystemResourcesVisibility()
 
   const [observeTarget, setObserveTarget] = useState<TopicTarget | null>(null)
@@ -142,10 +150,6 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
   useEffect(() => {
     void loadTopicsForNamespace()
   }, [loadTopicsForNamespace])
-
-  useEffect(() => {
-    setSelectedTopic(null)
-  }, [selectedTenant, selectedNamespace])
 
   const regexError = useMemo(() => {
     if (!regexEnabled || !search) return false
@@ -285,7 +289,7 @@ export function TopicsTab({ profileId, profileName, selectedTenant, selectedName
           topic={topic}
           focused={selectedTopic === topic.fullName}
           pinned={pinnedSet.has(topic.fullName)}
-          onSelect={() => setSelectedTopic(topic.fullName)}
+          onSelect={() => onSelectedTopicChange(topic.fullName)}
           onObserve={() => setObserveTarget(makeTarget(topic))}
           onConsume={() => setConsumeTarget(makeTarget(topic))}
           onProduce={() => setProduceTarget(makeTarget(topic))}
