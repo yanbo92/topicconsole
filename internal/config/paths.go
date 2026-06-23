@@ -49,10 +49,3 @@ func localFirstHomeFallbackPath(filename string) (string, error) {
 	}
 	return filepath.Join(home, filename), nil
 }
-
-// PluginsFilePath returns the path to the plugin config file.
-// If the current working directory already has .pulsardesk.plugins.json, use it
-// for both reads and writes. Otherwise fall back to $HOME/.pulsardesk.plugins.json.
-func PluginsFilePath() (string, error) {
-	return localFirstHomeFallbackPath(".pulsardesk.plugins.json")
-}

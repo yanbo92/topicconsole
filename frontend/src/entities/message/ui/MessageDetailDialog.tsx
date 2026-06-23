@@ -14,7 +14,6 @@ import type { PulsarMessage } from '../model/types'
 
 interface Props {
   message: PulsarMessage | null
-  decodedValue?: string | null
   open: boolean
   onOpenChange: (v: boolean) => void
 }
@@ -42,14 +41,10 @@ function prettyJson(str: string): string {
   }
 }
 
-export function MessageDetailDialog({ message, decodedValue, open, onOpenChange }: Props) {
-  const [showRaw, setShowRaw] = useState(false)
-
+export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
   if (!message) return null
 
-  const hasDecoded = decodedValue != null && decodedValue !== message.value
-  const displayValue = showRaw ? message.value : (decodedValue ?? message.value)
-  const prettyValue = prettyJson(displayValue)
+  const prettyValue = prettyJson(message.value)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -103,16 +98,6 @@ export function MessageDetailDialog({ message, decodedValue, open, onOpenChange 
             <div className="flex items-center gap-2">
               <span className="font-medium text-muted-foreground uppercase tracking-wide">Value</span>
               <div className="flex items-center gap-1 ml-auto">
-                {hasDecoded && (
-                  <Button
-                    variant={showRaw ? 'outline' : 'secondary'}
-                    size="sm"
-                    className="h-5 px-2 text-xs"
-                    onClick={() => setShowRaw((v) => !v)}
-                  >
-                    {showRaw ? 'Decoded' : 'Raw'}
-                  </Button>
-                )}
                 <CopyButton text={prettyValue} />
               </div>
             </div>

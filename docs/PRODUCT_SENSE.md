@@ -27,8 +27,8 @@ PulsarDesk should feel like a lightweight developer tool, not a heavy Pulsar con
 
 - Secrets should not leak into logs or screenshots; `.pulsardesk.json` intentionally stores local credentials in plaintext and may live in the current working directory.
 - Admin actions should remain explicit and reversible where possible.
-- Schema Registry support and decoder plugins are additive helpers; raw message access must still work without them.
-- Pulsar Schema should be designed as a dedicated follow-up instead of being mixed into unrelated Avro or decoder plugin changes.
+- Schema Registry support is an additive helper; raw message access must still work without it.
+- Pulsar Schema should be designed as a dedicated follow-up instead of being mixed into unrelated Avro or Schema Registry changes.
 - Settings flows should continue to support "test before save" behavior for broker connectivity.
 
 ## Non-Goals For This Repo

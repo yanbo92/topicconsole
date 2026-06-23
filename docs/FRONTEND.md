@@ -4,7 +4,7 @@
 
 - `frontend/src/app/router.tsx` is intentionally minimal and renders `MainPage`.
 - `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, settings toggle, and global full-height workspace tabs for dashboard, stream, and search views.
-- `frontend/src/pages/settings/ui/SettingsPage.tsx` owns saved Pulsar config management, import/export, update checks, and plugin management entry points.
+- `frontend/src/pages/settings/ui/SettingsPage.tsx` owns saved Pulsar config management, import/export, and update entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
 - `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
 

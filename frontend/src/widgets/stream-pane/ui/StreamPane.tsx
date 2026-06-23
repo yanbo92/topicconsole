@@ -24,8 +24,6 @@ import type { PulsarMessage, SortField } from '@entities/message'
 import { applyColumnFilter, DEFAULT_SORT, EMPTY_COLUMN_FILTER } from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
 import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
-import { usePluginStore } from '@entities/plugin'
-import { applyPlugin } from '@shared/lib/applyPlugin'
 import { ProduceDialog } from '@features/message-produce'
 
 const ROW_HEIGHT = 36
@@ -104,7 +102,6 @@ export function StreamEventBridge() {
 
 function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const { sessions, activeSessionId, removeSession, clearMessages } = useSessionStore()
-  const plugins = usePluginStore((s) => s.plugins)
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -120,7 +117,6 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const [committing, setCommitting] = useState(false)
   const [commitResult, setCommitResult] = useState<string | null>(null)
   const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
-  const [selectedDecoded, setSelectedDecoded] = useState<string | null>(null)
   const [produceOpen, setProduceOpen] = useState(false)
 
   const messages = applyColumnFilter(allMessages, filter)
@@ -332,7 +328,6 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 <MessageRow
                   key={vItem.key}
                   message={msg}
-                  decodedValue={applyPlugin(msg, session.topic, plugins)}
                   showKey={showKeyColumn}
                   style={{
                     position: 'absolute',
@@ -342,9 +337,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                     height: `${vItem.size}px`,
                   }}
                   onClick={() => {
-                    const decoded = applyPlugin(msg, session.topic, plugins)
                     setSelectedMessage(msg)
-                    setSelectedDecoded(decoded)
                   }}
                 />
               )
@@ -355,7 +348,6 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
 
       <MessageDetailDialog
         message={selectedMessage}
-        decodedValue={selectedDecoded}
         open={Boolean(selectedMessage)}
         onOpenChange={(v) => !v && setSelectedMessage(null)}
       />

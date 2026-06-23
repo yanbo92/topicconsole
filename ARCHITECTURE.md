@@ -12,7 +12,7 @@
 ## Startup And Event Flow
 
 1. `main.go` calls `wails.Run(...)` with `App` bound into the runtime.
-2. `App.startup()` initializes profile storage, plugin storage, stream/search managers, broker client pool, metadata cache, schema registries, and the async update check.
+2. `App.startup()` initializes profile storage, stream/search managers, broker client pool, metadata cache, schema registries, and the async update check.
 3. Frontend code calls generated Wails bindings through `@shared/api`.
 4. Long-running stream and search sessions emit events back to the frontend through `runtime.EventsEmit`.
 5. Frontend Zustand stores and feature UIs reconcile RPC responses plus event streams into visible state.
@@ -23,8 +23,7 @@
 | --- | --- | --- |
 | `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
-| `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` and `.pulsardesk.plugins.json` locations. |
-| `internal/plugin` | Decoder plugin model and persistence | Plugins are stored in the resolved plugin config file, scripts execute in the frontend JS engine. |
+| `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` path resolution. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
 | `internal/schema` | Confluent-compatible Schema Registry access and Avro decode | Registry uses an LRU cache. |
 | `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
@@ -36,7 +35,7 @@
 - `frontend/src/app/` wires providers, error boundaries, styles, and the minimal router.
 - `frontend/src/pages/` owns top-level screens. Today the app is effectively two views: the main shell and settings.
 - `frontend/src/widgets/` composes major panes such as the sidebar, dashboard, stream pane, and profile bar.
-- `frontend/src/features/` owns task-focused UI such as broker connect, topic observe/consume, plugin management, and update checks.
+- `frontend/src/features/` owns task-focused UI such as broker connect, topic observe/consume, and update checks.
 - `frontend/src/entities/` owns reusable domain state, types, and small UI units.
 - `frontend/src/shared/` holds UI primitives, formatting helpers, config, and the Wails API facade.
 
@@ -47,8 +46,6 @@
 - A saved Pulsar config persists connection endpoints plus auth mode, plaintext Pulsar tokens, TLS, and Schema Registry settings including passwords. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in config.
 - The main shell treats each saved profile as one Pulsar connection, discovers tenants and namespaces live in the left sidebar, and shows the selected namespace's topics in the main dashboard.
 - Shell navigation keeps connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar owns active-config tenant and namespace selection.
-- Plugin definitions are stored in `.pulsardesk.plugins.json`.
-- If the current working directory already contains `.pulsardesk.plugins.json`, that file is used for both reads and writes; otherwise the app falls back to `$HOME/.pulsardesk.plugins.json`.
 - TLS certificate settings store file paths only; the certificate files themselves stay outside the repository.
 
 ## High-Value Invariants

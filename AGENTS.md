@@ -33,7 +33,7 @@ This file is the map, not the manual. Start here, then follow the links that mat
 - Treat `frontend/wailsjs/` as generated output. Do not hand-edit it.
 - Frontend code should import Wails bindings via `frontend/src/shared/api/index.ts`, not directly from generated files.
 - Persist user config through `internal/config` and `internal/profile`; do not add repo-local state for runtime user data.
-- Pulsar tokens and Schema Registry passwords are stored plainly in `.pulsardesk.json`; decoder plugins are stored in `.pulsardesk.plugins.json`. For both files, current working directory wins when the file exists, otherwise use `$HOME`. Do not add separate secret stores.
+- Pulsar tokens and Schema Registry passwords are stored plainly in `.pulsardesk.json`. Current working directory wins when the file exists, otherwise use `$HOME`. Do not add separate secret stores.
 - Match the current repo shape before introducing new abstraction layers.
 - Update the docs when architecture, product behavior, or validation workflow changes.
 
@@ -44,7 +44,6 @@ This file is the map, not the manual. Start here, then follow the links that mat
 - Stream session lifecycle: `internal/stream/`
 - Search session lifecycle: `internal/search/`
 - Schema Registry and Avro decode: `internal/schema/`
-- Decoder plugin persistence: `internal/plugin/`
 - App bootstrap and Wails RPC surface: `main.go`, `app.go`
 - Main desktop shell UI: `frontend/src/pages/`, `frontend/src/widgets/`
 - Generated Wails bindings: `frontend/wailsjs/`

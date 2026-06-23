@@ -81,9 +81,8 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 - Switch configs instantly from the top bar or ⌘K without disrupting running sessions
 - Import / export settings as JSON backup (includes topic groups and pinned topics)
 
-**Extensibility**
+**Message decoding**
 - **Schema Registry** — automatic Avro decoding via Confluent Schema Registry
-- **JS decoder plugins** — transform raw bytes for Protobuf, MessagePack, or any custom format
 
 ---
 
@@ -110,10 +109,8 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | File | Location |
 |---|---|
 | `.pulsardesk.json` | Current working directory when the file already exists; otherwise `$HOME/.pulsardesk.json` |
-| `.pulsardesk.plugins.json` | Current working directory when the file already exists; otherwise `$HOME/.pulsardesk.plugins.json` |
 
 `.pulsardesk.json` stores Pulsar broker URLs, connection metadata, Pulsar bearer tokens, and Schema Registry passwords in plaintext.
-`.pulsardesk.plugins.json` stores message decoder plugins.
 
 ---
 

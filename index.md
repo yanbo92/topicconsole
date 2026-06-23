@@ -67,7 +67,6 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 ### Extensibility
 
 - **Schema Registry** — automatic Avro decoding via Confluent Schema Registry
-- **JS decoder plugins** — transform raw bytes for Protobuf, MessagePack, or any custom format
 
 ---
 
@@ -101,7 +100,7 @@ Click any row to open the full message: topic, partition, entry ID, timestamp, k
 
 ![Settings page](screenshots/Screenshot-2.png)
 
-Add brokers with full auth config, swap credentials, and install JavaScript decoder plugins — all in one place.
+Add brokers with full auth config and swap credentials — all in one place.
 
 ---
 
