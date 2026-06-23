@@ -110,9 +110,10 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | File | Location |
 |---|---|
 | `.pulsardesk.json` | Current working directory when the file already exists; otherwise `$HOME/.pulsardesk.json` |
-| `plugins.json` | OS config directory: macOS `~/Library/Application Support/pulsardesk/`, Windows `%APPDATA%\pulsardesk\`, Linux `~/.config/pulsardesk/` |
+| `.pulsardesk.plugins.json` | Current working directory when the file already exists; otherwise `$HOME/.pulsardesk.plugins.json` |
 
 `.pulsardesk.json` stores Pulsar broker URLs, connection metadata, Pulsar bearer tokens, and Schema Registry passwords in plaintext.
+`.pulsardesk.plugins.json` stores message decoder plugins.
 
 ---
 

@@ -13,7 +13,7 @@ import (
 	"pulsardesk/internal/config"
 )
 
-// Store persists plugins to plugins.json in the user config directory.
+// Store persists plugins to the resolved .pulsardesk.plugins.json file.
 type Store struct{}
 
 func NewStore() *Store { return &Store{} }

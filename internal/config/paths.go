@@ -26,7 +26,10 @@ func Dir() (string, error) {
 // If the current working directory already has .pulsardesk.json, use it for
 // both reads and writes. Otherwise fall back to $HOME/.pulsardesk.json.
 func ConnectionsFilePath() (string, error) {
-	const filename = ".pulsardesk.json"
+	return localFirstHomeFallbackPath(".pulsardesk.json")
+}
+
+func localFirstHomeFallbackPath(filename string) (string, error) {
 	wd, err := os.Getwd()
 	if err != nil {
 		return "", fmt.Errorf("working dir: %w", err)
@@ -47,11 +50,9 @@ func ConnectionsFilePath() (string, error) {
 	return filepath.Join(home, filename), nil
 }
 
-// PluginsFilePath returns the path to plugins.json.
+// PluginsFilePath returns the path to the plugin config file.
+// If the current working directory already has .pulsardesk.plugins.json, use it
+// for both reads and writes. Otherwise fall back to $HOME/.pulsardesk.plugins.json.
 func PluginsFilePath() (string, error) {
-	dir, err := Dir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(dir, "plugins.json"), nil
+	return localFirstHomeFallbackPath(".pulsardesk.plugins.json")
 }
