@@ -69,7 +69,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 **Broker connections**
 - Pulsar service/admin URLs with live tenant and namespace discovery
 - Multiple named credentials per broker — swap active credentials from the dashboard
-- Pulsar tokens stored plainly in `connections.json` for easy backup and inspection
+- Pulsar tokens stored plainly in `.pulsardesk.json` for easy backup and inspection
 
 **Topic organisation**
 - **Pinned topics** — star your most-used topics so they always appear first
@@ -113,7 +113,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | Windows | `%APPDATA%\pulsardesk\` |
 | Linux | `~/.config/pulsardesk/` |
 
-`connections.json` stores Pulsar broker URLs, connection metadata, Pulsar bearer tokens, and Schema Registry passwords in plaintext.
+`.pulsardesk.json` stores Pulsar broker URLs, connection metadata, Pulsar bearer tokens, and Schema Registry passwords in plaintext.
 
 ---
 

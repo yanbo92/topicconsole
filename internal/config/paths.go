@@ -22,13 +22,13 @@ func Dir() (string, error) {
 	return dir, nil
 }
 
-// ConnectionsFilePath returns the path to connections.json.
+// ConnectionsFilePath returns the path to .pulsardesk.json.
 func ConnectionsFilePath() (string, error) {
 	dir, err := Dir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "connections.json"), nil
+	return filepath.Join(dir, ".pulsardesk.json"), nil
 }
 
 // PluginsFilePath returns the path to plugins.json.

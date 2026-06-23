@@ -50,7 +50,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 
 - Pulsar service/admin URLs with live tenant and namespace discovery
 - Multiple named credentials per broker — swap active credentials from the dashboard
-- Passwords and tokens stored plainly in local `connections.json`
+- Passwords and tokens stored plainly in local `.pulsardesk.json`
 
 ### Topic organisation
 

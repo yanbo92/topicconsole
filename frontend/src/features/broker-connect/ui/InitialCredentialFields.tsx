@@ -85,7 +85,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
             <FormItem>
               <FormLabel>
                 {t('Bearer Token')}{' '}
-                <span className="text-muted-foreground">{t('(stored in connections.json)')}</span>
+                <span className="text-muted-foreground">{t('(stored in .pulsardesk.json)')}</span>
               </FormLabel>
               <FormControl>
                 <Input type="password" {...field} />
@@ -129,7 +129,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
             <FormItem>
               <FormLabel>
                 {t('Admin Bearer Token')}{' '}
-                <span className="text-muted-foreground">{t('(stored in connections.json)')}</span>
+                <span className="text-muted-foreground">{t('(stored in .pulsardesk.json)')}</span>
               </FormLabel>
               <FormControl>
                 <Input type="password" {...field} />
