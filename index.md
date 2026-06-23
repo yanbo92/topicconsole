@@ -20,7 +20,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 | Install size | ~15 MB binary | 200–500 MB + JVM / Docker |
 | Startup | Instant | 5–30 seconds |
 | No side effects mode | **Observer** — reads without creating a durable subscription | Rare or absent |
-| Credentials | OS keychain — never written to disk | Config files |
+| Credentials | Plain local config file | Config files |
 | Platforms | macOS · Windows · Linux | Often macOS/Linux only |
 
 **No Docker. No JVM. No cloud account.**
@@ -50,7 +50,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 
 - Pulsar service/admin URLs with live tenant and namespace discovery
 - Multiple named credentials per broker — swap active credentials from the dashboard
-- Passwords and tokens stored exclusively in the **OS keychain**
+- Passwords and tokens stored plainly in local `connections.json`
 
 ### Topic organisation
 
@@ -168,7 +168,6 @@ wails build        # production build for current platform
 | Native window & RPC bridge | [Wails v2](https://wails.io) |
 | Pulsar client | [pulsar-client-go](https://github.com/apache/pulsar-client-go) |
 | Schema Registry / Avro | [goavro](https://github.com/linkedin/goavro) |
-| OS keychain | [go-keyring](https://github.com/zalando/go-keyring) |
 | UI components | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS |
 | State management | [Zustand](https://github.com/pmndrs/zustand) |
 | Frontend build | Vite + React 18 + TypeScript |

@@ -17,7 +17,7 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 | Install size | ~15 MB binary | 200–500 MB + JVM / Docker |
 | Startup | Instant | 5–30 seconds |
 | No side effects mode | **Observer** — reads without creating a durable subscription | Rare or absent |
-| Credentials | OS keychain — never written to disk | Config files |
+| Credentials | Stored in local config files | Config files |
 | Platforms | macOS · Windows · Linux | Often macOS/Linux only |
 
 **No Docker. No JVM. No cloud account.**
@@ -69,7 +69,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 **Broker connections**
 - Pulsar service/admin URLs with live tenant and namespace discovery
 - Multiple named credentials per broker — swap active credentials from the dashboard
-- Passwords and tokens stored exclusively in the **OS keychain**
+- Pulsar tokens stored plainly in `connections.json` for easy backup and inspection
 
 **Topic organisation**
 - **Pinned topics** — star your most-used topics so they always appear first
@@ -113,7 +113,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | Windows | `%APPDATA%\pulsardesk\` |
 | Linux | `~/.config/pulsardesk/` |
 
-`connections.json` stores Pulsar broker URLs and non-secret connection metadata. Tokens and Schema Registry passwords are stored exclusively in the OS keychain and are **never** written to `connections.json`.
+`connections.json` stores Pulsar broker URLs, connection metadata, Pulsar bearer tokens, and Schema Registry passwords in plaintext.
 
 ---
 
@@ -154,7 +154,6 @@ Output lands in `build/bin/`.
 | Native window & RPC bridge | [Wails v2](https://wails.io) |
 | Pulsar client | [pulsar-client-go](https://github.com/apache/pulsar-client-go) |
 | Schema Registry / Avro | [goavro](https://github.com/linkedin/goavro) |
-| OS keychain | [go-keyring](https://github.com/zalando/go-keyring) |
 | UI components | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS |
 | State management | [Zustand](https://github.com/pmndrs/zustand) |
 | Frontend build | Vite + React 18 + TypeScript |

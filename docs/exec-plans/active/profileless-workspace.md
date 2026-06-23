@@ -5,7 +5,7 @@
 - Remove the product concept of "switching profiles" from the main workspace UI.
 - Keep `profileId` as explicit resource/session ownership metadata, not as a global frontend mode the user must enter.
 - Allow dashboard, stream, and search workspaces from different profiles to coexist in one tab strip and stay active concurrently.
-- Preserve the current backend data model, keychain behavior, Wails bindings, and `profiles.json` shape unless implementation exposes a concrete backend gap.
+- Preserve the current backend data model, credential persistence behavior, Wails bindings, and `connections.json` shape unless implementation exposes a concrete backend gap.
 
 Success means:
 
@@ -194,7 +194,7 @@ This design keeps that rule:
 
 ## Decisions
 
-- **Keep backend profile persistence unchanged in the first pass.** The user asked to remove profile switching as a product behavior, not to rewrite storage and keychain semantics.
+- **Keep backend profile persistence unchanged in the first pass.** The user asked to remove profile switching as a product behavior, not to rewrite storage and credential persistence semantics.
 - **Keep explicit `profileId` parameters everywhere.** That is the mechanism that makes cross-profile concurrency reliable.
 - **Prefer global workspaces over per-profile workspace restoration.** The old model optimizes for returning to a profile-local tab set; the new model optimizes for direct workspace access.
 - **Do not invent a multi-cluster "super dashboard".** Each dashboard tab still belongs to exactly one `profileId + tenant + namespace`.

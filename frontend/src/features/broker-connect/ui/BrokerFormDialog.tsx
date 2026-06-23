@@ -18,9 +18,6 @@ import { useI18n } from '@/shared/lib/i18n'
 import {
   AddProfileCredential,
   CreateProfile,
-  SetNamedCredentialAdminPassword,
-  SetNamedCredentialPassword,
-  SetSchemaRegistryPassword,
   SwitchProfile,
   SwitchProfileCredential,
   TestConnectionDirect,
@@ -71,7 +68,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       tlsInsecureSkipVerify: profile?.tls.insecureSkipVerify ?? false,
       srUrl: profile?.schemaRegistry?.url ?? '',
       srUsername: profile?.schemaRegistry?.username ?? '',
-      srPassword: '',
+      srPassword: profile?.schemaRegistry?.password ?? '',
       initialCredName: '',
       initialCredMechanism: 'NONE',
       initialCredPassword: '',
@@ -82,6 +79,9 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const { reset } = form
   const { resetResult: resetEditTestResult } = editTest
   const { resetResult: resetAddTestResult } = addTest
+  const storeProfile = profiles.find((p) => p.id === profile?.id)
+  const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
+  const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
 
   useEffect(() => {
     if (!open) return
@@ -96,7 +96,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       tlsInsecureSkipVerify: profile?.tls.insecureSkipVerify ?? false,
       srUrl: profile?.schemaRegistry?.url ?? '',
       srUsername: profile?.schemaRegistry?.username ?? '',
-      srPassword: '',
+      srPassword: profile?.schemaRegistry?.password ?? '',
       initialCredName: '',
       initialCredMechanism: 'NONE',
       initialCredPassword: '',
@@ -150,9 +150,10 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       schemaRegistry: {
         url: values.srUrl.trim(),
         username: values.srUsername,
+        password: values.srPassword,
       },
-      credentials: profile?.credentials ?? [],
-      activeCredentialID: profile?.activeCredentialID,
+      credentials,
+      activeCredentialID,
       topicGroups: profile?.topicGroups ?? [],
       pinnedTopics: profile?.pinnedTopics ?? [],
     }
@@ -166,25 +167,16 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         savedProfile = await CreateProfile(profileData as unknown as profileModel.Profile) as unknown as Profile
       }
 
-      if (values.srPassword) {
-        await SetSchemaRegistryPassword(savedProfile.id, values.srPassword)
-      }
-
       if (!isEdit && values.initialCredMechanism !== 'NONE' && values.initialCredName.trim()) {
         const newCred = await AddProfileCredential(savedProfile.id, {
           id: '',
           name: values.initialCredName.trim(),
           auth: { mode: 'TOKEN' },
+          token: values.initialCredPassword,
           adminAuthMode: values.initialAdminAuthMode,
           adminAuth: values.initialAdminAuthMode === 'TOKEN' ? { mode: 'TOKEN' } : { mode: 'NONE' },
+          adminToken: values.initialAdminAuthMode === 'TOKEN' ? values.initialAdminCredPassword : '',
         } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
-
-        if (values.initialCredPassword) {
-          await SetNamedCredentialPassword(savedProfile.id, newCred.id, values.initialCredPassword)
-        }
-        if (values.initialAdminAuthMode === 'TOKEN' && values.initialAdminCredPassword) {
-          await SetNamedCredentialAdminPassword(savedProfile.id, newCred.id, values.initialAdminCredPassword)
-        }
 
         await SwitchProfileCredential(savedProfile.id, newCred.id)
         savedProfile = { ...savedProfile, credentials: [newCred], activeCredentialID: newCred.id }
@@ -237,9 +229,6 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     )
   }
 
-  const storeProfile = profiles.find((p) => p.id === profile?.id)
-  const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
-  const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
   const renderFeedback = (testResult: string | null) => (
     (testResult || form.formState.errors.root) && (
       <div className="mt-3 shrink-0 space-y-1" aria-live="polite">

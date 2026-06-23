@@ -197,6 +197,19 @@ func (s *Store) SetActive(id string) error {
 	return apperr.NotFound("profile", id)
 }
 
+// SetSchemaRegistryPassword updates a profile's Schema Registry password.
+func (s *Store) SetSchemaRegistryPassword(profileID, password string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID == profileID {
+			s.data.Profiles[i].SchemaRegistry.Password = password
+			return s.save()
+		}
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
 // AddCredential appends a named credential to a profile. Assigns a UUID if ID is empty.
 func (s *Store) AddCredential(profileID string, c NamedCredential) (NamedCredential, error) {
 	s.mu.Lock()
@@ -211,6 +224,44 @@ func (s *Store) AddCredential(profileID string, c NamedCredential) (NamedCredent
 		}
 	}
 	return NamedCredential{}, apperr.NotFound("profile", profileID)
+}
+
+// SetCredentialToken updates a named credential's client token.
+func (s *Store) SetCredentialToken(profileID, credentialID, token string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		for k := range s.data.Profiles[i].Credentials {
+			if s.data.Profiles[i].Credentials[k].ID == credentialID {
+				s.data.Profiles[i].Credentials[k].Token = token
+				return s.save()
+			}
+		}
+		return apperr.NotFound("credential", credentialID)
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// SetCredentialAdminToken updates a named credential's separate admin token.
+func (s *Store) SetCredentialAdminToken(profileID, credentialID, token string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		for k := range s.data.Profiles[i].Credentials {
+			if s.data.Profiles[i].Credentials[k].ID == credentialID {
+				s.data.Profiles[i].Credentials[k].AdminToken = token
+				return s.save()
+			}
+		}
+		return apperr.NotFound("credential", credentialID)
+	}
+	return apperr.NotFound("profile", profileID)
 }
 
 // DeleteCredential removes a named credential from a profile.

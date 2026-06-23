@@ -24,8 +24,6 @@ import { Input } from '@/shared/ui/input'
 
 import {
   AddProfileCredential,
-  SetNamedCredentialAdminPassword,
-  SetNamedCredentialPassword,
   TestConnectionDirect,
   type profile as profileModel,
 } from '@shared/api'
@@ -149,16 +147,11 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
         id: '',
         name: values.name,
         auth,
+        token: values.password,
         adminAuthMode: values.adminAuthMode,
         adminAuth: buildAdminAuthConfig(values),
+        adminToken: values.adminAuthMode === 'TOKEN' ? values.adminPassword : '',
       } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
-
-      if (values.password) {
-        await SetNamedCredentialPassword(profileId, newCred.id, values.password)
-      }
-      if (values.adminAuthMode === 'TOKEN' && values.adminPassword) {
-        await SetNamedCredentialAdminPassword(profileId, newCred.id, values.adminPassword)
-      }
 
       const currentProfile = profiles.find((p) => p.id === profileId)
       if (currentProfile) {
@@ -199,7 +192,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
                 <FormItem>
                   <FormLabel>
                     Bearer Token{' '}
-                    <span className="text-muted-foreground">(stored in keychain)</span>
+                    <span className="text-muted-foreground">(stored in connections.json)</span>
                   </FormLabel>
                   <FormControl>
                     <Input type="password" {...field} />

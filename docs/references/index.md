@@ -9,7 +9,6 @@ This directory points at upstream systems that materially shape the repo.
 - Apache Pulsar Go client: <https://github.com/apache/pulsar-client-go>
 - Apache Pulsar migration notes: [pulsar.md](pulsar.md)
 - Confluent Schema Registry API: <https://docs.confluent.io/platform/current/schema-registry/develop/api.html>
-- `go-keyring`: <https://github.com/zalando/go-keyring>
 
 ## Local Rules
 

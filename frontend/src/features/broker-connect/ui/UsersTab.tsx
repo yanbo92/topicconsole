@@ -76,6 +76,20 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
       if (activeCredentialID === credId) {
         await SwitchProfileCredential(profile.id, credId)
       }
+      const currentProfile = profiles.find((p) => p.id === profile.id)
+      if (currentProfile) {
+        upsertProfile({
+          ...currentProfile,
+          credentials: (currentProfile.credentials ?? []).map((c) => {
+            if (c.id !== credId) return c
+            return {
+              ...c,
+              token: updatePassword || c.token,
+              adminToken: c.adminAuthMode === 'TOKEN' ? updateAdminPassword || c.adminToken : c.adminToken,
+            }
+          }),
+        })
+      }
       setUpdatingCredId(null)
       setUpdatePassword('')
       setUpdateAdminPassword('')
@@ -139,16 +153,11 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
         id: '',
         name: values.credName,
         auth,
+        token: values.credPassword,
         adminAuthMode: values.credAdminAuthMode,
         adminAuth: adminAuth(values.credAdminAuthMode),
+        adminToken: values.credAdminAuthMode === 'TOKEN' ? values.credAdminPassword : '',
       } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
-
-      if (values.credPassword) {
-        await SetNamedCredentialPassword(profile.id, newCred.id, values.credPassword)
-      }
-      if (values.credAdminAuthMode === 'TOKEN' && values.credAdminPassword) {
-        await SetNamedCredentialAdminPassword(profile.id, newCred.id, values.credAdminPassword)
-      }
 
       const currentProfile = profiles.find((p) => p.id === profile.id)
       if (currentProfile) {
@@ -360,7 +369,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
           <AlertDialogHeader>
             <AlertDialogTitle>Delete User</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete user "{credDeleteTarget?.name}"? Their keychain password will also be removed.
+              Delete user "{credDeleteTarget?.name}"? Their stored tokens will also be removed.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
