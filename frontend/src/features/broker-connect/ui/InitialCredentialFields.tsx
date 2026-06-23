@@ -29,8 +29,8 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
   const mechanism = form.watch('initialCredMechanism')
   const adminAuthMode = form.watch('initialAdminAuthMode')
   const isNone = mechanism === 'NONE'
-  const isToken = mechanism === 'OAUTHBEARER'
-  const usesSeparateAdminToken = adminAuthMode === 'OAUTHBEARER'
+  const isToken = mechanism === 'TOKEN'
+  const usesSeparateAdminToken = adminAuthMode === 'TOKEN'
 
   return (
     <>
@@ -69,7 +69,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
               </FormControl>
               <SelectContent>
                 <SelectItem value="NONE">{t('None (no auth)')}</SelectItem>
-                <SelectItem value="OAUTHBEARER">{t('Token')}</SelectItem>
+                <SelectItem value="TOKEN">{t('Token')}</SelectItem>
               </SelectContent>
             </Select>
             <FormMessage />
@@ -112,7 +112,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
                 <SelectContent>
                   <SelectItem value="SAME">{t('Same token')}</SelectItem>
                   <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
-                  <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                  <SelectItem value="TOKEN">{t('Separate admin token')}</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

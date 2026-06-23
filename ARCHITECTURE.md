@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
-| `internal/config` | OS config path resolution | Owns `profiles.json` and `plugins.json` locations. |
+| `internal/config` | OS config path resolution | Owns `connections.json` and `plugins.json` locations. |
 | `internal/plugin` | Decoder plugin model and persistence | Plugins are stored in user config, scripts execute in the frontend JS engine. |
 | `internal/profile` | Profile and broker data model, JSON storage, keychain and encrypted fallback secrets | This is the source of truth for user connection config. |
 | `internal/schema` | Confluent-compatible Schema Registry access and Avro decode | Registry uses an LRU cache. |
@@ -42,12 +42,12 @@
 
 ## State And Persistence
 
-- Saved Pulsar profiles, topic groups, pinned topics, and credential metadata are stored in `profiles.json` under the OS config dir.
-- A saved Pulsar profile persists connection endpoints plus auth, TLS, and Schema Registry settings. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in profile config.
+- Saved Pulsar connection configs, topic groups, pinned topics, and credential metadata are stored in `connections.json` under the OS config dir.
+- A saved Pulsar config persists connection endpoints plus auth mode, TLS, and Schema Registry settings. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in config.
 - The main shell treats each saved profile as one Pulsar connection, discovers tenants and namespaces live in the left sidebar, and shows the selected namespace's topics in the main dashboard.
 - Shell navigation keeps connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar owns active-config tenant and namespace selection.
 - Plugin definitions are stored in `plugins.json` under the OS config dir.
-- SASL passwords and Schema Registry passwords live in the OS keychain when available.
+- Pulsar tokens and Schema Registry passwords live in the OS keychain when available.
 - If the OS keychain is unavailable, secrets fall back to the encrypted `secrets.enc` file managed by `internal/profile/secret_store.go`.
 - TLS certificate settings store file paths only; the certificate files themselves stay outside the repository.
 

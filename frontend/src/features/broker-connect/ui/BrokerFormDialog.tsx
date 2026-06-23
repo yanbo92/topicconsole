@@ -43,7 +43,7 @@ interface Props {
 }
 
 function serviceURLFor(profile?: Profile) {
-  return profile?.pulsar?.serviceURL ?? profile?.addresses[0] ?? 'pulsar://localhost:6650'
+  return profile?.pulsar?.serviceURL ?? 'pulsar://localhost:6650'
 }
 
 function adminURLFor(profile?: Profile) {
@@ -114,13 +114,13 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       const params = buildTestParams(values)
       const ok = await addTest.runTest(() =>
         TestConnectionDirect(
-          params.addresses,
+          params.serviceURL,
           params.adminURL,
           params.tls,
-          params.sasl,
+          params.auth,
           params.password,
           params.adminAuthMode,
-          params.adminSASL,
+          params.adminAuth,
           params.adminPassword,
         ),
       )
@@ -135,11 +135,11 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       ...base,
       id: profile?.id ?? '',
       name: values.name,
-      addresses: serviceURL ? [serviceURL] : [],
       pulsar: {
         serviceURL,
         adminURL,
       },
+      auth: { mode: values.initialCredMechanism },
       tls: {
         enabled: values.tlsEnabled,
         insecureSkipVerify: values.tlsInsecureSkipVerify,
@@ -174,37 +174,15 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         const newCred = await AddProfileCredential(savedProfile.id, {
           id: '',
           name: values.initialCredName.trim(),
-          sasl: {
-            mechanism: 'OAUTHBEARER',
-            username: '',
-            oauthTokenURL: '',
-            oauthClientID: '',
-            oauthScopes: [],
-            oauthExtensions: {},
-          },
+          auth: { mode: 'TOKEN' },
           adminAuthMode: values.initialAdminAuthMode,
-          adminSASL: values.initialAdminAuthMode === 'OAUTHBEARER'
-            ? {
-                mechanism: 'OAUTHBEARER',
-                username: '',
-                oauthTokenURL: '',
-                oauthClientID: '',
-                oauthScopes: [],
-                oauthExtensions: {},
-              }
-            : {
-                mechanism: '',
-                username: '',
-                oauthTokenURL: '',
-                oauthClientID: '',
-                oauthScopes: [],
-              },
+          adminAuth: values.initialAdminAuthMode === 'TOKEN' ? { mode: 'TOKEN' } : { mode: 'NONE' },
         } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
         if (values.initialCredPassword) {
           await SetNamedCredentialPassword(savedProfile.id, newCred.id, values.initialCredPassword)
         }
-        if (values.initialAdminAuthMode === 'OAUTHBEARER' && values.initialAdminCredPassword) {
+        if (values.initialAdminAuthMode === 'TOKEN' && values.initialAdminCredPassword) {
           await SetNamedCredentialAdminPassword(savedProfile.id, newCred.id, values.initialAdminCredPassword)
         }
 
@@ -229,11 +207,11 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     form.clearErrors('root')
     const values = form.getValues()
     const params = buildTestParams(values)
-    if (params.addresses.length === 0) return
+    if (!params.serviceURL) return
     await editTest.runTest(() =>
       TestProfileConnectionWithOverrides(
         profile.id,
-        params.addresses,
+        params.serviceURL,
         params.adminURL,
         params.tls,
       ),
@@ -244,16 +222,16 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     form.clearErrors('root')
     const values = form.getValues()
     const params = buildTestParams(values)
-    if (params.addresses.length === 0) return
+    if (!params.serviceURL) return
     await addTest.runTest(() =>
       TestConnectionDirect(
-        params.addresses,
+        params.serviceURL,
         params.adminURL,
         params.tls,
-        params.sasl,
+        params.auth,
         params.password,
         params.adminAuthMode,
-        params.adminSASL,
+        params.adminAuth,
         params.adminPassword,
       ),
     )

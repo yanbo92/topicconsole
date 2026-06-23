@@ -53,7 +53,7 @@
 
 ## Discovery Model
 
-- A saved profile stores connection endpoints plus auth-related settings only; it does not persist a default tenant or namespace.
+- A saved config stores connection endpoints plus auth-related settings only; it does not persist a default tenant or namespace.
 - Dashboard tabs load tenants, namespaces, and topics live through Wails RPC calls backed by Pulsar admin APIs.
 - Namespace selection below a saved config opens or focuses a dashboard workspace tab keyed by profile, tenant, and namespace; that dashboard drives stats, subscription listing, topic listing, and create-topic actions.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.

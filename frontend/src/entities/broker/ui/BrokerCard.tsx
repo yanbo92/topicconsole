@@ -13,6 +13,7 @@ interface Props {
 
 export function BrokerCard({ profile, status = 'idle', selected, focused, onClick }: Props) {
   const ref = useRef<HTMLButtonElement>(null)
+  const serviceURL = profile.pulsar?.serviceURL || 'no service URL'
 
   useEffect(() => {
     if (focused && ref.current) {
@@ -25,7 +26,7 @@ export function BrokerCard({ profile, status = 'idle', selected, focused, onClic
       ref={ref}
       role="option"
       aria-selected={selected}
-      aria-label={`${profile.name} — ${profile.addresses.join(', ') || 'no addresses'}`}
+      aria-label={`${profile.name} — ${serviceURL}`}
       tabIndex={-1}
       onClick={onClick}
       className={cn(
@@ -38,9 +39,7 @@ export function BrokerCard({ profile, status = 'idle', selected, focused, onClic
       <Server className="h-4 w-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{profile.name}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {profile.addresses.join(', ') || 'no addresses'}
-        </p>
+        <p className="truncate text-xs text-muted-foreground">{serviceURL}</p>
       </div>
       {status === 'connected' && <Wifi className="h-3.5 w-3.5 shrink-0 text-green-500" />}
       {status === 'error' && <WifiOff className="h-3.5 w-3.5 shrink-0 text-destructive" />}

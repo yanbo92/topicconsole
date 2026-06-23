@@ -24,12 +24,12 @@ func schemaRegistryKey(profileID string) string {
 	return fmt.Sprintf("profile:%s:schema-registry", profileID)
 }
 
-// SavePassword stores the profile SASL password in the OS keychain.
+// SavePassword stores the profile auth token in the OS keychain.
 func SavePassword(profileID, password string) error {
 	return getStore().Set(keychainService, keychainKey(profileID), password)
 }
 
-// GetPassword retrieves the profile SASL password from the OS keychain.
+// GetPassword retrieves the profile auth token from the OS keychain.
 // Returns ("", nil) if not set.
 func GetPassword(profileID string) (string, error) {
 	pw, err := getStore().Get(keychainService, keychainKey(profileID))
@@ -72,12 +72,12 @@ func DeleteSchemaRegistryPassword(profileID string) error {
 	return err
 }
 
-// SaveNamedCredentialPassword stores a named credential SASL password in the OS keychain.
+// SaveNamedCredentialPassword stores a named credential auth token in the OS keychain.
 func SaveNamedCredentialPassword(profileID, credentialID, password string) error {
 	return getStore().Set(keychainService, namedCredentialKey(profileID, credentialID), password)
 }
 
-// GetNamedCredentialPassword retrieves a named credential SASL password from the OS keychain.
+// GetNamedCredentialPassword retrieves a named credential auth token from the OS keychain.
 // Returns ("", nil) if not set.
 func GetNamedCredentialPassword(profileID, credentialID string) (string, error) {
 	pw, err := getStore().Get(keychainService, namedCredentialKey(profileID, credentialID))

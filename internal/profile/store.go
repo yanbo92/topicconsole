@@ -13,8 +13,8 @@ import (
 )
 
 type storeData struct {
-	ActiveProfileID string    `json:"activeProfileID"`
-	Profiles        []Profile `json:"profiles"`
+	ActiveProfileID string    `json:"activeConnectionID"`
+	Profiles        []Profile `json:"connections"`
 }
 
 // Store is a thread-safe CRUD store for profiles backed by a JSON file.
@@ -26,7 +26,7 @@ type Store struct {
 
 // NewStore creates a Store, loading existing data from disk.
 func NewStore() (*Store, error) {
-	path, err := config.ProfilesFilePath()
+	path, err := config.ConnectionsFilePath()
 	if err != nil {
 		return nil, fmt.Errorf("profiles store: %w", err)
 	}
@@ -123,9 +123,6 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	if p.ID == "" {
 		p.ID = uuid.NewString()
 	}
-	if p.Addresses == nil {
-		p.Addresses = []string{}
-	}
 	if p.Credentials == nil {
 		p.Credentials = []NamedCredential{}
 	}
@@ -150,9 +147,6 @@ func (s *Store) Update(p Profile) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	p.Name = strings.TrimSpace(p.Name)
-	if p.Addresses == nil {
-		p.Addresses = []string{}
-	}
 	if p.Credentials == nil {
 		p.Credentials = []NamedCredential{}
 	}
@@ -264,7 +258,7 @@ func (s *Store) SetActiveCredential(profileID, credentialID string) error {
 	return apperr.NotFound("profile", profileID)
 }
 
-// ClearActiveCredential resets the active credential for a profile back to default profile-level SASL.
+// ClearActiveCredential resets the active credential for a profile back to default profile-level auth.
 func (s *Store) ClearActiveCredential(profileID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

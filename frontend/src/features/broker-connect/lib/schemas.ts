@@ -28,14 +28,14 @@ export function buildSchema(isEdit: boolean) {
     if (!data.initialCredName.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredName'] })
     }
-    const isOAuth = data.initialCredMechanism === 'OAUTHBEARER'
-    if (!isOAuth) {
+    const isToken = data.initialCredMechanism === 'TOKEN'
+    if (!isToken) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Unsupported auth mode', path: ['initialCredMechanism'] })
     }
     if (!data.initialCredPassword) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredPassword'] })
     }
-    if (data.initialAdminAuthMode === 'OAUTHBEARER' && !data.initialAdminCredPassword) {
+    if (data.initialAdminAuthMode === 'TOKEN' && !data.initialAdminCredPassword) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialAdminCredPassword'] })
     }
   })
@@ -50,7 +50,7 @@ export const credSchema = z.object({
   credAdminAuthMode: z.string(),
   credAdminPassword: z.string(),
 }).superRefine((data, ctx) => {
-  if (data.credAdminAuthMode === 'OAUTHBEARER' && !data.credAdminPassword) {
+  if (data.credAdminAuthMode === 'TOKEN' && !data.credAdminPassword) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['credAdminPassword'] })
   }
 })
@@ -70,26 +70,26 @@ export function buildTestParams(values: {
   initialAdminAuthMode: string
   initialAdminCredPassword: string
 }) {
-  const addresses = [values.serviceURL.trim()].filter(Boolean)
+  const serviceURL = values.serviceURL.trim()
   const mechanism = values.initialCredMechanism
   const tls = { enabled: values.tlsEnabled, insecureSkipVerify: values.tlsInsecureSkipVerify, caCertPath: values.tlsCaCertPath, clientCertPath: values.tlsClientCertPath, clientKeyPath: values.tlsClientKeyPath } as unknown as profile.TLSConfig
   if (mechanism === 'NONE') {
-    const sasl = { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
-    const adminSASL = { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
-    return { addresses, adminURL: values.adminURL.trim(), tls, sasl, password: '', adminAuthMode: 'NONE', adminSASL, adminPassword: '' }
+    const auth = { mode: 'NONE' } as unknown as profile.AuthConfig
+    const adminAuth = { mode: 'NONE' } as unknown as profile.AuthConfig
+    return { serviceURL, adminURL: values.adminURL.trim(), tls, auth, password: '', adminAuthMode: 'NONE', adminAuth, adminPassword: '' }
   }
-  const sasl = { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} } as unknown as profile.SASLConfig
-  const adminSASL = values.initialAdminAuthMode === 'OAUTHBEARER'
-    ? { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} } as unknown as profile.SASLConfig
-    : { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profile.SASLConfig
+  const auth = { mode: 'TOKEN' } as unknown as profile.AuthConfig
+  const adminAuth = values.initialAdminAuthMode === 'TOKEN'
+    ? { mode: 'TOKEN' } as unknown as profile.AuthConfig
+    : { mode: 'NONE' } as unknown as profile.AuthConfig
   return {
-    addresses,
+    serviceURL,
     adminURL: values.adminURL.trim(),
     tls,
-    sasl,
+    auth,
     password: values.initialCredPassword,
     adminAuthMode: values.initialAdminAuthMode,
-    adminSASL,
+    adminAuth,
     adminPassword: values.initialAdminCredPassword,
   }
 }

@@ -64,13 +64,13 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
 
   const handleUpdatePassword = async (credId: string) => {
     const cred = credentials.find((c) => c.id === credId)
-    if (!updatePassword && !(cred?.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword)) return
+    if (!updatePassword && !(cred?.adminAuthMode === 'TOKEN' && updateAdminPassword)) return
     setUpdateSaving(true)
     try {
       if (updatePassword) {
         await SetNamedCredentialPassword(profile.id, credId, updatePassword)
       }
-      if (cred?.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword) {
+      if (cred?.adminAuthMode === 'TOKEN' && updateAdminPassword) {
         await SetNamedCredentialAdminPassword(profile.id, credId, updateAdminPassword)
       }
       if (activeCredentialID === credId) {
@@ -88,32 +88,32 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
     resolver: zodResolver(credSchema),
     defaultValues: {
       credName: '',
-      credMechanism: 'OAUTHBEARER',
+      credMechanism: 'TOKEN',
       credPassword: '',
       credAdminAuthMode: 'SAME',
       credAdminPassword: '',
     },
   })
 
-  const adminSASL = (mode: string) => (
-    mode === 'OAUTHBEARER'
-      ? { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [], oauthExtensions: {} }
-      : { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] }
-  ) as unknown as profileModel.SASLConfig
+  const auth = { mode: 'TOKEN' } as unknown as profileModel.AuthConfig
+  const adminAuth = (mode: string) => (
+    mode === 'TOKEN' ? { mode: 'TOKEN' } : { mode: 'NONE' }
+  ) as unknown as profileModel.AuthConfig
 
   const currentAdminURL = profile.pulsar?.adminURL ?? 'http://localhost:18081'
+  const currentServiceURL = profile.pulsar?.serviceURL ?? 'pulsar://localhost:6650'
 
   const handleCredTest = async () => {
     const values = credForm.getValues()
     await credTest.runTest(() =>
       TestConnectionDirect(
-        profile.addresses,
+        currentServiceURL,
         currentAdminURL,
         profile.tls as unknown as profileModel.TLSConfig,
-        { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig,
+        auth,
         values.credPassword,
         values.credAdminAuthMode,
-        adminSASL(values.credAdminAuthMode),
+        adminAuth(values.credAdminAuthMode),
         values.credAdminPassword,
       ),
     )
@@ -122,13 +122,13 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
   const handleAddCredential = async (values: CredFormValues) => {
     const ok = await credTest.runTest(() =>
       TestConnectionDirect(
-        profile.addresses,
+        currentServiceURL,
         currentAdminURL,
         profile.tls as unknown as profileModel.TLSConfig,
-        { mechanism: 'OAUTHBEARER', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig,
+        auth,
         values.credPassword,
         values.credAdminAuthMode,
-        adminSASL(values.credAdminAuthMode),
+        adminAuth(values.credAdminAuthMode),
         values.credAdminPassword,
       ),
     )
@@ -138,21 +138,15 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
       const newCred = await AddProfileCredential(profile.id, {
         id: '',
         name: values.credName,
-        sasl: {
-          mechanism: 'OAUTHBEARER',
-          username: '',
-          oauthTokenURL: '',
-          oauthClientID: '',
-          oauthScopes: [],
-        },
+        auth,
         adminAuthMode: values.credAdminAuthMode,
-        adminSASL: adminSASL(values.credAdminAuthMode),
+        adminAuth: adminAuth(values.credAdminAuthMode),
       } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
       if (values.credPassword) {
         await SetNamedCredentialPassword(profile.id, newCred.id, values.credPassword)
       }
-      if (values.credAdminAuthMode === 'OAUTHBEARER' && values.credAdminPassword) {
+      if (values.credAdminAuthMode === 'TOKEN' && values.credAdminPassword) {
         await SetNamedCredentialAdminPassword(profile.id, newCred.id, values.credAdminPassword)
       }
 
@@ -192,7 +186,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
             <div className="flex items-center justify-between rounded-md border border-border px-3 py-2">
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{cred.name}</p>
-                <p className="text-xs text-muted-foreground">{cred.sasl.mechanism} {cred.sasl.username && `· ${cred.sasl.username}`}</p>
+                <p className="text-xs text-muted-foreground">{cred.auth.mode || 'NONE'}</p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {activeCredentialID === cred.id && (
@@ -232,7 +226,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7"
-                    disabled={updateSaving || (!updatePassword && !(cred.adminAuthMode === 'OAUTHBEARER' && updateAdminPassword))}
+                    disabled={updateSaving || (!updatePassword && !(cred.adminAuthMode === 'TOKEN' && updateAdminPassword))}
                     onClick={() => void handleUpdatePassword(cred.id)}
                   >
                     {updateSaving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
@@ -247,7 +241,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                   </Button>
                 </div>
 
-                {cred.adminAuthMode === 'OAUTHBEARER' && (
+                {cred.adminAuthMode === 'TOKEN' && (
                   <div className="flex items-center gap-2">
                     <Input
                       type="password"
@@ -315,7 +309,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                       <SelectContent>
                         <SelectItem value="SAME">{t('Same token')}</SelectItem>
                         <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
-                        <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                        <SelectItem value="TOKEN">{t('Separate admin token')}</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -323,7 +317,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                 )}
               />
 
-              {credForm.watch('credAdminAuthMode') === 'OAUTHBEARER' && (
+              {credForm.watch('credAdminAuthMode') === 'TOKEN' && (
                 <FormField
                   control={credForm.control}
                   name="credAdminPassword"

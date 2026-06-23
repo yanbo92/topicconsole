@@ -7,25 +7,22 @@ import (
 	"pulsardesk/internal/profile"
 )
 
-const StaticTokenMechanism = "OAUTHBEARER"
+const StaticTokenMode = profile.AuthModeToken
 
-// StaticToken extracts the supported Pulsar auth token from the legacy SASL-shaped
-// credential fields. Empty mechanism means unauthenticated.
-func StaticToken(sasl profile.SASLConfig, secret string) (string, error) {
-	mechanism := strings.ToUpper(strings.TrimSpace(sasl.Mechanism))
-	switch mechanism {
-	case "":
+// StaticToken extracts the supported Pulsar auth token. Empty/NONE mode means
+// unauthenticated.
+func StaticToken(auth profile.AuthConfig, secret string) (string, error) {
+	mode := strings.ToUpper(strings.TrimSpace(auth.Mode))
+	switch mode {
+	case "", profile.AuthModeNone:
 		return "", nil
-	case StaticTokenMechanism:
-		if strings.TrimSpace(sasl.OAuthTokenURL) != "" {
-			return "", fmt.Errorf("OAuth2 token exchange is not supported yet; use a static token")
-		}
+	case StaticTokenMode:
 		token := strings.TrimSpace(secret)
 		if token == "" {
 			return "", fmt.Errorf("token is required")
 		}
 		return token, nil
 	default:
-		return "", fmt.Errorf("Pulsar auth mechanism %q is not supported; use no auth or token", sasl.Mechanism)
+		return "", fmt.Errorf("Pulsar auth mode %q is not supported; use no auth or token", auth.Mode)
 	}
 }

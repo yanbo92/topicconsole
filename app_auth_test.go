@@ -9,7 +9,7 @@ import (
 
 func TestCredentialAuthTokensUsesClientTokenForSameAdminAuth(t *testing.T) {
 	clientToken, adminToken, err := credentialAuthTokens(profile.NamedCredential{
-		SASL:          profile.SASLConfig{Mechanism: pulsarauth.StaticTokenMechanism},
+		Auth:          profile.AuthConfig{Mode: pulsarauth.StaticTokenMode},
 		AdminAuthMode: profile.AdminAuthSame,
 	}, "client-secret", "admin-secret")
 	if err != nil {
@@ -25,7 +25,7 @@ func TestCredentialAuthTokensUsesClientTokenForSameAdminAuth(t *testing.T) {
 
 func TestCredentialAuthTokensAllowsNoAdminAuth(t *testing.T) {
 	clientToken, adminToken, err := credentialAuthTokens(profile.NamedCredential{
-		SASL:          profile.SASLConfig{Mechanism: pulsarauth.StaticTokenMechanism},
+		Auth:          profile.AuthConfig{Mode: pulsarauth.StaticTokenMode},
 		AdminAuthMode: profile.AdminAuthNone,
 	}, "client-secret", "admin-secret")
 	if err != nil {
@@ -41,9 +41,9 @@ func TestCredentialAuthTokensAllowsNoAdminAuth(t *testing.T) {
 
 func TestCredentialAuthTokensUsesSeparateAdminToken(t *testing.T) {
 	clientToken, adminToken, err := credentialAuthTokens(profile.NamedCredential{
-		SASL:          profile.SASLConfig{Mechanism: pulsarauth.StaticTokenMechanism},
+		Auth:          profile.AuthConfig{Mode: pulsarauth.StaticTokenMode},
 		AdminAuthMode: profile.AdminAuthToken,
-		AdminSASL:     profile.SASLConfig{Mechanism: pulsarauth.StaticTokenMechanism},
+		AdminAuth:     profile.AuthConfig{Mode: pulsarauth.StaticTokenMode},
 	}, "client-secret", "admin-secret")
 	if err != nil {
 		t.Fatalf("credentialAuthTokens returned error: %v", err)
@@ -58,7 +58,7 @@ func TestCredentialAuthTokensUsesSeparateAdminToken(t *testing.T) {
 
 func TestCredentialAuthTokensRejectsUnsupportedAdminMode(t *testing.T) {
 	_, _, err := credentialAuthTokens(profile.NamedCredential{
-		SASL:          profile.SASLConfig{Mechanism: pulsarauth.StaticTokenMechanism},
+		Auth:          profile.AuthConfig{Mode: pulsarauth.StaticTokenMode},
 		AdminAuthMode: "PLAIN",
 	}, "client-secret", "admin-secret")
 	if err == nil {

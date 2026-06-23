@@ -46,7 +46,7 @@ const schema = z.object({
   adminAuthMode: z.string(),
   adminPassword: z.string(),
 }).superRefine((data, ctx) => {
-  if (data.adminAuthMode === 'OAUTHBEARER' && !data.adminPassword) {
+  if (data.adminAuthMode === 'TOKEN' && !data.adminPassword) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['adminPassword'] })
   }
 })
@@ -70,7 +70,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
-      mechanism: 'OAUTHBEARER',
+      mechanism: 'TOKEN',
       password: '',
       adminAuthMode: 'SAME',
       adminPassword: '',
@@ -87,29 +87,12 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
 
   const currentProfile = profiles.find((p) => p.id === profileId)
 
-  const buildSaslConfig = (values: FormValues) => {
-    return {
-      mechanism: values.mechanism,
-      username: '',
-      oauthTokenURL: '',
-      oauthClientID: '',
-      oauthScopes: [],
-      oauthExtensions: {},
-    } as unknown as profileModel.SASLConfig
+  const buildAuthConfig = (values: FormValues) => {
+    return { mode: values.mechanism } as unknown as profileModel.AuthConfig
   }
 
-  const buildAdminSaslConfig = (values: FormValues) => {
-    if (values.adminAuthMode !== 'OAUTHBEARER') {
-      return { mechanism: '', username: '', oauthTokenURL: '', oauthClientID: '', oauthScopes: [] } as unknown as profileModel.SASLConfig
-    }
-    return {
-      mechanism: 'OAUTHBEARER',
-      username: '',
-      oauthTokenURL: '',
-      oauthClientID: '',
-      oauthScopes: [],
-      oauthExtensions: {},
-    } as unknown as profileModel.SASLConfig
+  const buildAdminAuthConfig = (values: FormValues) => {
+    return { mode: values.adminAuthMode === 'TOKEN' ? 'TOKEN' : 'NONE' } as unknown as profileModel.AuthConfig
   }
 
   const handleTest = async () => {
@@ -119,13 +102,13 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
     setTestResult(null)
     try {
       await TestConnectionDirect(
-        currentProfile.addresses,
+        currentProfile.pulsar?.serviceURL ?? 'pulsar://localhost:6650',
         currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
         currentProfile.tls as unknown as profileModel.TLSConfig,
-        buildSaslConfig(values),
+        buildAuthConfig(values),
         values.password,
         values.adminAuthMode,
-        buildAdminSaslConfig(values),
+        buildAdminAuthConfig(values),
         values.adminPassword,
       )
       setTestResult('Connection successful')
@@ -139,19 +122,19 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
   const onSubmit = async (values: FormValues) => {
     if (!currentProfile) return
 
-    const sasl = buildSaslConfig(values)
+    const auth = buildAuthConfig(values)
 
     setAutoTesting(true)
     setTestResult(null)
     try {
       await TestConnectionDirect(
-        currentProfile.addresses,
+        currentProfile.pulsar?.serviceURL ?? 'pulsar://localhost:6650',
         currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
         currentProfile.tls as unknown as profileModel.TLSConfig,
-        sasl,
+        auth,
         values.password,
         values.adminAuthMode,
-        buildAdminSaslConfig(values),
+        buildAdminAuthConfig(values),
         values.adminPassword,
       )
     } catch (err) {
@@ -165,15 +148,15 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
       const newCred = await AddProfileCredential(profileId, {
         id: '',
         name: values.name,
-        sasl,
+        auth,
         adminAuthMode: values.adminAuthMode,
-        adminSASL: buildAdminSaslConfig(values),
+        adminAuth: buildAdminAuthConfig(values),
       } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
       if (values.password) {
         await SetNamedCredentialPassword(profileId, newCred.id, values.password)
       }
-      if (values.adminAuthMode === 'OAUTHBEARER' && values.adminPassword) {
+      if (values.adminAuthMode === 'TOKEN' && values.adminPassword) {
         await SetNamedCredentialAdminPassword(profileId, newCred.id, values.adminPassword)
       }
 
@@ -240,7 +223,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
                     <SelectContent>
                       <SelectItem value="SAME">{t('Same token')}</SelectItem>
                       <SelectItem value="NONE">{t('No admin auth')}</SelectItem>
-                      <SelectItem value="OAUTHBEARER">{t('Separate admin token')}</SelectItem>
+                      <SelectItem value="TOKEN">{t('Separate admin token')}</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -248,7 +231,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
               )}
             />
 
-            {form.watch('adminAuthMode') === 'OAUTHBEARER' && (
+            {form.watch('adminAuthMode') === 'TOKEN' && (
               <FormField
                 control={form.control}
                 name="adminPassword"

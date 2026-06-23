@@ -113,7 +113,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 | Windows | `%APPDATA%\pulsardesk\` |
 | Linux | `~/.config/pulsardesk/` |
 
-`profiles.json` stores Pulsar broker URLs and non-secret connection metadata. Passwords and tokens are stored exclusively in the OS keychain and are **never** written to `profiles.json`.
+`connections.json` stores Pulsar broker URLs and non-secret connection metadata. Tokens and Schema Registry passwords are stored exclusively in the OS keychain and are **never** written to `connections.json`.
 
 ---
 

@@ -7,7 +7,7 @@ import (
 )
 
 func TestStaticTokenAllowsNoAuth(t *testing.T) {
-	token, err := StaticToken(profile.SASLConfig{}, "")
+	token, err := StaticToken(profile.AuthConfig{}, "")
 	if err != nil {
 		t.Fatalf("StaticToken returned error: %v", err)
 	}
@@ -17,7 +17,7 @@ func TestStaticTokenAllowsNoAuth(t *testing.T) {
 }
 
 func TestStaticTokenReturnsBearerToken(t *testing.T) {
-	token, err := StaticToken(profile.SASLConfig{Mechanism: StaticTokenMechanism}, " secret ")
+	token, err := StaticToken(profile.AuthConfig{Mode: StaticTokenMode}, " secret ")
 	if err != nil {
 		t.Fatalf("StaticToken returned error: %v", err)
 	}
@@ -26,18 +26,8 @@ func TestStaticTokenReturnsBearerToken(t *testing.T) {
 	}
 }
 
-func TestStaticTokenRejectsOAuth2Exchange(t *testing.T) {
-	_, err := StaticToken(profile.SASLConfig{
-		Mechanism:     StaticTokenMechanism,
-		OAuthTokenURL: "https://auth.example.com/token",
-	}, "secret")
-	if err == nil {
-		t.Fatalf("StaticToken returned nil error")
-	}
-}
-
-func TestStaticTokenRejectsUnsupportedMechanism(t *testing.T) {
-	_, err := StaticToken(profile.SASLConfig{Mechanism: "PLAIN"}, "secret")
+func TestStaticTokenRejectsUnsupportedMode(t *testing.T) {
+	_, err := StaticToken(profile.AuthConfig{Mode: "OAUTH2"}, "secret")
 	if err == nil {
 		t.Fatalf("StaticToken returned nil error")
 	}
