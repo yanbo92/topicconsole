@@ -292,7 +292,7 @@ export function SessionTabBar({
                 tabRefs.current[tab.id] = node
               }}
               className={cn(
-                'group flex h-8 max-w-[280px] shrink-0 items-center rounded-t-md border border-b-0 text-xs transition-colors',
+                'group flex h-8 shrink-0 items-center rounded-t-md border border-b-0 text-xs transition-colors',
                 isActive(tab)
                   ? 'border-border bg-background text-foreground'
                   : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
@@ -305,7 +305,7 @@ export function SessionTabBar({
                     role="tab"
                     aria-selected={isActive(tab)}
                     onClick={() => handleSelect(tab)}
-                    className="flex h-full min-w-0 items-center gap-1.5 px-3"
+                    className="flex h-full items-center gap-1.5 whitespace-nowrap px-3"
                   >
                     {tab.kind === 'dashboard' ? (
                       <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -316,17 +316,17 @@ export function SessionTabBar({
                     ) : (
                       <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
                     )}
-                    <span className="max-w-[96px] shrink-0 truncate text-[10px] uppercase tracking-wide text-muted-foreground/80">
+                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground/80">
                       {tab.profileName}
                     </span>
                     <span className="shrink-0 text-muted-foreground/50">/</span>
-                    <span className="truncate font-mono">{resourceLabel}</span>
+                    <span className="font-mono">{resourceLabel}</span>
                     {detailLabel && (
                       <>
                         <span className="shrink-0 text-muted-foreground/40">·</span>
                         <span
                           className={cn(
-                            'max-w-[80px] shrink-0 truncate text-muted-foreground/60',
+                            'shrink-0 text-muted-foreground/60',
                             tab.kind === 'search' && 'text-orange-500/60',
                           )}
                         >
