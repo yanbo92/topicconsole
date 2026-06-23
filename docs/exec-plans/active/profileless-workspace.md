@@ -5,7 +5,7 @@
 - Remove the product concept of "switching profiles" from the main workspace UI.
 - Keep `profileId` as explicit resource/session ownership metadata, not as a global frontend mode the user must enter.
 - Allow dashboard, stream, and search workspaces from different profiles to coexist in one tab strip and stay active concurrently.
-- Preserve the current backend data model, credential persistence behavior, Wails bindings, and `.pulsardesk.json` shape unless implementation exposes a concrete backend gap.
+- Preserve the current backend data model, credential persistence behavior, Wails bindings, `.pulsardesk.json` path precedence, and file shape unless implementation exposes a concrete backend gap.
 
 Success means:
 

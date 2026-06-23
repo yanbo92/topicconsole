@@ -22,13 +22,29 @@ func Dir() (string, error) {
 	return dir, nil
 }
 
-// ConnectionsFilePath returns the path to .pulsardesk.json.
+// ConnectionsFilePath returns the path to the connection config file.
+// If the current working directory already has .pulsardesk.json, use it for
+// both reads and writes. Otherwise fall back to $HOME/.pulsardesk.json.
 func ConnectionsFilePath() (string, error) {
-	dir, err := Dir()
+	const filename = ".pulsardesk.json"
+	wd, err := os.Getwd()
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("working dir: %w", err)
 	}
-	return filepath.Join(dir, ".pulsardesk.json"), nil
+	localPath := filepath.Join(wd, filename)
+	if info, err := os.Stat(localPath); err == nil {
+		if info.IsDir() {
+			return "", fmt.Errorf("local config is a directory: %s", localPath)
+		}
+		return localPath, nil
+	} else if !os.IsNotExist(err) {
+		return "", fmt.Errorf("stat local config: %w", err)
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("user home dir: %w", err)
+	}
+	return filepath.Join(home, filename), nil
 }
 
 // PluginsFilePath returns the path to plugins.json.

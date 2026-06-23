@@ -33,7 +33,7 @@ This file is the map, not the manual. Start here, then follow the links that mat
 - Treat `frontend/wailsjs/` as generated output. Do not hand-edit it.
 - Frontend code should import Wails bindings via `frontend/src/shared/api/index.ts`, not directly from generated files.
 - Persist user config through `internal/config` and `internal/profile`; do not add repo-local state for runtime user data.
-- Pulsar tokens and Schema Registry passwords are stored plainly in `.pulsardesk.json`; do not add separate secret stores.
+- Pulsar tokens and Schema Registry passwords are stored plainly in `.pulsardesk.json`; current working directory wins when that file exists, otherwise use `$HOME/.pulsardesk.json`. Do not add separate secret stores.
 - Match the current repo shape before introducing new abstraction layers.
 - Update the docs when architecture, product behavior, or validation workflow changes.
 

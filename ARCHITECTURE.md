@@ -7,7 +7,7 @@
 - `internal/` contains the backend domain logic, persistence, broker integrations, and lifecycle managers.
 - `frontend/src/` contains the React desktop UI. `frontend/src/shared/api/index.ts` is the frontend entry point for Wails RPC bindings.
 - `frontend/wailsjs/` is generated from the Go surface and is not a hand-edited source of truth.
-- Runtime user state lives outside the repository in the OS config directory.
+- Runtime user state lives in the resolved local config file and OS config directory.
 
 ## Startup And Event Flow
 
@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
-| `internal/config` | OS config path resolution | Owns `.pulsardesk.json` and `plugins.json` locations. |
+| `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` and `plugins.json` locations. |
 | `internal/plugin` | Decoder plugin model and persistence | Plugins are stored in user config, scripts execute in the frontend JS engine. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
 | `internal/schema` | Confluent-compatible Schema Registry access and Avro decode | Registry uses an LRU cache. |
@@ -42,7 +42,8 @@
 
 ## State And Persistence
 
-- Saved Pulsar connection configs, topic groups, pinned topics, credential metadata, Pulsar bearer tokens, and Schema Registry passwords are stored in `.pulsardesk.json` under the OS config dir.
+- Saved Pulsar connection configs, topic groups, pinned topics, credential metadata, Pulsar bearer tokens, and Schema Registry passwords are stored in `.pulsardesk.json`.
+- If the current working directory already contains `.pulsardesk.json`, that file is used for both reads and writes; otherwise the app falls back to `$HOME/.pulsardesk.json`.
 - A saved Pulsar config persists connection endpoints plus auth mode, plaintext Pulsar tokens, TLS, and Schema Registry settings including passwords. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in config.
 - The main shell treats each saved profile as one Pulsar connection, discovers tenants and namespaces live in the left sidebar, and shows the selected namespace's topics in the main dashboard.
 - Shell navigation keeps connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar owns active-config tenant and namespace selection.
