@@ -13,7 +13,7 @@ export const baseSchema = z.object({
   srUrl: z.string(),
   srUsername: z.string(),
   srPassword: z.string(),
-  // Initial user fields (add mode only)
+  // Initial credential fields (add mode only)
   initialCredName: z.string(),
   initialCredMechanism: z.string(),
   initialCredPassword: z.string(),
@@ -25,9 +25,6 @@ export function buildSchema(isEdit: boolean) {
   if (isEdit) return baseSchema
   return baseSchema.superRefine((data, ctx) => {
     if (data.initialCredMechanism === 'NONE') return
-    if (!data.initialCredName.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Required', path: ['initialCredName'] })
-    }
     const isToken = data.initialCredMechanism === 'TOKEN'
     if (!isToken) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Unsupported auth mode', path: ['initialCredMechanism'] })
@@ -44,7 +41,7 @@ export function buildSchema(isEdit: boolean) {
 export type FormValues = z.infer<typeof baseSchema>
 
 export const credSchema = z.object({
-  credName: z.string().min(1, 'Required'),
+  credName: z.string(),
   credMechanism: z.string(),
   credPassword: z.string().min(1, 'Required'),
   credAdminAuthMode: z.string(),
@@ -56,6 +53,19 @@ export const credSchema = z.object({
 })
 
 export type CredFormValues = z.infer<typeof credSchema>
+
+export function credentialDisplayName(name: string, existingNames: string[] = []) {
+  const trimmed = name.trim()
+  if (trimmed) return trimmed
+
+  const used = new Set(existingNames.map((value) => value.trim()).filter(Boolean))
+  if (!used.has('Default')) return 'Default'
+
+  for (let i = 2; ; i += 1) {
+    const candidate = `Default ${i}`
+    if (!used.has(candidate)) return candidate
+  }
+}
 
 export function buildTestParams(values: {
   serviceURL: string

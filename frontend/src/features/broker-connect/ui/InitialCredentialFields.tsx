@@ -45,9 +45,9 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
           name="initialCredName"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('Name')}</FormLabel>
+              <FormLabel>{t('Token name (optional)')}</FormLabel>
               <FormControl>
-                <Input placeholder="admin" {...field} />
+                <Input placeholder="Default" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

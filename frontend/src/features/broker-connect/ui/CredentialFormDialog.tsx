@@ -36,9 +36,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui/select'
+import { credentialDisplayName } from '../lib/schemas'
 
 const schema = z.object({
-  name: z.string().min(1, 'Required'),
+  name: z.string(),
   mechanism: z.string(),
   password: z.string().min(1, 'Required'),
   adminAuthMode: z.string(),
@@ -145,7 +146,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
     try {
       const newCred = await AddProfileCredential(profileId, {
         id: '',
-        name: values.name,
+        name: credentialDisplayName(values.name, currentProfile.credentials?.map((c) => c.name) ?? []),
         auth,
         token: values.password,
         adminAuthMode: values.adminAuthMode,
@@ -153,9 +154,9 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
         adminToken: values.adminAuthMode === 'TOKEN' ? values.adminPassword : '',
       } as unknown as profileModel.NamedCredential) as unknown as NamedCredential
 
-      const currentProfile = profiles.find((p) => p.id === profileId)
-      if (currentProfile) {
-        upsertProfile({ ...currentProfile, credentials: [...(currentProfile.credentials ?? []), newCred] })
+      const latestProfile = profiles.find((p) => p.id === profileId)
+      if (latestProfile) {
+        upsertProfile({ ...latestProfile, credentials: [...(latestProfile.credentials ?? []), newCred] })
       }
 
       onOpenChange(false)
@@ -177,9 +178,9 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Name</FormLabel>
+                  <FormLabel>{t('Token name (optional)')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="admin" {...field} />
+                    <Input placeholder="Default" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

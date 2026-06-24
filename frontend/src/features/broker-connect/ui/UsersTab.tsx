@@ -42,7 +42,7 @@ import {
 } from '@shared/api'
 import { useProfileStore, type NamedCredential, type Profile } from '@entities/profile'
 import { useI18n } from '@/shared/lib/i18n'
-import { credSchema, type CredFormValues } from '../lib/schemas'
+import { credSchema, credentialDisplayName, type CredFormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 
 interface UsersTabProps {
@@ -151,7 +151,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
     try {
       const newCred = await AddProfileCredential(profile.id, {
         id: '',
-        name: values.credName,
+        name: credentialDisplayName(values.credName, credentials.map((c) => c.name)),
         auth,
         token: values.credPassword,
         adminAuthMode: values.credAdminAuthMode,
@@ -270,7 +270,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
         {!addingCred ? (
           <Button variant="ghost" size="sm" className="h-8 gap-1" onClick={() => setAddingCred(true)}>
             <Plus className="h-3.5 w-3.5" />
-            Add user
+            {t('Add token')}
           </Button>
         ) : (
           <Form {...credForm}>
@@ -280,9 +280,9 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                 name="credName"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel>{t('Token name (optional)')}</FormLabel>
                     <FormControl>
-                      <Input className="h-8" placeholder="admin" {...field} />
+                      <Input className="h-8" placeholder="Default" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -367,9 +367,11 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
       <AlertDialog open={Boolean(credDeleteTarget)} onOpenChange={(v) => !v && setCredDeleteTarget(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete User</AlertDialogTitle>
+            <AlertDialogTitle>{t('Delete Token')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Delete user "{credDeleteTarget?.name}"? Their stored tokens will also be removed.
+              {t('Delete token "')}
+              {credDeleteTarget?.name}
+              {t('"? Its stored tokens will also be removed.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

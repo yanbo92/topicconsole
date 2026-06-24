@@ -27,7 +27,7 @@ import {
 } from '@shared/api'
 import { emptyProfile, useProfileStore, type NamedCredential, type Profile } from '@entities/profile'
 
-import { buildSchema, buildTestParams, type FormValues } from '../lib/schemas'
+import { buildSchema, buildTestParams, credentialDisplayName, type FormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 import { ConnectionFields } from './ConnectionFields'
 import { InitialCredentialFields } from './InitialCredentialFields'
@@ -167,10 +167,10 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
         savedProfile = await CreateProfile(profileData as unknown as profileModel.Profile) as unknown as Profile
       }
 
-      if (!isEdit && values.initialCredMechanism !== 'NONE' && values.initialCredName.trim()) {
+      if (!isEdit && values.initialCredMechanism !== 'NONE') {
         const newCred = await AddProfileCredential(savedProfile.id, {
           id: '',
-          name: values.initialCredName.trim(),
+          name: credentialDisplayName(values.initialCredName),
           auth: { mode: 'TOKEN' },
           token: values.initialCredPassword,
           adminAuthMode: values.initialAdminAuthMode,
@@ -256,7 +256,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
             <TabsList className="w-full shrink-0">
               <TabsTrigger value="connection" className="flex-1">{t('Connection')}</TabsTrigger>
               <TabsTrigger value="users" className="flex-1">
-                {t('Users')} {credentials.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({credentials.length})</span>}
+                {t('Tokens')} {credentials.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({credentials.length})</span>}
               </TabsTrigger>
             </TabsList>
 
