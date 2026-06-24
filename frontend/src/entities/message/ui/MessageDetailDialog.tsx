@@ -50,48 +50,47 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="flex items-center justify-between text-sm">
-            <span>Message Detail</span>
-            <span className="font-mono text-muted-foreground text-xs">
-              P{message.partition} · #{message.entryId}
-            </span>
-          </DialogTitle>
+          <DialogTitle className="text-sm">Message Detail</DialogTitle>
         </DialogHeader>
 
         <div className="flex-1 overflow-y-auto space-y-3 min-h-0 text-xs">
           {/* Meta */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1 bg-muted/30 rounded p-3">
-            <div>
+          <div className="space-y-2 bg-muted/30 rounded p-3">
+            <div className="min-w-0">
               <span className="text-muted-foreground">Topic</span>
-              <p className="font-mono font-medium">{message.topic}</p>
+              <p className="font-mono font-medium break-all">{message.topic}</p>
             </div>
-            <div>
-              <span className="text-muted-foreground">Timestamp</span>
-              <p className="font-mono">
-                {formatTimestamp(message.timestamp)}{' '}
-                <span className="text-muted-foreground">({formatRelativeTime(message.timestamp)})</span>
-              </p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Partition</span>
-              <p className="font-mono">{message.partition}</p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Entry ID</span>
-              <p className="font-mono">{message.entryId}</p>
+            <div className="grid grid-cols-3 gap-x-4 gap-y-1">
+              <div>
+                <span className="text-muted-foreground">Timestamp</span>
+                <p className="font-mono">
+                  {formatTimestamp(message.timestamp)}{' '}
+                  <span className="text-muted-foreground">({formatRelativeTime(message.timestamp)})</span>
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Partition</span>
+                <p className="font-mono">{message.partition}</p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Entry ID</span>
+                <p className="font-mono">{message.entryId}</p>
+              </div>
             </div>
           </div>
 
           {/* Key */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-muted-foreground uppercase tracking-wide">Key</span>
-              {message.key && <CopyButton text={message.key} />}
+          {message.key && (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-muted-foreground uppercase tracking-wide">Key</span>
+                <CopyButton text={message.key} />
+              </div>
+              <div className="bg-muted/30 rounded p-2 font-mono">
+                {message.key}
+              </div>
             </div>
-            <div className="bg-muted/30 rounded p-2 font-mono">
-              {message.key || <span className="text-muted-foreground/50 italic">empty</span>}
-            </div>
-          </div>
+          )}
 
           {/* Value */}
           <div className="space-y-1">
