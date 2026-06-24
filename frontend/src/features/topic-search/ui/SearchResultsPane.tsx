@@ -28,7 +28,9 @@ function matchToMessage(m: SearchMatch): PulsarMessage {
   return {
     topic: m.topic,
     partition: m.partition,
+    ledgerId: m.ledgerId,
     entryId: m.entryId,
+    batchIdx: m.batchIdx,
     key: m.key,
     value: m.value,
     timestamp: m.timestamp,

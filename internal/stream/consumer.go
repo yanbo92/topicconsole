@@ -122,7 +122,9 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) stri
 		emit(PulsarMessage{
 			Topic:     msg.Topic(),
 			Partition: pulsarPartition(msg.ID()),
+			LedgerID:  msg.ID().LedgerID(),
 			EntryID:   msg.ID().EntryID(),
+			BatchIdx:  msg.ID().BatchIdx(),
 			Key:       msg.Key(),
 			Value:     decode(msg.Payload()),
 			Timestamp: msg.PublishTime(),

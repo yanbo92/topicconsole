@@ -224,7 +224,9 @@ func (s *SearchSession) scanLoop(
 				emit(matchPrefix, SearchMatch{
 					Topic:     msg.Topic(),
 					Partition: pulsarPartition(msg.ID()),
+					LedgerID:  msg.ID().LedgerID(),
 					EntryID:   msg.ID().EntryID(),
+					BatchIdx:  msg.ID().BatchIdx(),
 					Key:       rawKey,
 					Value:     displayValue,
 					Timestamp: publishTime,

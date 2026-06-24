@@ -1,7 +1,9 @@
 export interface PulsarMessage {
   topic: string
   partition: number
+  ledgerId: number
   entryId: number
+  batchIdx: number
   key: string
   value: string
   timestamp: string // ISO 8601

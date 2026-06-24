@@ -1,7 +1,9 @@
 export interface SearchMatch {
   topic: string
   partition: number
+  ledgerId: number
   entryId: number
+  batchIdx: number
   key: string
   value: string
   timestamp: string

@@ -5,7 +5,9 @@ type Comparator = (a: PulsarMessage, b: PulsarMessage) => number
 
 function comparePartitionEntry(a: PulsarMessage, b: PulsarMessage): number {
   if (a.partition !== b.partition) return a.partition - b.partition
-  return a.entryId - b.entryId
+  if (a.ledgerId !== b.ledgerId) return a.ledgerId - b.ledgerId
+  if (a.entryId !== b.entryId) return a.entryId - b.entryId
+  return a.batchIdx - b.batchIdx
 }
 
 function compareTimestamp(a: PulsarMessage, b: PulsarMessage): number {

@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { formatTimestamp } from '@shared/lib/formatters'
 import { cn } from '@/shared/lib/utils'
+import { formatFullMessageId, formatMessageEntry } from '../lib/formatMessageId'
 import type { PulsarMessage } from '../model/types'
 
 interface Props {
@@ -34,8 +35,11 @@ export const MessageRow = memo(function MessageRow({
       )}
       onClick={onClick}
     >
-      <span className="font-mono text-muted-foreground tabular-nums truncate pr-2">
-        P{message.partition} · #{message.entryId}
+      <span
+        className="font-mono text-muted-foreground tabular-nums truncate pr-2"
+        title={`Message ID ${formatFullMessageId(message)}`}
+      >
+        {formatMessageEntry(message)}
       </span>
       <span className="text-muted-foreground/70 tabular-nums truncate pr-2">
         {formatTimestamp(message.timestamp)}

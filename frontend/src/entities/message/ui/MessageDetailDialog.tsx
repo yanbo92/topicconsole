@@ -10,6 +10,7 @@ import {
 } from '@/shared/ui/dialog'
 import { JsonHighlight } from '@/shared/ui/json-highlight'
 import { formatTimestamp, formatRelativeTime } from '@shared/lib/formatters'
+import { formatFullMessageId } from '../lib/formatMessageId'
 import type { PulsarMessage } from '../model/types'
 
 interface Props {
@@ -60,8 +61,8 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
               <span className="text-muted-foreground">Topic</span>
               <p className="font-mono font-medium break-all">{message.topic}</p>
             </div>
-            <div className="grid grid-cols-3 gap-x-4 gap-y-1">
-              <div>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+              <div className="sm:col-span-2">
                 <span className="text-muted-foreground">Timestamp</span>
                 <p className="font-mono">
                   {formatTimestamp(message.timestamp)}{' '}
@@ -73,8 +74,22 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
                 <p className="font-mono">{message.partition}</p>
               </div>
               <div>
+                <span className="text-muted-foreground">Ledger ID</span>
+                <p className="font-mono">{message.ledgerId}</p>
+              </div>
+              <div>
                 <span className="text-muted-foreground">Entry ID</span>
                 <p className="font-mono">{message.entryId}</p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Batch Index</span>
+                <p className="font-mono">
+                  {message.batchIdx >= 0 ? message.batchIdx : <span className="text-muted-foreground/50">—</span>}
+                </p>
+              </div>
+              <div className="sm:col-span-4">
+                <span className="text-muted-foreground">Message ID</span>
+                <p className="font-mono">{formatFullMessageId(message)}</p>
               </div>
             </div>
           </div>

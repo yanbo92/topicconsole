@@ -18,11 +18,13 @@ export function exportAsJson(messages: PulsarMessage[], topic: string) {
 
 export function exportAsCsv(messages: PulsarMessage[], topic: string) {
   const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
-  const header = 'partition,entryId,timestamp,key,value,headers'
+  const header = 'partition,ledgerId,entryId,batchIdx,timestamp,key,value,headers'
   const rows = messages.map((m) =>
     [
       m.partition,
+      m.ledgerId,
       m.entryId,
+      m.batchIdx,
       escape(m.timestamp),
       escape(m.key),
       escape(m.value),
