@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
@@ -19,7 +19,7 @@ interface Props {
   onOpenChange: (v: boolean) => void
 }
 
-function CopyButton({ text }: { text: string }) {
+function CopyButton({ text, title = 'Copy' }: { text: string; title?: string }) {
   const [copied, setCopied] = useState(false)
   const handleCopy = () => {
     navigator.clipboard.writeText(text).then(() => {
@@ -28,9 +28,18 @@ function CopyButton({ text }: { text: string }) {
     })
   }
   return (
-    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={handleCopy}>
+    <Button variant="ghost" size="icon" className="h-6 w-6" title={title} aria-label={title} onClick={handleCopy}>
       {copied ? <Check className="h-3 w-3 text-green-500" /> : <Copy className="h-3 w-3" />}
     </Button>
+  )
+}
+
+function MetadataField({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`min-w-0 bg-background/70 px-2.5 py-2 ${className}`}>
+      <span className="block text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{label}</span>
+      <p className="mt-1 truncate font-mono text-[11px] leading-5 text-foreground">{children}</p>
+    </div>
   )
 }
 
@@ -46,6 +55,7 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
   if (!message) return null
 
   const prettyValue = prettyJson(message.value)
+  const messageId = formatFullMessageId(message)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -56,41 +66,39 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
 
         <div className="flex-1 overflow-y-auto space-y-3 min-h-0 text-xs">
           {/* Meta */}
-          <div className="space-y-2 bg-muted/30 rounded p-3">
-            <div className="min-w-0">
-              <span className="text-muted-foreground">Topic</span>
-              <p className="font-mono font-medium break-all">{message.topic}</p>
+          <div className="rounded-md border border-border/60 bg-muted/20 p-3">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(160px,auto)]">
+              <div className="min-w-0">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Topic</span>
+                  <CopyButton text={message.topic} title="Copy topic" />
+                </div>
+                <p className="rounded bg-background/70 px-2 py-1.5 font-mono text-[11px] leading-5 break-all">
+                  {message.topic}
+                </p>
+              </div>
+              <div className="min-w-0">
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Message ID</span>
+                  <CopyButton text={messageId} title="Copy message ID" />
+                </div>
+                <p className="rounded bg-background/70 px-2 py-1.5 font-mono text-[11px] leading-5">
+                  {messageId}
+                </p>
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-              <div className="sm:col-span-2">
-                <span className="text-muted-foreground">Timestamp</span>
-                <p className="font-mono">
-                  {formatTimestamp(message.timestamp)}{' '}
-                  <span className="text-muted-foreground">({formatRelativeTime(message.timestamp)})</span>
-                </p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Partition</span>
-                <p className="font-mono">{message.partition}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Ledger ID</span>
-                <p className="font-mono">{message.ledgerId}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Entry ID</span>
-                <p className="font-mono">{message.entryId}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Batch Index</span>
-                <p className="font-mono">
-                  {message.batchIdx >= 0 ? message.batchIdx : <span className="text-muted-foreground/50">—</span>}
-                </p>
-              </div>
-              <div className="sm:col-span-4">
-                <span className="text-muted-foreground">Message ID</span>
-                <p className="font-mono">{formatFullMessageId(message)}</p>
-              </div>
+
+            <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-md border border-border/50 bg-border/50 gap-px sm:grid-cols-6">
+              <MetadataField label="Timestamp" className="col-span-2 sm:col-span-2">
+                {formatTimestamp(message.timestamp)}{' '}
+                <span className="text-muted-foreground">({formatRelativeTime(message.timestamp)})</span>
+              </MetadataField>
+              <MetadataField label="Partition">{message.partition}</MetadataField>
+              <MetadataField label="Ledger ID">{message.ledgerId}</MetadataField>
+              <MetadataField label="Entry ID">{message.entryId}</MetadataField>
+              <MetadataField label="Batch Index">
+                {message.batchIdx >= 0 ? message.batchIdx : <span className="text-muted-foreground/50">—</span>}
+              </MetadataField>
             </div>
           </div>
 
