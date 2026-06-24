@@ -12,7 +12,7 @@ type SearchRequest struct {
 	TimestampTo   *int64  `json:"timestampTo"`   // unix ms; filters Pulsar message publish time
 	MaxResults    int     `json:"maxResults"`    // default 1000
 	MaxScan       int64   `json:"maxScan"`       // default 1_000_000
-	UseRegex      bool    `json:"useRegex"`
+	ValueMode     string  `json:"valueMode"`     // contains, jsonpath, or jmespath
 }
 
 // SearchProgress is emitted periodically during a search scan.

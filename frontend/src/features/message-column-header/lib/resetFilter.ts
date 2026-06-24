@@ -17,7 +17,7 @@ export function resetColumnFilter(
     case 'key':
       return { ...filter, key: '' }
     case 'value':
-      return { ...filter, value: '' }
+      return { ...filter, value: '', valueMode: EMPTY_COLUMN_FILTER.valueMode }
   }
 }
 

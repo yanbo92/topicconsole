@@ -6,6 +6,7 @@ import type { PulsarMessage } from '../model/types'
 
 interface Props {
   message: PulsarMessage
+  displayValue?: string
   style?: React.CSSProperties
   showKey?: boolean
   onClick?: () => void
@@ -17,11 +18,13 @@ export const MESSAGE_GRID_WITHOUT_KEY = '104px 168px 1fr'
 
 export const MessageRow = memo(function MessageRow({
   message,
+  displayValue,
   style,
   showKey = true,
   onClick,
 }: Props) {
-  const value = message.value.length > VALUE_MAX ? message.value.slice(0, VALUE_MAX) + '…' : message.value
+  const rawValue = displayValue ?? message.value
+  const value = rawValue.length > VALUE_MAX ? rawValue.slice(0, VALUE_MAX) + '…' : rawValue
 
   return (
     <div

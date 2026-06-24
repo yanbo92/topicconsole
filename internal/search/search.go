@@ -3,15 +3,17 @@ package search
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/PaesslerAG/jsonpath"
 	"github.com/apache/pulsar-client-go/pulsar"
+	"github.com/jmespath/go-jmespath"
 	"pulsardesk/internal/pulsarconn"
 	"pulsardesk/internal/schema"
 )
@@ -32,8 +34,19 @@ type SearchSession struct {
 func (s *SearchSession) ID() string { return s.id }
 func (s *SearchSession) Stop()      { s.cancel() }
 
-// matcher checks whether a string matches the search pattern.
-type matcher func(s string) bool
+type valueMode string
+
+const (
+	valueModeContains valueMode = "contains"
+	valueModeJSONPath valueMode = "jsonpath"
+	valueModeJMESPath valueMode = "jmespath"
+)
+
+// textMatcher checks whether a plain string matches the search pattern.
+type textMatcher func(s string) bool
+
+// valueMatcher checks message value content and returns the value to display.
+type valueMatcher func(rawValue string, displayValue string) (bool, string)
 
 type publishTimeWindow struct {
 	from    time.Time
@@ -66,21 +79,127 @@ func (w publishTimeWindow) afterTo(t time.Time) bool {
 	return w.hasTo && t.After(w.to)
 }
 
-func buildMatcher(pattern string, useRegex bool) (matcher, error) {
+func buildTextMatcher(pattern string) textMatcher {
 	if pattern == "" {
-		return nil, nil
-	}
-	if useRegex {
-		re, err := regexp.Compile(pattern)
-		if err != nil {
-			return nil, fmt.Errorf("invalid regex %q: %w", pattern, err)
-		}
-		return re.MatchString, nil
+		return nil
 	}
 	lower := strings.ToLower(pattern)
 	return func(s string) bool {
 		return strings.Contains(strings.ToLower(s), lower)
+	}
+}
+
+func normalizeValueMode(mode string) (valueMode, error) {
+	switch valueMode(strings.ToLower(strings.TrimSpace(mode))) {
+	case "", valueModeContains:
+		return valueModeContains, nil
+	case valueModeJSONPath:
+		return valueModeJSONPath, nil
+	case valueModeJMESPath:
+		return valueModeJMESPath, nil
+	default:
+		return "", fmt.Errorf("unsupported value mode %q", mode)
+	}
+}
+
+func buildValueMatcher(pattern string, mode string) (valueMatcher, error) {
+	if pattern == "" {
+		return nil, nil
+	}
+	valueMode, err := normalizeValueMode(mode)
+	if err != nil {
+		return nil, err
+	}
+	if valueMode == valueModeContains {
+		contains := buildTextMatcher(pattern)
+		return func(rawValue string, displayValue string) (bool, string) {
+			if contains(rawValue) || (displayValue != rawValue && contains(displayValue)) {
+				return true, displayValue
+			}
+			return false, ""
+		}, nil
+	}
+	if valueMode == valueModeJSONPath {
+		compiled, err := jsonpath.New(pattern)
+		if err != nil {
+			return nil, fmt.Errorf("invalid JSONPath %q: %w", pattern, err)
+		}
+		return func(rawValue string, displayValue string) (bool, string) {
+			return matchProjectedValue(rawValue, displayValue, func(data any) (any, error) {
+				return compiled(context.Background(), data)
+			})
+		}, nil
+	}
+
+	compiled, err := jmespath.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("invalid JMESPath %q: %w", pattern, err)
+	}
+	return func(rawValue string, displayValue string) (bool, string) {
+		return matchProjectedValue(rawValue, displayValue, compiled.Search)
 	}, nil
+}
+
+func matchProjectedValue(
+	rawValue string,
+	displayValue string,
+	project func(data any) (any, error),
+) (bool, string) {
+	if matched, projected := projectValue(displayValue, project); matched {
+		return true, projected
+	}
+	if displayValue != rawValue {
+		return projectValue(rawValue, project)
+	}
+	return false, ""
+}
+
+func projectValue(value string, project func(data any) (any, error)) (bool, string) {
+	var data any
+	if err := json.Unmarshal([]byte(value), &data); err != nil {
+		return false, ""
+	}
+	projected, err := project(data)
+	if err != nil || !hasProjectedValue(projected) {
+		return false, ""
+	}
+	return true, formatProjectedValue(projected)
+}
+
+func hasProjectedValue(value any) bool {
+	switch v := value.(type) {
+	case nil:
+		return false
+	case bool:
+		return v
+	case string:
+		return strings.TrimSpace(v) != ""
+	case []any:
+		for _, item := range v {
+			if hasProjectedValue(item) {
+				return true
+			}
+		}
+		return false
+	case map[string]any:
+		return len(v) > 0
+	default:
+		return true
+	}
+}
+
+func formatProjectedValue(value any) string {
+	if items, ok := value.([]any); ok && len(items) == 1 {
+		return formatProjectedValue(items[0])
+	}
+	if s, ok := value.(string); ok {
+		return s
+	}
+	b, err := json.Marshal(value)
+	if err != nil {
+		return fmt.Sprint(value)
+	}
+	return string(b)
 }
 
 // newSearchSession creates and starts a Pulsar reader-backed search session.
@@ -98,11 +217,8 @@ func newSearchSession(
 		return nil, err
 	}
 
-	keyMatcher, err := buildMatcher(req.KeyPattern, req.UseRegex)
-	if err != nil {
-		return nil, err
-	}
-	valueMatcher, err := buildMatcher(req.ValuePattern, req.UseRegex)
+	keyMatcher := buildTextMatcher(req.KeyPattern)
+	valueMatcher, err := buildValueMatcher(req.ValuePattern, req.ValueMode)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +261,8 @@ func (s *SearchSession) scanLoop(
 	ctx context.Context,
 	req SearchRequest,
 	timeWindow publishTimeWindow,
-	keyMatch, valueMatch matcher,
+	keyMatch textMatcher,
+	valueMatch valueMatcher,
 	decode func([]byte) string,
 	emit EmitFunc,
 ) {
@@ -210,29 +327,28 @@ func (s *SearchSession) scanLoop(
 
 		rawKey := msg.Key()
 		rawValue := safeString(msg.Payload())
+		displayValue := decode(msg.Payload())
+		matchValue := displayValue
 
 		keyMatched := keyMatch == nil || keyMatch(rawKey)
-		valueMatched := valueMatch == nil || valueMatch(rawValue)
+		valueMatched := true
+		if valueMatch != nil {
+			valueMatched, matchValue = valueMatch(rawValue, displayValue)
+		}
 
 		if keyMatched && valueMatched {
-			displayValue := decode(msg.Payload())
-			if valueMatch != nil && displayValue != rawValue {
-				valueMatched = valueMatch(displayValue)
-			}
-			if keyMatched && valueMatched {
-				matched++
-				emit(matchPrefix, SearchMatch{
-					Topic:     msg.Topic(),
-					Partition: pulsarPartition(msg.ID()),
-					LedgerID:  msg.ID().LedgerID(),
-					EntryID:   msg.ID().EntryID(),
-					BatchIdx:  msg.ID().BatchIdx(),
-					Key:       rawKey,
-					Value:     displayValue,
-					Timestamp: publishTime,
-					Headers:   convertProperties(msg.Properties()),
-				})
-			}
+			matched++
+			emit(matchPrefix, SearchMatch{
+				Topic:     msg.Topic(),
+				Partition: pulsarPartition(msg.ID()),
+				LedgerID:  msg.ID().LedgerID(),
+				EntryID:   msg.ID().EntryID(),
+				BatchIdx:  msg.ID().BatchIdx(),
+				Key:       rawKey,
+				Value:     matchValue,
+				Timestamp: publishTime,
+				Headers:   convertProperties(msg.Properties()),
+			})
 		}
 
 		if scanned%progressInterval == 0 {

@@ -21,7 +21,12 @@ import {
   MessageDetailDialog,
 } from '@entities/message'
 import type { PulsarMessage, SortField } from '@entities/message'
-import { applyColumnFilter, DEFAULT_SORT, EMPTY_COLUMN_FILTER } from '@entities/message'
+import {
+  applyColumnFilter,
+  DEFAULT_SORT,
+  EMPTY_COLUMN_FILTER,
+  getMessageDisplayValue,
+} from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
 import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
 import { ProduceDialog } from '@features/message-produce'
@@ -328,6 +333,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 <MessageRow
                   key={vItem.key}
                   message={msg}
+                  displayValue={getMessageDisplayValue(msg, filter)}
                   showKey={showKeyColumn}
                   style={{
                     position: 'absolute',

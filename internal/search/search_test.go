@@ -61,3 +61,64 @@ func TestPublishTimeWindowBoundsAreInclusive(t *testing.T) {
 		t.Fatal("time after to should be outside range")
 	}
 }
+
+func TestBuildValueMatcherContainsUsesDecodedDisplayValue(t *testing.T) {
+	match, err := buildValueMatcher("Decoded", "contains")
+	if err != nil {
+		t.Fatalf("buildValueMatcher: %v", err)
+	}
+
+	matched, display := match("raw bytes", `{"message":"Decoded payload"}`)
+	if !matched {
+		t.Fatal("expected decoded display value to match")
+	}
+	if display != `{"message":"Decoded payload"}` {
+		t.Fatalf("display = %q, want decoded payload", display)
+	}
+}
+
+func TestBuildValueMatcherJSONPathProjectsValue(t *testing.T) {
+	match, err := buildValueMatcher("$.needle.trace", "jsonpath")
+	if err != nil {
+		t.Fatalf("buildValueMatcher: %v", err)
+	}
+
+	matched, display := match(`{"needle":{"trace":"jsonpath-target"}}`, `{"needle":{"trace":"jsonpath-target"}}`)
+	if !matched {
+		t.Fatal("expected JSONPath expression to match")
+	}
+	if display != "jsonpath-target" {
+		t.Fatalf("display = %q, want jsonpath-target", display)
+	}
+
+	matched, _ = match(`{"other":{"trace":"miss"}}`, `{"other":{"trace":"miss"}}`)
+	if matched {
+		t.Fatal("expected missing JSONPath projection not to match")
+	}
+}
+
+func TestBuildValueMatcherJMESPathProjectsValue(t *testing.T) {
+	match, err := buildValueMatcher("needle.trace", "jmespath")
+	if err != nil {
+		t.Fatalf("buildValueMatcher: %v", err)
+	}
+
+	matched, display := match(`{"needle":{"trace":"jmespath-target"}}`, `{"needle":{"trace":"jmespath-target"}}`)
+	if !matched {
+		t.Fatal("expected JMESPath expression to match")
+	}
+	if display != "jmespath-target" {
+		t.Fatalf("display = %q, want jmespath-target", display)
+	}
+
+	matched, _ = match(`{"other":{"trace":"miss"}}`, `{"other":{"trace":"miss"}}`)
+	if matched {
+		t.Fatal("expected missing JMESPath projection not to match")
+	}
+}
+
+func TestBuildValueMatcherRejectsInvalidMode(t *testing.T) {
+	if _, err := buildValueMatcher("value", "regex"); err == nil {
+		t.Fatal("expected unsupported value mode error")
+	}
+}

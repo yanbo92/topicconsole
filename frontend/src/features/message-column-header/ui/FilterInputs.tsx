@@ -1,5 +1,18 @@
 import { Input } from '@/shared/ui/input'
-import type { ColumnFilterState, EntryFilter, TimestampFilter, SortField } from '@entities/message'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
+import type {
+  ColumnFilterState,
+  EntryFilter,
+  TimestampFilter,
+  SortField,
+  ValueFilterMode,
+} from '@entities/message'
 
 interface Props {
   field: SortField
@@ -14,10 +27,22 @@ export function FilterInputs({ field, filter, onChange }: Props) {
     case 'timestamp':
       return <TimestampInputs value={filter.timestamp} onChange={(v) => onChange({ ...filter, timestamp: v })} />
     case 'key':
-      return <TextInput value={filter.key} onChange={(v) => onChange({ ...filter, key: v })} placeholder="key (regex)…" />
+      return <TextInput value={filter.key} onChange={(v) => onChange({ ...filter, key: v })} placeholder="key contains…" />
     case 'value':
-      return <TextInput value={filter.value} onChange={(v) => onChange({ ...filter, value: v })} placeholder="value (regex)…" />
+      return <ValueInput filter={filter} onChange={onChange} />
   }
+}
+
+const VALUE_MODE_LABELS: Record<ValueFilterMode, string> = {
+  contains: 'Contains',
+  jsonpath: 'JSONPath',
+  jmespath: 'JMESPath',
+}
+
+const VALUE_MODE_PLACEHOLDERS: Record<ValueFilterMode, string> = {
+  contains: 'value contains…',
+  jsonpath: '$.user.name',
+  jmespath: 'user.name',
 }
 
 function EntryInputs({
@@ -103,5 +128,40 @@ function TextInput({
       placeholder={placeholder}
       className="h-6 text-xs font-mono"
     />
+  )
+}
+
+function ValueInput({
+  filter,
+  onChange,
+}: {
+  filter: ColumnFilterState
+  onChange: (next: ColumnFilterState) => void
+}) {
+  const mode = filter.valueMode ?? 'contains'
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Select
+        value={mode}
+        onValueChange={(value) => onChange({ ...filter, valueMode: value as ValueFilterMode })}
+      >
+        <SelectTrigger className="h-6 text-xs">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {(Object.keys(VALUE_MODE_LABELS) as ValueFilterMode[]).map((value) => (
+            <SelectItem key={value} value={value} className="text-xs">
+              {VALUE_MODE_LABELS[value]}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <TextInput
+        value={filter.value}
+        onChange={(value) => onChange({ ...filter, value })}
+        placeholder={VALUE_MODE_PLACEHOLDERS[mode]}
+      />
+    </div>
   )
 }

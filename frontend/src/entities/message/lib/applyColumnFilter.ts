@@ -1,13 +1,14 @@
+import { JSONPath } from 'jsonpath-plus'
+import { search as jmespathSearch } from 'jmespath'
 import type { PulsarMessage } from '../model/types'
-import type { ColumnFilterState, EntryFilter, TimestampFilter } from '../model/filter'
+import type {
+  ColumnFilterState,
+  EntryFilter,
+  TimestampFilter,
+  ValueFilterMode,
+} from '../model/filter'
 
-function tryRegex(pattern: string): RegExp | null {
-  try {
-    return new RegExp(pattern, 'i')
-  } catch {
-    return null
-  }
-}
+type JsonPathInput = null | boolean | number | string | object | unknown[]
 
 function parseIntOrNaN(value: string): number {
   const trimmed = value.trim()
@@ -45,9 +46,92 @@ function matchesTimestamp(msg: PulsarMessage, f: TimestampFilter): boolean {
 }
 
 function matchesText(field: string, pattern: string): boolean {
+  const trimmed = pattern.trim()
+  if (trimmed === '') return true
+  return field.toLowerCase().includes(trimmed.toLowerCase())
+}
+
+interface JsonParseResult {
+  ok: boolean
+  json: unknown
+}
+
+function parseValueJson(value: string): JsonParseResult {
+  try {
+    return { ok: true, json: JSON.parse(value) }
+  } catch {
+    return { ok: false, json: null }
+  }
+}
+
+function hasProjectedValue(value: unknown): boolean {
+  if (value == null || value === false) return false
+  if (typeof value === 'string') return value.trim() !== ''
+  if (Array.isArray(value)) return value.some(hasProjectedValue)
+  if (typeof value === 'object') return Object.keys(value).length > 0
+  return true
+}
+
+function formatProjectedValue(value: unknown): string {
+  if (Array.isArray(value) && value.length === 1) return formatProjectedValue(value[0])
+  if (typeof value === 'string') return value
+  return JSON.stringify(value)
+}
+
+function readProjectedValue(
+  json: unknown,
+  expression: string,
+  mode: Exclude<ValueFilterMode, 'contains'>,
+): unknown {
+  if (mode === 'jsonpath') {
+    return JSONPath({
+      path: expression,
+      json: json as JsonPathInput,
+      wrap: true,
+      eval: 'safe',
+      ignoreEvalErrors: true,
+    })
+  }
+  return jmespathSearch(json, expression)
+}
+
+function getValueMode(filter: ColumnFilterState): ValueFilterMode {
+  return filter.valueMode ?? 'contains'
+}
+
+function matchesValue(value: string, filter: ColumnFilterState): boolean {
+  const pattern = filter.value.trim()
   if (pattern === '') return true
-  const re = tryRegex(pattern)
-  return re ? re.test(field) : field.toLowerCase().includes(pattern.toLowerCase())
+  const mode = getValueMode(filter)
+  if (mode === 'contains') return matchesText(value, pattern)
+
+  const parsed = parseValueJson(value)
+  if (!parsed.ok) return false
+
+  try {
+    return hasProjectedValue(readProjectedValue(parsed.json, pattern, mode))
+  } catch {
+    return false
+  }
+}
+
+export function getMessageDisplayValue(
+  message: PulsarMessage,
+  filter: ColumnFilterState,
+): string {
+  const expression = filter.value.trim()
+  const mode = getValueMode(filter)
+  if (mode === 'contains' || expression === '') return message.value
+
+  const parsed = parseValueJson(message.value)
+  if (!parsed.ok) return ''
+
+  try {
+    const result = readProjectedValue(parsed.json, expression, mode)
+    return hasProjectedValue(result) ? formatProjectedValue(result) : ''
+  } catch {
+    return ''
+  }
 }
 
 export function applyColumnFilter(
@@ -59,6 +143,6 @@ export function applyColumnFilter(
       matchesEntry(msg, filter.entry) &&
       matchesTimestamp(msg, filter.timestamp) &&
       matchesText(msg.key, filter.key) &&
-      matchesText(msg.value, filter.value),
+      matchesValue(msg.value, filter),
   )
 }

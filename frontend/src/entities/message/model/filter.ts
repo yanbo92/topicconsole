@@ -1,3 +1,5 @@
+export type ValueFilterMode = 'contains' | 'jsonpath' | 'jmespath'
+
 export interface EntryFilter {
   partition: string
   entryIdMin: string
@@ -14,6 +16,7 @@ export interface ColumnFilterState {
   timestamp: TimestampFilter
   key: string
   value: string
+  valueMode: ValueFilterMode
 }
 
 export const EMPTY_COLUMN_FILTER: ColumnFilterState = {
@@ -21,6 +24,7 @@ export const EMPTY_COLUMN_FILTER: ColumnFilterState = {
   timestamp: { from: '', to: '' },
   key: '',
   value: '',
+  valueMode: 'contains',
 }
 
 export function isEntryFilterActive(f: EntryFilter): boolean {

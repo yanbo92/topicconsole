@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { Loader2, Search } from 'lucide-react'
 
 import { useI18n } from '@/shared/lib/i18n'
@@ -12,9 +12,16 @@ import {
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { Input } from '@/shared/ui/input'
-import { Checkbox } from '@/shared/ui/checkbox'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select'
 
 import { StartSearch, type search } from '@shared/api'
+import type { ValueFilterMode } from '@entities/message'
 import { useSearchStore } from '@entities/search'
 
 interface Props {
@@ -34,7 +41,7 @@ export function SearchDialog({
 }: Props) {
   const [keyPattern, setKeyPattern] = useState('')
   const [valuePattern, setValuePattern] = useState('')
-  const [useRegex, setUseRegex] = useState(false)
+  const [valueMode, setValueMode] = useState<ValueFilterMode>('contains')
   const [timestampFrom, setTimestampFrom] = useState('')
   const [timestampTo, setTimestampTo] = useState('')
   const [maxResults, setMaxResults] = useState('1000')
@@ -49,24 +56,9 @@ export function SearchDialog({
   const hasTimeBound = timestampFrom !== '' || timestampTo !== ''
   const hasCriteria = hasPattern || hasTimeBound
 
-  const regexError = useMemo(() => {
-    if (!useRegex) return null
-    try {
-      if (keyPattern) new RegExp(keyPattern)
-      if (valuePattern) new RegExp(valuePattern)
-      return null
-    } catch (e) {
-      return String(e)
-    }
-  }, [keyPattern, valuePattern, useRegex])
-
   const handleStart = async () => {
     if (!hasCriteria) {
       setError('At least one pattern or publish time bound is required')
-      return
-    }
-    if (regexError) {
-      setError(regexError)
       return
     }
 
@@ -93,7 +85,7 @@ export function SearchDialog({
         timestampTo: toMs,
         maxResults: parseInt(maxResults, 10) || 1000,
         maxScan: parseInt(maxScan, 10) || 1_000_000,
-        useRegex,
+        valueMode,
       }
 
       const sessionId = await StartSearch(profileId, req)
@@ -133,7 +125,7 @@ export function SearchDialog({
           <div className="space-y-1.5">
             <Label className="text-xs">{t('Key Pattern')}</Label>
             <Input
-              placeholder={useRegex ? t('Regex pattern...') : t('Substring...')}
+              placeholder={t('key contains…')}
               value={keyPattern}
               onChange={(e) => setKeyPattern(e.target.value)}
               className="h-8 text-xs font-mono"
@@ -142,22 +134,23 @@ export function SearchDialog({
 
           <div className="space-y-1.5">
             <Label className="text-xs">{t('Value Pattern')}</Label>
+            <Select value={valueMode} onValueChange={(value) => setValueMode(value as ValueFilterMode)}>
+              <SelectTrigger className="h-8 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="contains" className="text-xs">{t('Contains')}</SelectItem>
+                <SelectItem value="jsonpath" className="text-xs">{t('JSONPath')}</SelectItem>
+                <SelectItem value="jmespath" className="text-xs">{t('JMESPath')}</SelectItem>
+              </SelectContent>
+            </Select>
             <Input
-              placeholder={useRegex ? t('Regex pattern...') : t('Substring...')}
+              placeholder={valueMode === 'contains' ? t('value contains…') : valueMode === 'jsonpath' ? '$.user.name' : 'user.name'}
               value={valuePattern}
               onChange={(e) => setValuePattern(e.target.value)}
               className="h-8 text-xs font-mono"
             />
           </div>
-
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer select-none">
-            <Checkbox
-              checked={useRegex}
-              onCheckedChange={(v) => setUseRegex(v === true)}
-              className="h-3.5 w-3.5"
-            />
-            {t('Use Regex')}
-          </label>
 
           <div className="space-y-1.5">
             <Label className="text-xs">{t('Publish Time Range')}</Label>
@@ -211,7 +204,7 @@ export function SearchDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {t('Cancel')}
           </Button>
-          <Button onClick={handleStart} disabled={loading || !hasCriteria || !!regexError}>
+          <Button onClick={handleStart} disabled={loading || !hasCriteria}>
             {loading && <Loader2 className="animate-spin" />}
             {t('Start Search')}
           </Button>
