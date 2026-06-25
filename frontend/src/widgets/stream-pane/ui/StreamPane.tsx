@@ -206,9 +206,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
     <div className="flex flex-1 min-h-0 flex-col">
       {/* Toolbar */}
       <div className="flex items-center gap-2 border-b border-border px-3 py-1.5 text-xs shrink-0">
-        <span className="font-mono text-foreground/80 font-medium">{session.topic}</span>
+        <span className="font-medium text-foreground/80">{session.profileName}</span>
         <span className="text-muted-foreground">·</span>
-        <span className="text-muted-foreground">{session.profileName}</span>
+        <span className="font-mono text-muted-foreground">{session.topic}</span>
         <span className="text-muted-foreground">·</span>
         <span className="text-muted-foreground capitalize">
           {session.mode === 'consumer' ? `subscription: ${session.subscriptionName}` : session.startPosition}
