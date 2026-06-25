@@ -224,7 +224,6 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
               <div className="space-y-2 px-3">
                 <div className="flex items-center gap-2">
                   <Input
-                    type="password"
                     placeholder={t('New token')}
                     className="h-7 text-xs flex-1"
                     value={updatePassword}
@@ -253,7 +252,6 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                 {cred.adminAuthMode === 'TOKEN' && (
                   <div className="flex items-center gap-2">
                     <Input
-                      type="password"
                       placeholder={t('New admin token')}
                       className="h-7 text-xs flex-1"
                       value={updateAdminPassword}
@@ -296,7 +294,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                   <FormItem>
                     <FormLabel>Bearer Token</FormLabel>
                     <FormControl>
-                      <Input type="password" className="h-8" {...field} />
+                      <Input className="h-8" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -334,7 +332,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
                     <FormItem>
                       <FormLabel>Admin Bearer Token</FormLabel>
                       <FormControl>
-                        <Input type="password" className="h-8" {...field} />
+                        <Input className="h-8" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

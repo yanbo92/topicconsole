@@ -196,7 +196,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
                     <span className="text-muted-foreground">(stored in .pulsardesk.json)</span>
                   </FormLabel>
                   <FormControl>
-                    <Input type="password" {...field} />
+                    <Input {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -233,7 +233,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
                   <FormItem>
                     <FormLabel>Admin Bearer Token</FormLabel>
                     <FormControl>
-                      <Input type="password" {...field} />
+                      <Input {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

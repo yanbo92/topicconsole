@@ -88,7 +88,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
                 <span className="text-muted-foreground">{t('(stored in .pulsardesk.json)')}</span>
               </FormLabel>
               <FormControl>
-                <Input type="password" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -132,7 +132,7 @@ export function InitialCredentialFields({ form }: InitialCredentialFieldsProps) 
                 <span className="text-muted-foreground">{t('(stored in .pulsardesk.json)')}</span>
               </FormLabel>
               <FormControl>
-                <Input type="password" {...field} />
+                <Input {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
