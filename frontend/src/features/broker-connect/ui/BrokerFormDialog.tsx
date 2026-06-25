@@ -44,7 +44,7 @@ function serviceURLFor(profile?: Profile) {
 }
 
 function adminURLFor(profile?: Profile) {
-  return profile?.pulsar?.adminURL ?? 'http://localhost:18081'
+  return profile?.pulsar?.adminURL ?? 'http://localhost:8080'
 }
 
 export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {

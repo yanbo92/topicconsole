@@ -102,7 +102,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
     try {
       await TestConnectionDirect(
         currentProfile.pulsar?.serviceURL ?? 'pulsar://localhost:6650',
-        currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentProfile.pulsar?.adminURL ?? 'http://localhost:8080',
         currentProfile.tls as unknown as profileModel.TLSConfig,
         buildAuthConfig(values),
         values.password,
@@ -128,7 +128,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
     try {
       await TestConnectionDirect(
         currentProfile.pulsar?.serviceURL ?? 'pulsar://localhost:6650',
-        currentProfile.pulsar?.adminURL ?? 'http://localhost:18081',
+        currentProfile.pulsar?.adminURL ?? 'http://localhost:8080',
         currentProfile.tls as unknown as profileModel.TLSConfig,
         auth,
         values.password,

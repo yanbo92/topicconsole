@@ -114,7 +114,7 @@ export function UsersTab({ profile, credentials, activeCredentialID }: UsersTabP
     mode === 'TOKEN' ? { mode: 'TOKEN' } : { mode: 'NONE' }
   ) as unknown as profileModel.AuthConfig
 
-  const currentAdminURL = profile.pulsar?.adminURL ?? 'http://localhost:18081'
+  const currentAdminURL = profile.pulsar?.adminURL ?? 'http://localhost:8080'
   const currentServiceURL = profile.pulsar?.serviceURL ?? 'pulsar://localhost:6650'
 
   const handleCredTest = async () => {

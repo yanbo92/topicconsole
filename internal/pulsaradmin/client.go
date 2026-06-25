@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-const DefaultAdminURL = "http://localhost:18081"
+const DefaultAdminURL = "http://localhost:8080"
 
 type Client struct {
 	baseURL    string

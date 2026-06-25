@@ -53,7 +53,7 @@ export function ConnectionFields({ form }: ConnectionFieldsProps) {
           <FormItem>
             <FormLabel>Admin URL</FormLabel>
             <FormControl>
-              <Input placeholder="http://localhost:18081" {...field} />
+              <Input placeholder="http://localhost:8080" {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
