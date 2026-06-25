@@ -160,6 +160,9 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	if p.PinnedTopics == nil {
 		p.PinnedTopics = []string{}
 	}
+	if p.CustomTenants == nil {
+		p.CustomTenants = []string{}
+	}
 	s.data.Profiles = append(s.data.Profiles, p)
 	if s.data.ActiveProfileID == "" {
 		s.data.ActiveProfileID = p.ID
@@ -183,6 +186,9 @@ func (s *Store) Update(p Profile) error {
 	}
 	if p.PinnedTopics == nil {
 		p.PinnedTopics = []string{}
+	}
+	if p.CustomTenants == nil {
+		p.CustomTenants = []string{}
 	}
 	for i := range s.data.Profiles {
 		if s.data.Profiles[i].ID == p.ID {
@@ -425,6 +431,51 @@ func (s *Store) UnpinTopic(profileID, topic string) error {
 			}
 			return nil
 		}
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// AddCustomTenant adds a user-entered tenant to a profile (trimmed, deduped).
+// It lets tokens without ListTenants permission still browse a tenant's
+// namespaces and topics.
+func (s *Store) AddCustomTenant(profileID, tenant string) error {
+	tenant = strings.TrimSpace(tenant)
+	if tenant == "" {
+		return apperr.Required("tenant")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		for _, t := range s.data.Profiles[i].CustomTenants {
+			if t == tenant {
+				return nil
+			}
+		}
+		s.data.Profiles[i].CustomTenants = append(s.data.Profiles[i].CustomTenants, tenant)
+		return s.save()
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// RemoveCustomTenant removes a user-entered tenant from a profile.
+func (s *Store) RemoveCustomTenant(profileID, tenant string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		custom := s.data.Profiles[i].CustomTenants
+		for k, t := range custom {
+			if t == tenant {
+				s.data.Profiles[i].CustomTenants = append(custom[:k], custom[k+1:]...)
+				return s.save()
+			}
+		}
+		return nil
 	}
 	return apperr.NotFound("profile", profileID)
 }
