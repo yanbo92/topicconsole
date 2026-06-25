@@ -45,7 +45,7 @@ export function ResourceTree({
       setTenantsByProfile((prev) => ({ ...prev, [profileId]: result ?? [] }))
     } catch (err) {
       setTenantsByProfile((prev) => ({ ...prev, [profileId]: [] }))
-      toast.error('Failed to load namespaces', { description: String(err) })
+      toast.error('Failed to load tenants', { description: String(err) })
     } finally {
       setLoadingTenants((prev) => ({ ...prev, [profileId]: false }))
     }
@@ -141,7 +141,7 @@ export function ResourceTree({
                   <button
                     className="rounded p-0.5 text-muted-foreground hover:bg-accent/60 disabled:opacity-50"
                     onClick={() => void loadTenants(profile.id, true)}
-                    aria-label={t('Refresh namespaces')}
+                    aria-label={t('Refresh tenants')}
                     disabled={profileLoading}
                   >
                     {profileLoading ? (
@@ -157,10 +157,10 @@ export function ResourceTree({
                     {profileLoading ? (
                       <div className="flex items-center py-1 pl-1 text-xs text-muted-foreground">
                         <Loader2 className="mr-2 h-3 w-3 animate-spin" />
-                        {t('Loading namespaces...')}
+                        {t('Loading tenants...')}
                       </div>
                     ) : tenants.length === 0 ? (
-                      <p className="px-1 py-1 text-xs text-muted-foreground">{t('No namespaces found.')}</p>
+                      <p className="px-1 py-1 text-xs text-muted-foreground">{t('No tenants found.')}</p>
                     ) : (
                       tenants.map((tenant) => {
                         const tenantKey = keyFor(profile.id, tenant)
