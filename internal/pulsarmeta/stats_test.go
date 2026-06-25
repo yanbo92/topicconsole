@@ -4,12 +4,24 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"pulsardesk/internal/pulsaradmin"
 )
 
-func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {
+// failOnStats is a shared default branch for the count-only tests: it fails the
+// test if any per-topic stats endpoint is hit, proving GetNamespaceTopicCount
+// does not fan out to /stats requests.
+func failOnStats(t *testing.T, w http.ResponseWriter, r *http.Request) {
+	t.Helper()
+	if strings.Contains(r.URL.Path, "/stats") {
+		t.Fatalf("count-only fetch must not request per-topic stats: %s %s", r.Method, r.URL.Path)
+	}
+	t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+}
+
+func TestGetNamespaceTopicCountCountsTopics(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
@@ -19,79 +31,24 @@ func TestGetNamespaceStatsCountsTopicsAndSubscriptions(t *testing.T) {
 			]`))
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
 			_, _ = w.Write([]byte(`[]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/stats":
-			_, _ = w.Write([]byte(`{
-				"publishers": [{}],
-				"subscriptions": {
-					"a-sub": {"msgBacklog": 11, "consumers": [{}, {}]},
-					"b-sub": {"msgBacklog": 13, "consumers": []}
-				}
-			}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/b/stats":
-			_, _ = w.Write([]byte(`{
-				"publishers": [{}, {}],
-				"subscriptions": {}
-			}`))
 		default:
-			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+			failOnStats(t, w, r)
 		}
 	}))
 	defer server.Close()
 
-	stats, err := GetNamespaceStats(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	count, err := GetNamespaceTopicCount(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
 	if err != nil {
-		t.Fatalf("namespace stats: %v", err)
+		t.Fatalf("namespace topic count: %v", err)
 	}
-	if stats.Tenant != "codex" ||
-		stats.Namespace != "default" ||
-		stats.TopicCount != 2 ||
-		stats.SubscriptionCount != 2 ||
-		stats.ProducerCount != 3 ||
-		stats.ConsumerCount != 2 ||
-		stats.BacklogCount != 24 {
-		t.Fatalf("stats = %#v", stats)
+	if count.Tenant != "codex" ||
+		count.Namespace != "default" ||
+		count.TopicCount != 2 {
+		t.Fatalf("count = %#v", count)
 	}
 }
 
-func TestGetNamespaceStatsSkipsDeletedTopics(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
-			_, _ = w.Write([]byte(`[
-				"persistent://codex/default/a",
-				"persistent://codex/default/b"
-			]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
-			_, _ = w.Write([]byte(`[]`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/stats":
-			_, _ = w.Write([]byte(`{
-				"publishers": [{}],
-				"subscriptions": {
-					"a-sub": {"msgBacklog": 11, "consumers": [{}]}
-				}
-			}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/b/stats":
-			http.Error(w, `{"reason":"Topic persistent://codex/default/b not found"}`, http.StatusNotFound)
-		default:
-			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
-		}
-	}))
-	defer server.Close()
-
-	stats, err := GetNamespaceStats(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
-	if err != nil {
-		t.Fatalf("namespace stats: %v", err)
-	}
-	if stats.TopicCount != 1 ||
-		stats.SubscriptionCount != 1 ||
-		stats.ProducerCount != 1 ||
-		stats.ConsumerCount != 1 ||
-		stats.BacklogCount != 11 {
-		t.Fatalf("stats = %#v", stats)
-	}
-}
-
-func TestGetNamespaceStatsIncludesPartitionedTopics(t *testing.T) {
+func TestGetNamespaceTopicCountIncludesPartitionedTopics(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
@@ -104,35 +61,18 @@ func TestGetNamespaceStatsIncludesPartitionedTopics(t *testing.T) {
 			]`))
 		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/partitions":
 			_, _ = w.Write([]byte(`{"partitions":3,"deleted":false}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/a/stats":
-			_, _ = w.Write([]byte(`{
-				"publishers": [{}],
-				"subscriptions": {
-					"a-sub": {"msgBacklog": 5, "consumers": [{}]}
-				}
-			}`))
-		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/partitioned-stats":
-			_, _ = w.Write([]byte(`{
-				"publishers": [{}, {}],
-				"subscriptions": {
-					"orders-sub": {"msgBacklog": 8, "consumers": [{}, {}]}
-				}
-			}`))
 		default:
-			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+			failOnStats(t, w, r)
 		}
 	}))
 	defer server.Close()
 
-	stats, err := GetNamespaceStats(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	count, err := GetNamespaceTopicCount(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
 	if err != nil {
-		t.Fatalf("namespace stats: %v", err)
+		t.Fatalf("namespace topic count: %v", err)
 	}
-	if stats.TopicCount != 2 ||
-		stats.SubscriptionCount != 2 ||
-		stats.ProducerCount != 3 ||
-		stats.ConsumerCount != 3 ||
-		stats.BacklogCount != 13 {
-		t.Fatalf("stats = %#v", stats)
+	// One non-partitioned (a) + one partitioned (orders) topic.
+	if count.TopicCount != 2 {
+		t.Fatalf("count = %#v, want topicCount 2", count)
 	}
 }

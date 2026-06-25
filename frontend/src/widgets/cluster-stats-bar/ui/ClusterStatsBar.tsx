@@ -3,7 +3,7 @@ import { RefreshCw, Loader2 } from 'lucide-react'
 
 import { useI18n } from '@/shared/lib/i18n'
 import { IconButton } from '@/shared/ui/icon-button'
-import { GetNamespaceStats, GetTopicStatsSummary, type pulsarmeta } from '@shared/api'
+import { GetNamespaceTopicCount, GetTopicStatsSummary, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
@@ -14,7 +14,7 @@ interface Props {
 
 export function ClusterStatsBar({ profileId, tenant, namespace, selectedTopic }: Props) {
   const { t } = useI18n()
-  const [stats, setStats] = useState<pulsarmeta.NamespaceStats | null>(null)
+  const [stats, setStats] = useState<pulsarmeta.NamespaceTopicCount | null>(null)
   const [topicStats, setTopicStats] = useState<pulsarmeta.TopicStatsSummary | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<'namespace' | 'topic' | null>(null)
@@ -40,7 +40,7 @@ export function ClusterStatsBar({ profileId, tenant, namespace, selectedTopic }:
         }
         return
       }
-      const nextStats = await GetNamespaceStats(profileId, tenant, namespace)
+      const nextStats = await GetNamespaceTopicCount(profileId, tenant, namespace)
       if (requestId === requestSeq.current) {
         setStats(nextStats)
         setTopicStats(null)
