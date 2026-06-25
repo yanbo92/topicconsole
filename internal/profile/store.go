@@ -71,6 +71,34 @@ func (s *Store) List() []Profile {
 	return result
 }
 
+// Reorder replaces the stored profile order with the supplied complete ID list.
+func (s *Store) Reorder(ids []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(ids) != len(s.data.Profiles) {
+		return apperr.Validation("profile order", "must include every profile")
+	}
+	byID := make(map[string]Profile, len(s.data.Profiles))
+	for _, p := range s.data.Profiles {
+		byID[p.ID] = p
+	}
+	next := make([]Profile, 0, len(s.data.Profiles))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			return apperr.Validation("profile order", "duplicate profile ID")
+		}
+		p, ok := byID[id]
+		if !ok {
+			return apperr.NotFound("profile", id)
+		}
+		seen[id] = true
+		next = append(next, p)
+	}
+	s.data.Profiles = next
+	return s.save()
+}
+
 // Get returns a copy of the profile with the given id.
 func (s *Store) Get(id string) (*Profile, error) {
 	s.mu.RLock()
