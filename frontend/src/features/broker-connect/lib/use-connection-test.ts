@@ -1,4 +1,7 @@
 import { useState, useCallback } from 'react'
+import { toast } from 'sonner'
+
+import { useI18n } from '@/shared/lib/i18n'
 
 interface UseConnectionTestReturn {
   testing: boolean
@@ -8,6 +11,7 @@ interface UseConnectionTestReturn {
 }
 
 export function useConnectionTest(): UseConnectionTestReturn {
+  const { t } = useI18n()
   const [testing, setTesting] = useState(false)
   const [testResult, setTestResult] = useState<string | null>(null)
 
@@ -19,12 +23,17 @@ export function useConnectionTest(): UseConnectionTestReturn {
       setTestResult('Connection successful')
       return true
     } catch (err) {
-      setTestResult(String(err))
+      const message = String(err)
+      setTestResult(message)
+      // The full diagnostic (including the raw broker response) lives in the
+      // inline result area; the toast just flags that it failed with the
+      // first-line cause.
+      toast.error(t('Connection failed'), { description: message.split('\n')[0] })
       return false
     } finally {
       setTesting(false)
     }
-  }, [])
+  }, [t])
 
   const resetResult = useCallback(() => {
     setTestResult(null)

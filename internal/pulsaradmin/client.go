@@ -187,6 +187,17 @@ func IsHTTPStatus(err error, code int) bool {
 	return strings.Contains(err.Error(), fmt.Sprintf("HTTP %d:", code))
 }
 
+// IsHTTPError reports whether err came from an HTTP response with any 4xx/5xx
+// status, as opposed to a transport-level failure (timeout, connection
+// refused). A server that returns any status code is reachable; the doJSON
+// error format is "<method> <path>: HTTP <code>: <body>".
+func IsHTTPError(err error) bool {
+	if err == nil {
+		return false
+	}
+	return strings.Contains(err.Error(), ": HTTP ")
+}
+
 func pathEscape(segment string) string {
 	return url.PathEscape(segment)
 }

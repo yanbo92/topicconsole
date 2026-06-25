@@ -233,7 +233,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     (testResult || form.formState.errors.root) && (
       <div className="mt-3 shrink-0 space-y-1" aria-live="polite">
         {testResult && (
-          <p className={`text-xs ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
+          <p className={`text-xs whitespace-pre-wrap break-words ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
             {testResult === 'Connection successful' ? t('Connection successful') : testResult}
           </p>
         )}

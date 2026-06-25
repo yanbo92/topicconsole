@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import {
@@ -112,7 +113,9 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
       )
       setTestResult('Connection successful')
     } catch (err) {
-      setTestResult(String(err))
+      const message = String(err)
+      setTestResult(message)
+      toast.error(t('Connection failed'), { description: message.split('\n')[0] })
     } finally {
       setTesting(false)
     }
@@ -137,7 +140,9 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
         values.adminPassword,
       )
     } catch (err) {
-      setTestResult(String(err))
+      const message = String(err)
+      setTestResult(message)
+      toast.error(t('Connection failed'), { description: message.split('\n')[0] })
       setAutoTesting(false)
       return
     }
@@ -242,7 +247,7 @@ export function CredentialFormDialog({ profileId, open, onOpenChange }: Props) {
             )}
 
             {testResult && (
-              <p className={`text-xs ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
+              <p className={`text-xs whitespace-pre-wrap break-words ${testResult === 'Connection successful' ? 'text-green-600' : 'text-destructive'}`}>
                 {testResult}
               </p>
             )}

@@ -1,6 +1,7 @@
 package pulsarconn
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -39,5 +40,22 @@ func TestConfigPreservesAuthToken(t *testing.T) {
 	cfg := (Config{AuthToken: "secret"}).withDefaults()
 	if cfg.AuthToken != "secret" {
 		t.Fatalf("auth token = %q", cfg.AuthToken)
+	}
+}
+
+func TestCaptureLoggerDetectsBrokerResponse(t *testing.T) {
+	l := newCaptureLogger()
+	if l.sawBrokerResponse() {
+		t.Fatal("empty logger should not report a broker response")
+	}
+
+	// pulsar-client-go logs this line only after the broker has replied, so its
+	// presence is TestConnection's "reachable" signal.
+	l.Debugf("Got topic{%s} partitioned metadata response: %+v", DefaultProbeTopic, "ok")
+	if !l.sawBrokerResponse() {
+		t.Fatal("expected broker response to be detected after metadata response line")
+	}
+	if !strings.Contains(l.diagnostics(), "partitioned metadata response") {
+		t.Fatalf("diagnostics should contain response line, got: %q", l.diagnostics())
 	}
 }
