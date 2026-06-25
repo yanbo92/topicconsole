@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, RefreshCw, Server } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -29,7 +29,6 @@ export function ResourceTree({
 }: Props) {
   const { t } = useI18n()
   const profiles = useProfileStore((s) => s.profiles)
-  const lastUsedProfileId = useProfileStore((s) => s.activeProfileId)
   const [tenantsByProfile, setTenantsByProfile] = useState<Record<string, string[]>>({})
   const [loadingTenants, setLoadingTenants] = useState<Record<string, boolean>>({})
   const [namespacesByTenant, setNamespacesByTenant] = useState<Record<string, brokerModel.Namespace[]>>({})
@@ -64,21 +63,6 @@ export function ResourceTree({
       setLoadingNamespaces((prev) => ({ ...prev, [key]: false }))
     }
   }, [])
-
-  const expandProfile = useCallback((profileId: string) => {
-    setExpandedProfiles((prev) => {
-      const next = new Set(prev)
-      next.add(profileId)
-      return next
-    })
-    void loadTenants(profileId)
-  }, [loadTenants])
-
-  useEffect(() => {
-    const initialProfileId = lastUsedProfileId ?? profiles[0]?.id
-    if (!initialProfileId) return
-    expandProfile(initialProfileId)
-  }, [expandProfile, lastUsedProfileId, profiles])
 
   const toggleProfile = async (profileId: string) => {
     const profileExpanded = expandedProfiles.has(profileId)
