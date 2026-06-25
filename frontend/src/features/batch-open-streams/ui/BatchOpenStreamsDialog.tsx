@@ -415,7 +415,7 @@ export function BatchOpenStreamsDialog({
                 </Badge>
                 <Badge variant="outline" className="gap-1.5 rounded-lg px-3 py-1">
                   <Clock3 className="h-3.5 w-3.5" />
-                  {t(mode === 'observer' ? 'Observer' : 'Consumer')}
+                  {t(mode === 'observer' ? 'Observe' : 'Consume')}
                 </Badge>
               </div>
             </div>
@@ -571,8 +571,8 @@ export function BatchOpenStreamsDialog({
                 <div className="grid gap-2">
                   {(
                     [
-                      { value: 'observer', icon: Radio, label: 'Observer', desc: 'Open read-only stream sessions without a subscription.' },
-                      { value: 'consumer', icon: Users, label: 'Consumer', desc: 'Open subscription-backed consumers for every selected topic.' },
+                      { value: 'observer', icon: Radio, label: 'Observe', desc: 'Open read-only stream sessions without a subscription.' },
+                      { value: 'consumer', icon: Users, label: 'Consume', desc: 'Open subscription-backed stream sessions for every selected topic.' },
                     ] as const
                   ).map(({ value, icon: Icon, label, desc }) => (
                     <label
@@ -697,7 +697,7 @@ export function BatchOpenStreamsDialog({
             </Button>
             <Button type="button" onClick={() => void launch(false)} disabled={!canLaunch}>
               {loading && <Loader2 className="animate-spin" />}
-              {t(mode === 'observer' ? 'Open observers' : 'Open consumers')}
+              {t(mode === 'observer' ? 'Observe selected' : 'Consume selected')}
             </Button>
           </DialogFooter>
         </DialogContent>
