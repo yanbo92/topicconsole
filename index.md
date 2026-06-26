@@ -166,7 +166,6 @@ wails build        # production build for current platform
 |---|---|
 | Native window & RPC bridge | [Wails v2](https://wails.io) |
 | Pulsar client | [pulsar-client-go](https://github.com/apache/pulsar-client-go) |
-| Schema Registry / Avro | [goavro](https://github.com/linkedin/goavro) |
 | UI components | [shadcn/ui](https://ui.shadcn.com/) + Tailwind CSS |
 | State management | [Zustand](https://github.com/pmndrs/zustand) |
 | Frontend build | Vite + React 18 + TypeScript |

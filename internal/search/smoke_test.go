@@ -95,7 +95,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		TimestampTo:   &to,
 		MaxResults:    10,
 		MaxScan:       10,
-	}, nil)
+	})
 	if err != nil {
 		t.Fatalf("start search: %v", err)
 	}
@@ -198,7 +198,7 @@ func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
 				ValueMode:    tc.mode,
 				MaxResults:   10,
 				MaxScan:      10,
-			}, nil)
+			})
 			if err != nil {
 				t.Fatalf("start search: %v", err)
 			}

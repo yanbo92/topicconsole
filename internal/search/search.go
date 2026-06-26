@@ -15,7 +15,6 @@ import (
 	"github.com/apache/pulsar-client-go/pulsar"
 	"github.com/jmespath/go-jmespath"
 	"pulsardesk/internal/pulsarconn"
-	"pulsardesk/internal/schema"
 )
 
 const progressInterval = 1000
@@ -209,7 +208,6 @@ func newSearchSession(
 	serviceURL string,
 	authToken string,
 	req SearchRequest,
-	reg *schema.Registry,
 	emit EmitFunc,
 ) (*SearchSession, error) {
 	timeWindow, err := newPublishTimeWindow(req)
@@ -252,7 +250,7 @@ func newSearchSession(
 		cancel: cancel,
 	}
 
-	decode := buildDecode(reg)
+	decode := safeString
 	go s.scanLoop(sessCtx, req, timeWindow, keyMatcher, valueMatcher, decode, emit)
 	return s, nil
 }
@@ -386,21 +384,4 @@ func convertProperties(properties map[string]string) []Header {
 		return headers[i].Key < headers[j].Key
 	})
 	return headers
-}
-
-// buildDecode returns a value-decode function backed by Schema Registry (if reg != nil).
-func buildDecode(reg *schema.Registry) func([]byte) string {
-	if reg == nil {
-		return safeString
-	}
-	return func(raw []byte) string {
-		decoded, ok, err := schema.TryDecodeAvro(reg, raw)
-		if ok {
-			if err != nil {
-				return fmt.Sprintf("[avro decode error: %v]", err)
-			}
-			return decoded
-		}
-		return safeString(raw)
-	}
 }

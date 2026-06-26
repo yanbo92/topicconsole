@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
 )
 
 // Manager owns all active search sessions and handles their lifecycle.
@@ -30,10 +29,10 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 }
 
 // StartSearch starts a new search session and returns the session ID.
-func (m *Manager) StartSearch(p profile.Profile, authToken string, req SearchRequest, reg *schema.Registry) (string, error) {
+func (m *Manager) StartSearch(p profile.Profile, authToken string, req SearchRequest) (string, error) {
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	s, err := newSearchSession(m.ctx, sessionID, cfg.ServiceURL, authToken, req, reg, m.emit)
+	s, err := newSearchSession(m.ctx, sessionID, cfg.ServiceURL, authToken, req, m.emit)
 	if err != nil {
 		return "", fmt.Errorf("start search: %w", err)
 	}

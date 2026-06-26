@@ -231,19 +231,6 @@ func (s *Store) SetActive(id string) error {
 	return apperr.NotFound("profile", id)
 }
 
-// SetSchemaRegistryPassword updates a profile's Schema Registry password.
-func (s *Store) SetSchemaRegistryPassword(profileID, password string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for i := range s.data.Profiles {
-		if s.data.Profiles[i].ID == profileID {
-			s.data.Profiles[i].SchemaRegistry.Password = password
-			return s.save()
-		}
-	}
-	return apperr.NotFound("profile", profileID)
-}
-
 // AddCredential appends a named credential to a profile. Assigns a UUID if ID is empty.
 func (s *Store) AddCredential(profileID string, c NamedCredential) (NamedCredential, error) {
 	s.mu.Lock()

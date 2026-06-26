@@ -9,7 +9,6 @@ import (
 	"github.com/google/uuid"
 	"pulsardesk/internal/apperr"
 	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
 )
 
 // EmitFunc is a goroutine-safe function that sends an event to the frontend.
@@ -21,8 +20,6 @@ type ObserverOpts struct {
 	StartPosition string
 	// StartTime, when set, seeks by Pulsar publish time before reading.
 	StartTime *time.Time
-	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
-	Registry *schema.Registry
 }
 
 // ConsumerOpts configures a new Pulsar subscription session.
@@ -33,8 +30,6 @@ type ConsumerOpts struct {
 	StartPosition string
 	// StartTime, when set, seeks the subscription by Pulsar publish time before receiving.
 	StartTime *time.Time
-	// Registry, when non-nil, decodes Avro messages using the Confluent wire format.
-	Registry *schema.Registry
 }
 
 // Manager owns all active sessions and handles their lifecycle.
@@ -62,7 +57,7 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime,
-		buildDecode(opts.Registry),
+		safeString,
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -82,7 +77,7 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime,
-		buildDecode(opts.Registry),
+		safeString,
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -95,24 +90,6 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	m.mu.Unlock()
 
 	return sessionID, nil
-}
-
-// buildDecode returns a value-decode function backed by Schema Registry (if reg != nil).
-// When reg is nil the function falls back to safeString (UTF-8 or base64).
-func buildDecode(reg *schema.Registry) func([]byte) string {
-	if reg == nil {
-		return safeString
-	}
-	return func(raw []byte) string {
-		decoded, ok, err := schema.TryDecodeAvro(reg, raw)
-		if ok {
-			if err != nil {
-				return fmt.Sprintf("[avro decode error: %v]", err)
-			}
-			return decoded
-		}
-		return safeString(raw)
-	}
 }
 
 // CommitSession acknowledges all pending messages for a subscription session.

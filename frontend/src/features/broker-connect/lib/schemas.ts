@@ -10,9 +10,6 @@ export const baseSchema = z.object({
   tlsClientCertPath: z.string(),
   tlsClientKeyPath: z.string(),
   tlsInsecureSkipVerify: z.boolean(),
-  srUrl: z.string(),
-  srUsername: z.string(),
-  srPassword: z.string(),
   // Initial credential fields (add mode only)
   initialCredName: z.string(),
   initialCredMechanism: z.string(),

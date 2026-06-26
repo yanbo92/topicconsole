@@ -6,7 +6,6 @@
 - Pulsar client work is scoped to feature packages and long-running sessions so lifecycle ownership stays visible.
 - `internal/stream/Manager` and `internal/search/Manager` own long-lived session lifecycle and provide stop paths for single sessions, per-broker sessions, and global shutdown.
 - `App.shutdown()` stops stream and search sessions.
-- Schema Registry lookups are cached with an LRU in `internal/schema/registry.go`.
 - Update checks run asynchronously after startup instead of blocking app boot.
 
 ## Reliability Invariants

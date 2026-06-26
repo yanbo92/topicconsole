@@ -25,7 +25,6 @@
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
 | `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` path resolution. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
-| `internal/schema` | Confluent-compatible Schema Registry access and Avro decode | Registry uses an LRU cache. |
 | `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
 | `internal/stream` | Observer and consumer session lifecycle | Owns streaming session creation, commit, and shutdown. |
 | `internal/updater` | Release update checks | Runs asynchronously after startup. |
