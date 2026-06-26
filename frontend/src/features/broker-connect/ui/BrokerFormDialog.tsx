@@ -79,6 +79,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const storeProfile = profiles.find((p) => p.id === profile?.id)
   const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
   const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
+  const customTenants = storeProfile?.customTenants ?? profile?.customTenants ?? []
 
   useEffect(() => {
     if (!open) return
@@ -145,6 +146,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       activeCredentialID,
       topicGroups: profile?.topicGroups ?? [],
       pinnedTopics: profile?.pinnedTopics ?? [],
+      customTenants,
     }
 
     try {
