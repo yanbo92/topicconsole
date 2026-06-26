@@ -163,6 +163,9 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
 	}
+	if p.AvroSchemas == nil {
+		p.AvroSchemas = []AvroSchemaMapping{}
+	}
 	s.data.Profiles = append(s.data.Profiles, p)
 	if s.data.ActiveProfileID == "" {
 		s.data.ActiveProfileID = p.ID
@@ -189,6 +192,9 @@ func (s *Store) Update(p Profile) error {
 	}
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
+	}
+	if p.AvroSchemas == nil {
+		p.AvroSchemas = []AvroSchemaMapping{}
 	}
 	for i := range s.data.Profiles {
 		if s.data.Profiles[i].ID == p.ID {

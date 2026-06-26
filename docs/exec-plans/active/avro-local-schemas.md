@@ -4,7 +4,7 @@
 
 - Batch 1 (docs): completed.
 - Batch 2 (remove registry end-to-end): completed.
-- Batch 3 (local `.avsc` codec + one schema per topic pattern): pending. Design keeps v1 to a single schema file per mapping; multi-schema fallback is deferred until a real workflow needs it.
+- Batch 3 (local `.avsc` codec + one schema per topic pattern): completed. v1 keeps one schema file per mapping; multi-schema fallback is deferred until a real workflow needs it.
 
 ## Goal
 
@@ -22,10 +22,10 @@
 
 - **Registry removal is a clean break.** Delete `internal/schema/registry.go`, `profile.SchemaRegistryConfig`, the `SetSchemaRegistryPassword` RPC, and the frontend `schemaRegistry` form fields. No compatibility migration is required because the Schema Registry path has not shipped to users; any pre-release local `schemaRegistry` nodes may be dropped on the next save.
 - **Schema source is local files only.** Each profile carries a list of `{ topicPattern, schemaPath }` mappings. `schemaPath` is an absolute path (matching the existing TLS cert path convention). v1 intentionally allows only one schema file per topic pattern; multi-schema fallback is deferred until a real workflow needs it.
-- **Topic pattern supports suffix wildcard.** Patterns are either a fully qualified topic name (`persistent://tenant/ns/topic`) or `persistent://tenant/ns/*` for any topic in a namespace. `*` is only supported as a trailing wildcard. Among multiple matches, exact wins over wildcard; among multiple wildcard matches, the longest prefix wins.
+- **Topic pattern supports exact topics plus two wildcard forms.** Patterns may be a fully qualified topic name (`persistent://tenant/ns/topic`), a namespace wildcard (`persistent://tenant/ns/*`), or a tenant wildcard exact topic (`persistent://*/ns/topic`). Exact wins over tenant wildcard exact-topic matches, which win over namespace wildcards. Among namespace wildcards, the longest prefix wins.
 - **Wire format is auto-detected per payload.** If the first byte is `0x00` and length ≥ 5, strip the 5-byte Confluent prefix and decode the remainder as Avro binary. Otherwise decode the entire payload as Avro binary. There is no per-mapping format flag in v1.
-- **Codec is cached by absolute schema path.** One `*schema.Codec` per app; compiled `goavro.Codec` instances are cached per path. v1 loads on first use and keeps the compiled codec for the app lifetime; file changes are picked up on next app restart.
-- **Decode failure is best-effort, never a hard error.** For each message, the decoder tries the resolved `schemaPath`. If it cannot decode the payload, the value falls back to `safeString` (UTF-8 or base64). Schema file read/compile errors are logged via `slog.Warn`; per-message decode misses are treated as normal fallback and do not warn. Decode errors never replace the value in the UI.
+- **Codec is cached by absolute schema path.** One `*schema.Codec` per app; parsed `hamba/avro` schemas are cached per path. v1 loads on first use and keeps the parsed schema for the app lifetime; file changes are picked up on next app restart.
+- **Decode failure is best-effort, but bad schema files now fail fast at session start.** When a topic resolves to a local schema mapping, stream/search startup validates that the file exists and parses as Avro; unreadable or invalid schema files block the action with a validation error. Once a session starts, per-message decode misses still fall back to `safeString` (UTF-8 or base64) without warning.
 - **UI is out of scope this round.** Mappings are edited directly in `.pulsardesk.json`. A settings UI is deferred.
 - **Produce is out of scope this round.** Produce continues to send raw bytes.
 
@@ -81,7 +81,7 @@ Goal: bring Avro decode back, this time driven by local `.avsc` files mapped per
 
 1. Recreate `internal/schema/avro.go` with a `Codec` type that:
    - Loads `.avsc` files on demand.
-   - Caches compiled `goavro.Codec` instances keyed by absolute schema path.
+   - Caches parsed `hamba/avro` schemas keyed by absolute schema path.
    - Auto-detects the Confluent wire-format prefix per payload (strip 5-byte prefix when byte 0 is `0x00`, else decode as bare Avro binary).
 2. Add `AvroSchemaMapping` and `AvroSchemas []AvroSchemaMapping` to `internal/profile/model.go`.
 3. Add a topic-pattern resolver (exact match wins; otherwise longest matching suffix wildcard).
@@ -97,7 +97,7 @@ Goal: bring Avro decode back, this time driven by local `.avsc` files mapped per
 - A topic without a mapping continues to fall back to `safeString`.
 - After Batch 2, no code path references `SchemaRegistry`, `schemaRegistry`, `Registry`, or `SetSchemaRegistryPassword`.
 - After Batch 3, `make verify` passes.
-- `.pulsardesk.json` schema-registry nodes from old configs are silently ignored after Batch 2.
+- No compatibility migration is required for pre-release `schemaRegistry` nodes; if present, they are dropped on the next profile save.
 
 ## Open Questions
 

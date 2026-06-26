@@ -57,7 +57,7 @@ func newConsumer(
 	subscription string,
 	startPosition string,
 	startTime *time.Time,
-	decode func([]byte) string,
+	decode func([]byte) decodedPayload,
 	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
 	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
@@ -101,7 +101,7 @@ func newConsumer(
 	return s, nil
 }
 
-func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(PulsarMessage)) {
+func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) decodedPayload, emit func(PulsarMessage)) {
 	defer s.client.Close()
 	defer s.consumer.Close()
 
@@ -118,17 +118,20 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) stri
 		s.mu.Lock()
 		s.pending = append(s.pending, msg.ID())
 		s.mu.Unlock()
+		value := decode(msg.Payload())
 
 		emit(PulsarMessage{
-			Topic:     msg.Topic(),
-			Partition: pulsarPartition(msg.ID()),
-			LedgerID:  msg.ID().LedgerID(),
-			EntryID:   msg.ID().EntryID(),
-			BatchIdx:  msg.ID().BatchIdx(),
-			Key:       msg.Key(),
-			Value:     decode(msg.Payload()),
-			Timestamp: msg.PublishTime(),
-			Headers:   convertProperties(msg.Properties()),
+			Topic:           msg.Topic(),
+			Partition:       pulsarPartition(msg.ID()),
+			LedgerID:        msg.ID().LedgerID(),
+			EntryID:         msg.ID().EntryID(),
+			BatchIdx:        msg.ID().BatchIdx(),
+			Key:             msg.Key(),
+			Value:           value.display,
+			DetailValue:     compactDetailValue(value.display, value.detail),
+			AvroDecodeError: value.decodeError,
+			Timestamp:       msg.PublishTime(),
+			Headers:         convertProperties(msg.Properties()),
 		})
 	}
 }

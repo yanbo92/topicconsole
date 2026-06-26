@@ -4,16 +4,28 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
+	"github.com/hamba/avro/v2"
 	"pulsardesk/internal/broker"
 	"pulsardesk/internal/profile"
 	"pulsardesk/internal/pulsaradmin"
 	"pulsardesk/internal/pulsarconn"
 	"pulsardesk/internal/pulsarproduce"
+	pdschema "pulsardesk/internal/schema"
 )
+
+const streamSmokeAvroSchema = `{
+  "type": "record",
+  "name": "Message",
+  "fields": [
+    {"name": "id", "type": "long"},
+    {"name": "body", "type": "string"}
+  ]
+}`
 
 func TestLocalPulsarObserverSmoke(t *testing.T) {
 	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
@@ -93,6 +105,76 @@ func TestLocalPulsarObserverSmoke(t *testing.T) {
 		}
 		if len(event.message.Headers) != 1 || event.message.Headers[0].Key != "source" || event.message.Headers[0].Value != "codex" {
 			t.Fatalf("headers = %#v", event.message.Headers)
+		}
+	case <-ctx.Done():
+		t.Fatalf("wait for observer event: %v", ctx.Err())
+	}
+}
+
+func TestLocalPulsarObserverAvroDecodeSmoke(t *testing.T) {
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar observer integration test")
+	}
+
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = pulsarconn.DefaultServiceURL
+	}
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	runID := time.Now().UnixNano()
+	topicName := fmt.Sprintf("observer-avro-smoke-%d", runID)
+	topic := "persistent://codex/default/" + topicName
+	schemaPath := writeStreamSmokeAvroSchema(t)
+	payload := encodeStreamSmokeAvroPayload(t, map[string]any{"id": int64(101), "body": "decoded"})
+
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	defer func() {
+		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
+			t.Logf("delete topic %s: %v", topicName, err)
+		}
+	}()
+
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "observer-avro-key",
+		Value: string(payload),
+	}); err != nil {
+		t.Fatalf("produce avro message: %v", err)
+	}
+
+	events := make(chan PulsarMessage, 1)
+	manager := NewManager(ctx, func(eventName string, data any) {
+		msg, ok := data.(PulsarMessage)
+		if !ok {
+			t.Errorf("event data = %T, want PulsarMessage", data)
+			return
+		}
+		events <- msg
+	})
+	defer manager.StopAll()
+
+	_, err := manager.StartObserver(profile.Profile{
+		ID: "local-pulsar",
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+		},
+	}, authToken, topic, ObserverOpts{
+		StartPosition: "earliest",
+		Codec:         pdschema.NewCodec(),
+		SchemaPath:    schemaPath,
+	})
+	if err != nil {
+		t.Fatalf("start observer: %v", err)
+	}
+
+	select {
+	case msg := <-events:
+		if msg.Value != `{"body":"decoded","id":101}` {
+			t.Fatalf("value = %q, want decoded avro JSON", msg.Value)
 		}
 	case <-ctx.Done():
 		t.Fatalf("wait for observer event: %v", ctx.Err())
@@ -198,6 +280,28 @@ func TestLocalPulsarConsumerSmoke(t *testing.T) {
 	if msg, err := consumer.Receive(receiveCtx); err == nil {
 		t.Fatalf("received acked message again: id=%s payload=%q", msg.ID(), string(msg.Payload()))
 	}
+}
+
+func writeStreamSmokeAvroSchema(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "message.avsc")
+	if err := os.WriteFile(path, []byte(streamSmokeAvroSchema), 0o600); err != nil {
+		t.Fatalf("write schema: %v", err)
+	}
+	return path
+}
+
+func encodeStreamSmokeAvroPayload(t *testing.T, value map[string]any) []byte {
+	t.Helper()
+	s, err := avro.Parse(streamSmokeAvroSchema)
+	if err != nil {
+		t.Fatalf("parse schema: %v", err)
+	}
+	payload, err := avro.Marshal(s, value)
+	if err != nil {
+		t.Fatalf("marshal avro: %v", err)
+	}
+	return payload
 }
 
 func TestLocalPulsarTimestampStartSmoke(t *testing.T) {

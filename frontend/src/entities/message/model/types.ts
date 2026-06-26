@@ -6,6 +6,8 @@ export interface PulsarMessage {
   batchIdx: number
   key: string
   value: string
+  detailValue?: string
+  avroDecodeError?: string
   timestamp: string // ISO 8601
   headers: Array<{ key: string; value: string }>
 }

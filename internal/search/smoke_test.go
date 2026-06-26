@@ -4,15 +4,27 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
+	"github.com/hamba/avro/v2"
 	"pulsardesk/internal/broker"
 	"pulsardesk/internal/profile"
 	"pulsardesk/internal/pulsaradmin"
 	"pulsardesk/internal/pulsarconn"
 	"pulsardesk/internal/pulsarproduce"
+	pdschema "pulsardesk/internal/schema"
 )
+
+const searchSmokeAvroSchema = `{
+  "type": "record",
+  "name": "Message",
+  "fields": [
+    {"name": "id", "type": "long"},
+    {"name": "body", "type": "string"}
+  ]
+}`
 
 func TestLocalPulsarSearchSmoke(t *testing.T) {
 	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
@@ -95,7 +107,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		TimestampTo:   &to,
 		MaxResults:    10,
 		MaxScan:       10,
-	})
+	}, nil, "", nil)
 	if err != nil {
 		t.Fatalf("start search: %v", err)
 	}
@@ -117,6 +129,77 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatal("timed out waiting for search completion")
+	}
+}
+
+func TestLocalPulsarSearchAvroDecodeSmoke(t *testing.T) {
+	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
+	}
+
+	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	if serviceURL == "" {
+		serviceURL = pulsarconn.DefaultServiceURL
+	}
+	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	runID := time.Now().UnixNano()
+	topicName := fmt.Sprintf("search-avro-smoke-%d", runID)
+	topic := "persistent://codex/default/" + topicName
+	schemaPath := writeSearchSmokeAvroSchema(t)
+	payload := encodeSearchSmokeAvroPayload(t, map[string]any{"id": int64(202), "body": "decoded-search"})
+
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	defer func() {
+		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
+			t.Logf("delete topic %s: %v", topicName, err)
+		}
+	}()
+
+	if err := pulsarproduce.ProduceMessage(ctx, serviceURL, authToken, broker.ProduceRequest{
+		Topic: topic,
+		Key:   "search-avro-key",
+		Value: string(payload),
+	}); err != nil {
+		t.Fatalf("produce avro message: %v", err)
+	}
+
+	matches := make(chan SearchMatch, 1)
+	manager := NewManager(ctx, func(eventName string, data any) {
+		if match, ok := data.(SearchMatch); ok {
+			matches <- match
+		}
+	})
+	defer manager.StopAll()
+
+	b := profile.Profile{
+		ID: "search-avro-smoke",
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+			AdminURL:   os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"),
+		},
+	}
+	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{
+		Topic:        topic,
+		ValuePattern: "decoded-search",
+		MaxResults:   10,
+		MaxScan:      10,
+	}, pdschema.NewCodec(), schemaPath, nil)
+	if err != nil {
+		t.Fatalf("start search: %v", err)
+	}
+	defer manager.Stop(sessionID)
+
+	select {
+	case match := <-matches:
+		if match.Value != `{"body":"decoded-search","id":202}` {
+			t.Fatalf("match value = %q, want decoded avro JSON", match.Value)
+		}
+	case <-ctx.Done():
+		t.Fatal("timed out waiting for search match")
 	}
 }
 
@@ -198,7 +281,7 @@ func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
 				ValueMode:    tc.mode,
 				MaxResults:   10,
 				MaxScan:      10,
-			})
+			}, nil, "", nil)
 			if err != nil {
 				t.Fatalf("start search: %v", err)
 			}
@@ -223,4 +306,26 @@ func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
 			}
 		})
 	}
+}
+
+func writeSearchSmokeAvroSchema(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "message.avsc")
+	if err := os.WriteFile(path, []byte(searchSmokeAvroSchema), 0o600); err != nil {
+		t.Fatalf("write schema: %v", err)
+	}
+	return path
+}
+
+func encodeSearchSmokeAvroPayload(t *testing.T, value map[string]any) []byte {
+	t.Helper()
+	s, err := avro.Parse(searchSmokeAvroSchema)
+	if err != nil {
+		t.Fatalf("parse schema: %v", err)
+	}
+	payload, err := avro.Marshal(s, value)
+	if err != nil {
+		t.Fatalf("marshal avro: %v", err)
+	}
+	return payload
 }

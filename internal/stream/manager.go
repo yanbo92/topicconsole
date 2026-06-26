@@ -3,12 +3,14 @@ package stream
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/google/uuid"
 	"pulsardesk/internal/apperr"
 	"pulsardesk/internal/profile"
+	"pulsardesk/internal/schema"
 )
 
 // EmitFunc is a goroutine-safe function that sends an event to the frontend.
@@ -20,6 +22,12 @@ type ObserverOpts struct {
 	StartPosition string
 	// StartTime, when set, seeks by Pulsar publish time before reading.
 	StartTime *time.Time
+	// Codec decodes Avro values using SchemaPath when both are set.
+	Codec *schema.Codec
+	// SchemaPath is the resolved local .avsc path for this topic.
+	SchemaPath string
+	// DecodeMiss is called once when a matched schema cannot decode a message payload.
+	DecodeMiss func(reason string)
 }
 
 // ConsumerOpts configures a new Pulsar subscription session.
@@ -30,6 +38,18 @@ type ConsumerOpts struct {
 	StartPosition string
 	// StartTime, when set, seeks the subscription by Pulsar publish time before receiving.
 	StartTime *time.Time
+	// Codec decodes Avro values using SchemaPath when both are set.
+	Codec *schema.Codec
+	// SchemaPath is the resolved local .avsc path for this topic.
+	SchemaPath string
+	// DecodeMiss is called once when a matched schema cannot decode a message payload.
+	DecodeMiss func(reason string)
+}
+
+type decodedPayload struct {
+	display     string
+	detail      string
+	decodeError string
 }
 
 // Manager owns all active sessions and handles their lifecycle.
@@ -57,7 +77,7 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime,
-		safeString,
+		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -77,7 +97,7 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime,
-		safeString,
+		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -90,6 +110,40 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	m.mu.Unlock()
 
 	return sessionID, nil
+}
+
+func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason string)) func([]byte) decodedPayload {
+	if codec == nil || schemaPath == "" {
+		return func(raw []byte) decodedPayload {
+			return decodedPayload{display: safeString(raw)}
+		}
+	}
+	warned := false
+	return func(raw []byte) decodedPayload {
+		if display, detail, ok, err := codec.DecodeValue(schemaPath, raw); err != nil {
+			if !warned {
+				if schema.IsDecodeMiss(err) {
+					if onMiss != nil {
+						onMiss(err.Error())
+					}
+				} else {
+					slog.Warn("avro decode disabled for schema", "path", schemaPath, "err", err)
+				}
+				warned = true
+			}
+			return decodedPayload{
+				display:     safeString(raw),
+				decodeError: err.Error(),
+			}
+		} else if ok {
+			return decodedPayload{
+				display:     display,
+				detail:      detail,
+				decodeError: "",
+			}
+		}
+		return decodedPayload{display: safeString(raw)}
+	}
 }
 
 // CommitSession acknowledges all pending messages for a subscription session.

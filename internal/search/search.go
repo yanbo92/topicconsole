@@ -15,6 +15,7 @@ import (
 	"github.com/apache/pulsar-client-go/pulsar"
 	"github.com/jmespath/go-jmespath"
 	"pulsardesk/internal/pulsarconn"
+	"pulsardesk/internal/schema"
 )
 
 const progressInterval = 1000
@@ -46,6 +47,12 @@ type textMatcher func(s string) bool
 
 // valueMatcher checks message value content and returns the value to display.
 type valueMatcher func(rawValue string, displayValue string) (bool, string)
+
+type decodedPayload struct {
+	display     string
+	detail      string
+	decodeError string
+}
 
 type publishTimeWindow struct {
 	from    time.Time
@@ -208,6 +215,9 @@ func newSearchSession(
 	serviceURL string,
 	authToken string,
 	req SearchRequest,
+	codec *schema.Codec,
+	schemaPath string,
+	onDecodeMiss func(reason string),
 	emit EmitFunc,
 ) (*SearchSession, error) {
 	timeWindow, err := newPublishTimeWindow(req)
@@ -250,9 +260,43 @@ func newSearchSession(
 		cancel: cancel,
 	}
 
-	decode := safeString
+	decode := buildDecode(codec, schemaPath, onDecodeMiss)
 	go s.scanLoop(sessCtx, req, timeWindow, keyMatcher, valueMatcher, decode, emit)
 	return s, nil
+}
+
+func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason string)) func([]byte) decodedPayload {
+	if codec == nil || schemaPath == "" {
+		return func(raw []byte) decodedPayload {
+			return decodedPayload{display: safeString(raw)}
+		}
+	}
+	warned := false
+	return func(raw []byte) decodedPayload {
+		if display, detail, ok, err := codec.DecodeValue(schemaPath, raw); err != nil {
+			if !warned {
+				if schema.IsDecodeMiss(err) {
+					if onMiss != nil {
+						onMiss(err.Error())
+					}
+				} else {
+					slog.Warn("avro decode disabled for schema", "path", schemaPath, "err", err)
+				}
+				warned = true
+			}
+			return decodedPayload{
+				display:     safeString(raw),
+				decodeError: err.Error(),
+			}
+		} else if ok {
+			return decodedPayload{
+				display:     display,
+				detail:      detail,
+				decodeError: "",
+			}
+		}
+		return decodedPayload{display: safeString(raw)}
+	}
 }
 
 func (s *SearchSession) scanLoop(
@@ -261,7 +305,7 @@ func (s *SearchSession) scanLoop(
 	timeWindow publishTimeWindow,
 	keyMatch textMatcher,
 	valueMatch valueMatcher,
-	decode func([]byte) string,
+	decode func([]byte) decodedPayload,
 	emit EmitFunc,
 ) {
 	defer s.client.Close()
@@ -325,7 +369,8 @@ func (s *SearchSession) scanLoop(
 
 		rawKey := msg.Key()
 		rawValue := safeString(msg.Payload())
-		displayValue := decode(msg.Payload())
+		decodedValue := decode(msg.Payload())
+		displayValue := decodedValue.display
 		matchValue := displayValue
 
 		keyMatched := keyMatch == nil || keyMatch(rawKey)
@@ -337,15 +382,17 @@ func (s *SearchSession) scanLoop(
 		if keyMatched && valueMatched {
 			matched++
 			emit(matchPrefix, SearchMatch{
-				Topic:     msg.Topic(),
-				Partition: pulsarPartition(msg.ID()),
-				LedgerID:  msg.ID().LedgerID(),
-				EntryID:   msg.ID().EntryID(),
-				BatchIdx:  msg.ID().BatchIdx(),
-				Key:       rawKey,
-				Value:     matchValue,
-				Timestamp: publishTime,
-				Headers:   convertProperties(msg.Properties()),
+				Topic:           msg.Topic(),
+				Partition:       pulsarPartition(msg.ID()),
+				LedgerID:        msg.ID().LedgerID(),
+				EntryID:         msg.ID().EntryID(),
+				BatchIdx:        msg.ID().BatchIdx(),
+				Key:             rawKey,
+				Value:           matchValue,
+				DetailValue:     matchDetailValue(matchValue, displayValue, decodedValue.detail),
+				AvroDecodeError: decodedValue.decodeError,
+				Timestamp:       publishTime,
+				Headers:         convertProperties(msg.Properties()),
 			})
 		}
 
@@ -353,6 +400,17 @@ func (s *SearchSession) scanLoop(
 			emitProgress(false, "")
 		}
 	}
+}
+
+func matchDetailValue(matchValue string, displayValue string, detailValue string) string {
+	base := detailValue
+	if base == "" {
+		base = displayValue
+	}
+	if base == matchValue {
+		return ""
+	}
+	return base
 }
 
 // safeString converts a byte slice to string. Uses base64 if the bytes

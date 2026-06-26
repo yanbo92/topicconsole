@@ -12,7 +12,7 @@
 ## Startup And Event Flow
 
 1. `main.go` calls `wails.Run(...)` with `App` bound into the runtime.
-2. `App.startup()` initializes profile storage, stream/search managers, broker client pool, metadata cache, schema registries, and the async update check.
+2. `App.startup()` initializes profile storage, stream/search managers, broker client pool, metadata cache, local Avro codec cache, and the async update check.
 3. Frontend code calls generated Wails bindings through `@shared/api`.
 4. Long-running stream and search sessions emit events back to the frontend through `runtime.EventsEmit`.
 5. Frontend Zustand stores and feature UIs reconcile RPC responses plus event streams into visible state.
@@ -25,6 +25,7 @@
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
 | `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` path resolution. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
+| `internal/schema` | Local `.avsc` schema loading and Avro decode | Used by stream/search display paths; falls back to raw payloads on decode miss. |
 | `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
 | `internal/stream` | Observer and consumer session lifecycle | Owns streaming session creation, commit, and shutdown. |
 | `internal/updater` | Release update checks | Runs asynchronously after startup. |

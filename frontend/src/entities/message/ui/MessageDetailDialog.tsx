@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { JsonHighlight } from '@/shared/ui/json-highlight'
+import { useI18n } from '@/shared/lib/i18n'
 import { formatTimestamp, formatRelativeTime } from '@shared/lib/formatters'
 import { formatFullMessageId } from '../lib/formatMessageId'
 import type { PulsarMessage } from '../model/types'
@@ -52,9 +53,11 @@ function prettyJson(str: string): string {
 }
 
 export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
+  const { t } = useI18n()
+
   if (!message) return null
 
-  const prettyValue = prettyJson(message.value)
+  const prettyValue = prettyJson(message.detailValue ?? message.value)
   const messageId = formatFullMessageId(message)
 
   return (
@@ -116,6 +119,20 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
           )}
 
           {/* Value */}
+          {message.avroDecodeError && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="font-medium text-destructive uppercase tracking-wide">{t('Avro Decode Error')}</span>
+                <div className="flex items-center gap-1 ml-auto">
+                  <CopyButton text={message.avroDecodeError} />
+                </div>
+              </div>
+              <pre className="bg-destructive/10 text-destructive rounded p-2 font-mono text-xs overflow-auto max-h-32 whitespace-pre-wrap break-all">
+                {message.avroDecodeError}
+              </pre>
+            </div>
+          )}
+
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <span className="font-medium text-muted-foreground uppercase tracking-wide">Value</span>

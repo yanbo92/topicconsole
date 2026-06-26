@@ -35,7 +35,7 @@ func newObserver(
 	topic string,
 	startPosition string,
 	startTime *time.Time,
-	decode func([]byte) string,
+	decode func([]byte) decodedPayload,
 	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
 	client, err := pulsarconn.NewClient(pulsarconn.Config{ServiceURL: serviceURL, AuthToken: authToken})
@@ -79,7 +79,7 @@ func newObserver(
 	return s, nil
 }
 
-func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) string, emit func(PulsarMessage)) {
+func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) decodedPayload, emit func(PulsarMessage)) {
 	defer s.client.Close()
 	defer s.reader.Close()
 
@@ -92,19 +92,29 @@ func (s *ObserverSession) pollLoop(ctx context.Context, decode func([]byte) stri
 			slog.Warn("observer read error", "err", err)
 			continue
 		}
+		value := decode(msg.Payload())
 
 		emit(PulsarMessage{
-			Topic:     msg.Topic(),
-			Partition: pulsarPartition(msg.ID()),
-			LedgerID:  msg.ID().LedgerID(),
-			EntryID:   msg.ID().EntryID(),
-			BatchIdx:  msg.ID().BatchIdx(),
-			Key:       msg.Key(),
-			Value:     decode(msg.Payload()),
-			Timestamp: msg.PublishTime(),
-			Headers:   convertProperties(msg.Properties()),
+			Topic:           msg.Topic(),
+			Partition:       pulsarPartition(msg.ID()),
+			LedgerID:        msg.ID().LedgerID(),
+			EntryID:         msg.ID().EntryID(),
+			BatchIdx:        msg.ID().BatchIdx(),
+			Key:             msg.Key(),
+			Value:           value.display,
+			DetailValue:     compactDetailValue(value.display, value.detail),
+			AvroDecodeError: value.decodeError,
+			Timestamp:       msg.PublishTime(),
+			Headers:         convertProperties(msg.Properties()),
 		})
 	}
+}
+
+func compactDetailValue(display string, detail string) string {
+	if detail == "" || detail == display {
+		return ""
+	}
+	return detail
 }
 
 func pulsarPartition(id pulsar.MessageID) int32 {

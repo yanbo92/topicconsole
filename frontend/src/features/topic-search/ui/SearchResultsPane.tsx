@@ -33,6 +33,8 @@ function matchToMessage(m: SearchMatch): PulsarMessage {
     batchIdx: m.batchIdx,
     key: m.key,
     value: m.value,
+    detailValue: m.detailValue,
+    avroDecodeError: m.avroDecodeError,
     timestamp: m.timestamp,
     headers: m.headers,
   }

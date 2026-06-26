@@ -6,6 +6,8 @@ export interface SearchMatch {
   batchIdx: number
   key: string
   value: string
+  detailValue?: string
+  avroDecodeError?: string
   timestamp: string
   headers: { key: string; value: string }[]
 }

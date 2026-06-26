@@ -1,9 +1,23 @@
 package search
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/hamba/avro/v2"
+	pdschema "pulsardesk/internal/schema"
 )
+
+const searchTestSchema = `{
+  "type": "record",
+  "name": "Message",
+  "fields": [
+    {"name": "id", "type": "long"},
+    {"name": "body", "type": "string"}
+  ]
+}`
 
 func TestNewPublishTimeWindowUsesUnixMillis(t *testing.T) {
 	from := int64(1_700_000_000_123)
@@ -77,6 +91,50 @@ func TestBuildValueMatcherContainsUsesDecodedDisplayValue(t *testing.T) {
 	}
 }
 
+func TestBuildDecodeUsesAvroSchema(t *testing.T) {
+	schemaPath := writeSearchTestSchema(t)
+	payload := encodeSearchTestPayload(t, map[string]any{"id": int64(10), "body": "search"})
+
+	got := buildDecode(pdschema.NewCodec(), schemaPath, nil)(payload)
+	if got.display != `{"body":"search","id":10}` {
+		t.Fatalf("decode().display = %q", got.display)
+	}
+	if got.detail != got.display {
+		t.Fatalf("decode().detail = %q, want same as display", got.detail)
+	}
+	if got.decodeError != "" {
+		t.Fatalf("decode().decodeError = %q, want empty", got.decodeError)
+	}
+}
+
+func TestBuildDecodeFallsBackToSafeString(t *testing.T) {
+	schemaPath := writeSearchTestSchema(t)
+
+	got := buildDecode(pdschema.NewCodec(), schemaPath, nil)([]byte("plain text"))
+	if got.display != "plain text" {
+		t.Fatalf("decode().display = %q, want plain text", got.display)
+	}
+	if got.detail != "" {
+		t.Fatalf("decode().detail = %q, want empty", got.detail)
+	}
+	if got.decodeError == "" {
+		t.Fatal("decode().decodeError = empty, want decode error")
+	}
+}
+
+func TestBuildDecodeReportsFirstDecodeMiss(t *testing.T) {
+	schemaPath := writeSearchTestSchema(t)
+	var reason string
+
+	got := buildDecode(pdschema.NewCodec(), schemaPath, func(r string) { reason = r })([]byte("plain text"))
+	if got.display != "plain text" {
+		t.Fatalf("decode().display = %q, want plain text", got.display)
+	}
+	if reason == "" {
+		t.Fatal("decode miss reason = empty, want first miss callback")
+	}
+}
+
 func TestBuildValueMatcherJSONPathProjectsValue(t *testing.T) {
 	match, err := buildValueMatcher("$.needle.trace", "jsonpath")
 	if err != nil {
@@ -121,4 +179,26 @@ func TestBuildValueMatcherRejectsInvalidMode(t *testing.T) {
 	if _, err := buildValueMatcher("value", "regex"); err == nil {
 		t.Fatal("expected unsupported value mode error")
 	}
+}
+
+func writeSearchTestSchema(t *testing.T) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "message.avsc")
+	if err := os.WriteFile(path, []byte(searchTestSchema), 0o600); err != nil {
+		t.Fatalf("WriteFile() error = %v", err)
+	}
+	return path
+}
+
+func encodeSearchTestPayload(t *testing.T, value map[string]any) []byte {
+	t.Helper()
+	s, err := avro.Parse(searchTestSchema)
+	if err != nil {
+		t.Fatalf("Parse() error = %v", err)
+	}
+	payload, err := avro.Marshal(s, value)
+	if err != nil {
+		t.Fatalf("Marshal() error = %v", err)
+	}
+	return payload
 }
