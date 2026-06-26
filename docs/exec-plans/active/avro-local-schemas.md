@@ -20,7 +20,7 @@
 
 ## Decisions
 
-- **Registry removal is a clean break.** Delete `internal/schema/registry.go`, `profile.SchemaRegistryConfig`, the `SetSchemaRegistryPassword` RPC, and the frontend `schemaRegistry` form fields. Existing `.pulsardesk.json` files keep their `schemaRegistry` node on disk but it is ignored after the migration.
+- **Registry removal is a clean break.** Delete `internal/schema/registry.go`, `profile.SchemaRegistryConfig`, the `SetSchemaRegistryPassword` RPC, and the frontend `schemaRegistry` form fields. No compatibility migration is required because the Schema Registry path has not shipped to users; any pre-release local `schemaRegistry` nodes may be dropped on the next save.
 - **Schema source is local files only.** Each profile carries a list of `{ topicPattern, schemaPaths }` mappings. `schemaPaths` is an ordered list of absolute paths (matches the existing TLS cert path convention). Allowing multiple paths per topic lets users list several schema versions and tolerate schema drift without the decoder hard-failing on records that don't match the newest version.
 - **Topic pattern supports suffix wildcard.** Patterns are either a fully qualified topic name (`persistent://tenant/ns/topic`) or `persistent://tenant/ns/*` for any topic in a namespace. `*` is only supported as a trailing wildcard. Among multiple matches, exact wins over wildcard; among multiple wildcard matches, the longest prefix wins.
 - **Wire format is auto-detected per payload.** If the first byte is `0x00` and length ≥ 5, strip the 5-byte Confluent prefix and decode the remainder as Avro binary. Otherwise decode the entire payload as Avro binary. There is no per-mapping format flag in v1.
