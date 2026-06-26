@@ -106,7 +106,7 @@ export function StreamEventBridge() {
 }
 
 function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
-  const { sessions, activeSessionId, removeSession, clearMessages } = useSessionStore()
+  const { sessions, activeSessionId, markSessionStopped, clearMessages } = useSessionStore()
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -118,6 +118,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const setFilter = useSessionStore((s) => s.setFilter)
 
   const allMessages = session?.messages ?? []
+  const isStopped = session?.status === 'stopped'
 
   const [committing, setCommitting] = useState(false)
   const [commitResult, setCommitResult] = useState<string | null>(null)
@@ -168,9 +169,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   }, [effectiveSessionId])
 
   const handleStop = async () => {
-    if (!effectiveSessionId) return
+    if (!effectiveSessionId || isStopped) return
     await StopSession(effectiveSessionId)
-    removeSession(effectiveSessionId)
+    markSessionStopped(effectiveSessionId)
   }
 
   const handleClear = () => {
@@ -247,7 +248,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             size="sm"
             className="h-6 gap-1 px-2 text-xs"
             onClick={handleCommit}
-            disabled={committing || allMessages.length === 0}
+            disabled={committing || isStopped || allMessages.length === 0}
             aria-label="Acknowledge pending Pulsar messages"
           >
             {committing ? (
@@ -257,6 +258,12 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             )}
             Ack
           </Button>
+        )}
+
+        {isStopped && (
+          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            Stopped
+          </span>
         )}
 
         <DropdownMenu>
@@ -295,7 +302,8 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
           size="icon"
           className="h-6 w-6 text-destructive hover:text-destructive"
           onClick={handleStop}
-          tooltip="Stop session"
+          disabled={isStopped}
+          tooltip={isStopped ? 'Session stopped' : 'Stop session'}
         >
           <Square className="h-3.5 w-3.5 fill-current" />
         </IconButton>

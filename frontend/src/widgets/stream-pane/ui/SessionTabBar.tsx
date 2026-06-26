@@ -31,6 +31,7 @@ interface TabItem {
   tenant?: string
   namespace?: string
   mode?: 'observer' | 'consumer'
+  status?: 'running' | 'stopped'
   subscriptionName?: string
 }
 
@@ -129,6 +130,7 @@ export function SessionTabBar({
       profileName: s.profileName,
       topic: s.topic,
       mode: s.mode,
+      status: s.status,
       subscriptionName: s.subscriptionName,
     })),
     [sessions],
@@ -332,6 +334,12 @@ export function SessionTabBar({
                         >
                           {detailLabel}
                         </span>
+                      </>
+                    )}
+                    {tab.status === 'stopped' && (
+                      <>
+                        <span className="shrink-0 text-muted-foreground/40">·</span>
+                        <span className="shrink-0 text-muted-foreground/60">{t('Stopped')}</span>
                       </>
                     )}
                   </button>

@@ -15,6 +15,7 @@ export interface StreamSession {
   topic: string
   startPosition: string
   mode: 'observer' | 'consumer'
+  status: 'running' | 'stopped'
   subscriptionName?: string
   messages: PulsarMessage[]
 }
@@ -25,8 +26,9 @@ interface SessionState {
   sortByTopic: Record<string, SortState>
   filterByTopic: Record<string, ColumnFilterState>
 
-  addSession: (s: Omit<StreamSession, 'messages'>) => void
+  addSession: (s: Omit<StreamSession, 'messages' | 'status'>) => void
   removeSession: (id: string) => void
+  markSessionStopped: (id: string) => void
   mergeMessages: (sessionId: string, batch: PulsarMessage[]) => void
   setActiveSessionId: (id: string | null) => void
   clearMessages: (sessionId: string) => void
@@ -73,7 +75,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
 
   addSession: (s) =>
     set((state) => ({
-      sessions: { ...state.sessions, [s.id]: { ...s, messages: [] } },
+      sessions: { ...state.sessions, [s.id]: { ...s, status: 'running', messages: [] } },
       activeSessionId: s.id,
     })),
 
@@ -87,10 +89,19 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       }
     }),
 
+  markSessionStopped: (id) =>
+    set((state) => {
+      const session = state.sessions[id]
+      if (!session || session.status === 'stopped') return state
+      return {
+        sessions: { ...state.sessions, [id]: { ...session, status: 'stopped' } },
+      }
+    }),
+
   mergeMessages: (sessionId, batch) =>
     set((state) => {
       const session = state.sessions[sessionId]
-      if (!session || batch.length === 0) return state
+      if (!session || session.status === 'stopped' || batch.length === 0) return state
       const sort = state.sortByTopic[session.topic] ?? DEFAULT_SORT
       const compare = getComparator(sort)
       const sortedBatch = batch.slice().sort(compare)
