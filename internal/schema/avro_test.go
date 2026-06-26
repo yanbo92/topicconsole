@@ -26,6 +26,24 @@ const leadingZeroSchema = `{
   ]
 }`
 
+const trailingDefaultReaderSchema = `{
+  "type": "record",
+  "name": "Message",
+  "fields": [
+    {"name": "id", "type": "long"},
+    {"name": "body", "type": "string", "default": ""},
+    {"name": "insertTimestamp", "type": "long", "default": 0}
+  ]
+}`
+
+const trailingDefaultWriterSchema = `{
+  "type": "record",
+  "name": "Message",
+  "fields": [
+    {"name": "id", "type": "long"}
+  ]
+}`
+
 func TestCodecDecodeJSONDecodesBareAvro(t *testing.T) {
 	schemaPath := writeTestSchema(t)
 	payload := encodeTestPayload(t, map[string]any{"id": int64(42), "body": "hello"})
@@ -111,6 +129,27 @@ func TestCodecDecodeValueIncludesTrailingBytesOnlyInDetail(t *testing.T) {
 	wantDetail := `{"_pulsardesk":{"avroTrailingBytes":{"base64":"dGFpbA==","length":4,"utf8":"tail"}},"body":"hello","id":42}`
 	if detail != wantDetail {
 		t.Fatalf("DecodeValue() detail = %q, want %q", detail, wantDetail)
+	}
+}
+
+func TestCodecDecodeJSONAppliesTrailingFieldDefaults(t *testing.T) {
+	schemaPath := writeSchema(t, trailingDefaultReaderSchema)
+	payload := encodePayload(t, trailingDefaultWriterSchema, map[string]any{"id": int64(42)})
+
+	got, _, notice, ok, err := NewCodec().DecodeValueWithNotice(schemaPath, payload)
+	if err != nil {
+		t.Fatalf("DecodeValueWithNotice() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("DecodeValueWithNotice() ok = false, want true")
+	}
+	want := `{"body":"","id":42,"insertTimestamp":0}`
+	if got != want {
+		t.Fatalf("DecodeValueWithNotice() = %q, want %q", got, want)
+	}
+	wantNotice := "Applied Avro defaults for missing trailing fields: body, insertTimestamp"
+	if notice != wantNotice {
+		t.Fatalf("DecodeValueWithNotice() notice = %q, want %q", notice, wantNotice)
 	}
 }
 

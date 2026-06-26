@@ -18,12 +18,22 @@ import (
 // Codec decodes Avro binary payloads using local .avsc files.
 type Codec struct {
 	mu      sync.Mutex
-	schemas map[string]avro.Schema
+	schemas map[string]*schemaEntry
+}
+
+type schemaEntry struct {
+	decodeSchemas []decodeSchema
+}
+
+type decodeSchema struct {
+	schema avro.Schema
+	notice string
 }
 
 type decodeResult struct {
 	display  string
 	detail   string
+	notice   string
 	trailing int
 }
 
@@ -44,7 +54,7 @@ func IsDecodeMiss(err error) bool {
 }
 
 func NewCodec() *Codec {
-	return &Codec{schemas: make(map[string]avro.Schema)}
+	return &Codec{schemas: make(map[string]*schemaEntry)}
 }
 
 // Validate ensures schemaPath exists and can be parsed as an Avro schema.
@@ -71,42 +81,49 @@ func (c *Codec) DecodeJSON(schemaPath string, raw []byte) (string, bool, error) 
 // DecodeValue decodes raw Avro bytes and returns both the primary display JSON
 // and an optional detail JSON that includes trailing-byte metadata.
 func (c *Codec) DecodeValue(schemaPath string, raw []byte) (string, string, bool, error) {
+	display, detail, _, ok, err := c.DecodeValueWithNotice(schemaPath, raw)
+	return display, detail, ok, err
+}
+
+// DecodeValueWithNotice decodes raw Avro bytes and returns an optional notice
+// when the codec applies compatibility handling such as reader defaults.
+func (c *Codec) DecodeValueWithNotice(schemaPath string, raw []byte) (string, string, string, bool, error) {
 	schemaPath = strings.TrimSpace(schemaPath)
 	if schemaPath == "" || len(raw) == 0 {
-		return "", "", false, nil
+		return "", "", "", false, nil
 	}
 
-	s, err := c.load(schemaPath)
+	entry, err := c.load(schemaPath)
 	if err != nil {
-		return "", "", false, err
+		return "", "", "", false, err
 	}
 
 	reasons := make([]string, 0, 2)
 	var best *decodeResult
-	if decoded, ok, err := decodeJSON(s, raw, "bare avro"); ok {
+	if decoded, ok, err := decodeJSON(entry, raw, "bare avro"); ok {
 		best = &decoded
 		if decoded.trailing == 0 {
-			return decoded.display, decoded.detail, true, nil
+			return decoded.display, decoded.detail, decoded.notice, true, nil
 		}
 	} else if err != nil {
 		reasons = append(reasons, err.Error())
 	}
 	if len(raw) >= 5 && raw[0] == 0x00 {
-		if decoded, ok, err := decodeJSON(s, raw[5:], "confluent-framed avro"); ok {
+		if decoded, ok, err := decodeJSON(entry, raw[5:], "confluent-framed avro"); ok {
 			if best == nil || decoded.trailing < best.trailing {
 				best = &decoded
 			}
 			if decoded.trailing == 0 {
-				return decoded.display, decoded.detail, true, nil
+				return decoded.display, decoded.detail, decoded.notice, true, nil
 			}
 		} else if err != nil {
 			reasons = append(reasons, err.Error())
 		}
 	}
 	if best != nil {
-		return best.display, best.detail, true, nil
+		return best.display, best.detail, best.notice, true, nil
 	}
-	return "", "", false, &DecodeMissError{reasons: reasons}
+	return "", "", "", false, &DecodeMissError{reasons: reasons}
 }
 
 // DecodeJSONDetailed decodes raw Avro bytes with schemaPath and preserves the
@@ -116,7 +133,7 @@ func (c *Codec) DecodeJSONDetailed(schemaPath string, raw []byte) (string, bool,
 	return display, ok, err
 }
 
-func (c *Codec) load(schemaPath string) (avro.Schema, error) {
+func (c *Codec) load(schemaPath string) (*schemaEntry, error) {
 	abs, err := filepath.Abs(schemaPath)
 	if err != nil {
 		return nil, fmt.Errorf("resolve schema path %q: %w", schemaPath, err)
@@ -136,13 +153,92 @@ func (c *Codec) load(schemaPath string) (avro.Schema, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse avro schema %q: %w", abs, err)
 	}
-	c.schemas[abs] = s
-	return s, nil
+	entry := &schemaEntry{decodeSchemas: buildDecodeSchemas(s)}
+	c.schemas[abs] = entry
+	return entry, nil
 }
 
-func decodeJSON(s avro.Schema, payload []byte, label string) (decodeResult, bool, error) {
+func buildDecodeSchemas(reader avro.Schema) []decodeSchema {
+	schemas := []decodeSchema{{schema: reader}}
+	record, ok := reader.(*avro.RecordSchema)
+	if !ok {
+		return schemas
+	}
+
+	fields := record.Fields()
+	compat := avro.NewSchemaCompatibility()
+	for end := len(fields) - 1; end >= 0 && fields[end].HasDefault(); end-- {
+		writerFields, err := cloneFields(fields[:end])
+		if err != nil {
+			break
+		}
+		writer, err := avro.NewRecordSchema(record.Name(), record.Namespace(), writerFields, avro.WithAliases(record.Aliases()))
+		if err != nil {
+			break
+		}
+		resolved, err := compat.Resolve(reader, writer)
+		if err != nil {
+			break
+		}
+		schemas = append(schemas, decodeSchema{
+			schema: resolved,
+			notice: fmt.Sprintf(
+				"Applied Avro defaults for missing trailing fields: %s",
+				strings.Join(fieldNames(fields[end:]), ", "),
+			),
+		})
+	}
+	return schemas
+}
+
+func fieldNames(fields []*avro.Field) []string {
+	names := make([]string, 0, len(fields))
+	for _, field := range fields {
+		names = append(names, field.Name())
+	}
+	return names
+}
+
+func cloneFields(fields []*avro.Field) ([]*avro.Field, error) {
+	out := make([]*avro.Field, 0, len(fields))
+	for _, field := range fields {
+		opts := []avro.SchemaOption{
+			avro.WithAliases(field.Aliases()),
+			avro.WithOrder(field.Order()),
+		}
+		if field.HasDefault() {
+			opts = append(opts, avro.WithDefault(field.Default()))
+		}
+		next, err := avro.NewField(field.Name(), field.Type(), opts...)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, next)
+	}
+	return out, nil
+}
+
+func decodeJSON(entry *schemaEntry, payload []byte, label string) (decodeResult, bool, error) {
+	decoded, ok, err := decodeJSONWithSchema(entry.decodeSchemas[0], payload, label)
+	if ok || !errors.Is(err, io.EOF) {
+		return decoded, ok, err
+	}
+
+	for _, schema := range entry.decodeSchemas[1:] {
+		fallback, fallbackOK, fallbackErr := decodeJSONWithSchema(schema, payload, label)
+		if fallbackOK && fallback.trailing == 0 {
+			return fallback, true, nil
+		}
+		if fallbackErr != nil && err == nil {
+			err = fallbackErr
+		}
+	}
+	return decodeResult{}, false, err
+}
+
+func decodeJSONWithSchema(s decodeSchema, payload []byte, label string) (decodeResult, bool, error) {
 	reader := &exactPayloadReader{data: payload}
-	decoder := avro.NewDecoderForSchema(s, reader)
+	decoder := avro.NewDecoderForSchema(s.schema, reader)
 
 	var decoded any
 	if err := decoder.Decode(&decoded); err != nil {
@@ -166,6 +262,7 @@ func decodeJSON(s avro.Schema, payload []byte, label string) (decodeResult, bool
 	return decodeResult{
 		display:  displayJSON,
 		detail:   detailJSON,
+		notice:   s.notice,
 		trailing: len(payload) - reader.offset,
 	}, true, nil
 }

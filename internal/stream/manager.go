@@ -47,9 +47,10 @@ type ConsumerOpts struct {
 }
 
 type decodedPayload struct {
-	display     string
-	detail      string
-	decodeError string
+	display      string
+	detail       string
+	decodeError  string
+	decodeNotice string
 }
 
 // Manager owns all active sessions and handles their lifecycle.
@@ -120,7 +121,7 @@ func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason stri
 	}
 	warned := false
 	return func(raw []byte) decodedPayload {
-		if display, detail, ok, err := codec.DecodeValue(schemaPath, raw); err != nil {
+		if display, detail, notice, ok, err := codec.DecodeValueWithNotice(schemaPath, raw); err != nil {
 			if !warned {
 				if schema.IsDecodeMiss(err) {
 					if onMiss != nil {
@@ -137,9 +138,10 @@ func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason stri
 			}
 		} else if ok {
 			return decodedPayload{
-				display:     display,
-				detail:      detail,
-				decodeError: "",
+				display:      display,
+				detail:       detail,
+				decodeNotice: notice,
+				decodeError:  "",
 			}
 		}
 		return decodedPayload{display: safeString(raw)}

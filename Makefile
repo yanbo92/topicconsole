@@ -30,6 +30,8 @@ build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
 	wails build -platform darwin/arm64 -ldflags "$(LDFLAGS)"
 	codesign --force --deep -s - build/bin/PulsarDesk.app
 
+# For local Windows packaging, run scripts/package-win-amd64.sh. This target is
+# intended for the Docker builder image and GitHub Actions runners.
 build-win: ## Build for Windows amd64 with NSIS installer
 	wails build -platform windows/amd64 -nsis -ldflags "$(LDFLAGS)"
 

@@ -26,17 +26,18 @@ type SearchProgress struct {
 
 // SearchMatch is emitted for each message that matches the search pattern.
 type SearchMatch struct {
-	Topic           string    `json:"topic"`
-	Partition       int32     `json:"partition"`
-	LedgerID        int64     `json:"ledgerId"`
-	EntryID         int64     `json:"entryId"`
-	BatchIdx        int32     `json:"batchIdx"`
-	Key             string    `json:"key"`
-	Value           string    `json:"value"`
-	DetailValue     string    `json:"detailValue,omitempty"`
-	AvroDecodeError string    `json:"avroDecodeError,omitempty"`
-	Timestamp       time.Time `json:"timestamp"`
-	Headers         []Header  `json:"headers"`
+	Topic            string    `json:"topic"`
+	Partition        int32     `json:"partition"`
+	LedgerID         int64     `json:"ledgerId"`
+	EntryID          int64     `json:"entryId"`
+	BatchIdx         int32     `json:"batchIdx"`
+	Key              string    `json:"key"`
+	Value            string    `json:"value"`
+	DetailValue      string    `json:"detailValue,omitempty"`
+	AvroDecodeError  string    `json:"avroDecodeError,omitempty"`
+	AvroDecodeNotice string    `json:"avroDecodeNotice,omitempty"`
+	Timestamp        time.Time `json:"timestamp"`
+	Headers          []Header  `json:"headers"`
 }
 
 // Header is a single message property.

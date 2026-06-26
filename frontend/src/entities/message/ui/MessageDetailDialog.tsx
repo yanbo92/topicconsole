@@ -59,6 +59,15 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
 
   const prettyValue = prettyJson(message.detailValue ?? message.value)
   const messageId = formatFullMessageId(message)
+  const avroDiagnosticText = message.avroDecodeError
+    ?? (message.avroDecodeNotice ? t(message.avroDecodeNotice) : '')
+  const avroDiagnosticTitle = message.avroDecodeError ? t('Avro Decode Error') : t('Avro Decode Notice')
+  const avroDiagnosticClassName = message.avroDecodeError
+    ? 'bg-destructive/10 text-destructive'
+    : 'bg-muted/30 text-muted-foreground'
+  const avroDiagnosticTitleClassName = message.avroDecodeError
+    ? 'font-medium text-destructive uppercase tracking-wide'
+    : 'font-medium text-muted-foreground uppercase tracking-wide'
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -119,16 +128,16 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
           )}
 
           {/* Value */}
-          {message.avroDecodeError && (
+          {avroDiagnosticText && (
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-destructive uppercase tracking-wide">{t('Avro Decode Error')}</span>
+                <span className={avroDiagnosticTitleClassName}>{avroDiagnosticTitle}</span>
                 <div className="flex items-center gap-1 ml-auto">
-                  <CopyButton text={message.avroDecodeError} />
+                  <CopyButton text={avroDiagnosticText} />
                 </div>
               </div>
-              <pre className="bg-destructive/10 text-destructive rounded p-2 font-mono text-xs overflow-auto max-h-32 whitespace-pre-wrap break-all">
-                {message.avroDecodeError}
+              <pre className={`${avroDiagnosticClassName} rounded p-2 font-mono text-xs overflow-auto max-h-32 whitespace-pre-wrap break-all`}>
+                {avroDiagnosticText}
               </pre>
             </div>
           )}

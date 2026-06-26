@@ -121,17 +121,18 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) deco
 		value := decode(msg.Payload())
 
 		emit(PulsarMessage{
-			Topic:           msg.Topic(),
-			Partition:       pulsarPartition(msg.ID()),
-			LedgerID:        msg.ID().LedgerID(),
-			EntryID:         msg.ID().EntryID(),
-			BatchIdx:        msg.ID().BatchIdx(),
-			Key:             msg.Key(),
-			Value:           value.display,
-			DetailValue:     compactDetailValue(value.display, value.detail),
-			AvroDecodeError: value.decodeError,
-			Timestamp:       msg.PublishTime(),
-			Headers:         convertProperties(msg.Properties()),
+			Topic:            msg.Topic(),
+			Partition:        pulsarPartition(msg.ID()),
+			LedgerID:         msg.ID().LedgerID(),
+			EntryID:          msg.ID().EntryID(),
+			BatchIdx:         msg.ID().BatchIdx(),
+			Key:              msg.Key(),
+			Value:            value.display,
+			DetailValue:      compactDetailValue(value.display, value.detail),
+			AvroDecodeError:  value.decodeError,
+			AvroDecodeNotice: value.decodeNotice,
+			Timestamp:        msg.PublishTime(),
+			Headers:          convertProperties(msg.Properties()),
 		})
 	}
 }

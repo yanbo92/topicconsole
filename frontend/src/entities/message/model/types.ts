@@ -8,6 +8,7 @@ export interface PulsarMessage {
   value: string
   detailValue?: string
   avroDecodeError?: string
+  avroDecodeNotice?: string
   timestamp: string // ISO 8601
   headers: Array<{ key: string; value: string }>
 }

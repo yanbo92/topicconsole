@@ -8,6 +8,7 @@ export interface SearchMatch {
   value: string
   detailValue?: string
   avroDecodeError?: string
+  avroDecodeNotice?: string
   timestamp: string
   headers: { key: string; value: string }[]
 }

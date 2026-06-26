@@ -49,9 +49,10 @@ type textMatcher func(s string) bool
 type valueMatcher func(rawValue string, displayValue string) (bool, string)
 
 type decodedPayload struct {
-	display     string
-	detail      string
-	decodeError string
+	display      string
+	detail       string
+	decodeError  string
+	decodeNotice string
 }
 
 type publishTimeWindow struct {
@@ -273,7 +274,7 @@ func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason stri
 	}
 	warned := false
 	return func(raw []byte) decodedPayload {
-		if display, detail, ok, err := codec.DecodeValue(schemaPath, raw); err != nil {
+		if display, detail, notice, ok, err := codec.DecodeValueWithNotice(schemaPath, raw); err != nil {
 			if !warned {
 				if schema.IsDecodeMiss(err) {
 					if onMiss != nil {
@@ -290,9 +291,10 @@ func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason stri
 			}
 		} else if ok {
 			return decodedPayload{
-				display:     display,
-				detail:      detail,
-				decodeError: "",
+				display:      display,
+				detail:       detail,
+				decodeNotice: notice,
+				decodeError:  "",
 			}
 		}
 		return decodedPayload{display: safeString(raw)}
@@ -382,17 +384,18 @@ func (s *SearchSession) scanLoop(
 		if keyMatched && valueMatched {
 			matched++
 			emit(matchPrefix, SearchMatch{
-				Topic:           msg.Topic(),
-				Partition:       pulsarPartition(msg.ID()),
-				LedgerID:        msg.ID().LedgerID(),
-				EntryID:         msg.ID().EntryID(),
-				BatchIdx:        msg.ID().BatchIdx(),
-				Key:             rawKey,
-				Value:           matchValue,
-				DetailValue:     matchDetailValue(matchValue, displayValue, decodedValue.detail),
-				AvroDecodeError: decodedValue.decodeError,
-				Timestamp:       publishTime,
-				Headers:         convertProperties(msg.Properties()),
+				Topic:            msg.Topic(),
+				Partition:        pulsarPartition(msg.ID()),
+				LedgerID:         msg.ID().LedgerID(),
+				EntryID:          msg.ID().EntryID(),
+				BatchIdx:         msg.ID().BatchIdx(),
+				Key:              rawKey,
+				Value:            matchValue,
+				DetailValue:      matchDetailValue(matchValue, displayValue, decodedValue.detail),
+				AvroDecodeError:  decodedValue.decodeError,
+				AvroDecodeNotice: decodedValue.decodeNotice,
+				Timestamp:        publishTime,
+				Headers:          convertProperties(msg.Properties()),
 			})
 		}
 
