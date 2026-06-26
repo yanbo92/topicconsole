@@ -4,11 +4,11 @@
 
 - Batch 1 (docs): completed.
 - Batch 2 (remove registry end-to-end): completed.
-- Batch 3 (local `.avsc` codec + multi-schema per topic): pending. Design updated to try multiple candidate schemas per topic before falling back to raw bytes.
+- Batch 3 (local `.avsc` codec + one schema per topic pattern): pending. Design keeps v1 to a single schema file per mapping; multi-schema fallback is deferred until a real workflow needs it.
 
 ## Goal
 
-- Let users decode Avro messages by pointing each topic at one or more local `.avsc` schema files, with no Schema Registry dependency.
+- Let users decode Avro messages by pointing each topic at a local `.avsc` schema file, with no Schema Registry dependency.
 - Replace the existing Confluent Schema Registry path entirely (consume side only this round; produce stays plain bytes).
 
 ## Background
@@ -21,11 +21,11 @@
 ## Decisions
 
 - **Registry removal is a clean break.** Delete `internal/schema/registry.go`, `profile.SchemaRegistryConfig`, the `SetSchemaRegistryPassword` RPC, and the frontend `schemaRegistry` form fields. No compatibility migration is required because the Schema Registry path has not shipped to users; any pre-release local `schemaRegistry` nodes may be dropped on the next save.
-- **Schema source is local files only.** Each profile carries a list of `{ topicPattern, schemaPaths }` mappings. `schemaPaths` is an ordered list of absolute paths (matches the existing TLS cert path convention). Allowing multiple paths per topic lets users list several schema versions and tolerate schema drift without the decoder hard-failing on records that don't match the newest version.
+- **Schema source is local files only.** Each profile carries a list of `{ topicPattern, schemaPath }` mappings. `schemaPath` is an absolute path (matching the existing TLS cert path convention). v1 intentionally allows only one schema file per topic pattern; multi-schema fallback is deferred until a real workflow needs it.
 - **Topic pattern supports suffix wildcard.** Patterns are either a fully qualified topic name (`persistent://tenant/ns/topic`) or `persistent://tenant/ns/*` for any topic in a namespace. `*` is only supported as a trailing wildcard. Among multiple matches, exact wins over wildcard; among multiple wildcard matches, the longest prefix wins.
 - **Wire format is auto-detected per payload.** If the first byte is `0x00` and length ≥ 5, strip the 5-byte Confluent prefix and decode the remainder as Avro binary. Otherwise decode the entire payload as Avro binary. There is no per-mapping format flag in v1.
 - **Codec is cached by absolute schema path.** One `*schema.Codec` per app; compiled `goavro.Codec` instances are cached per path. v1 loads on first use and keeps the compiled codec for the app lifetime; file changes are picked up on next app restart.
-- **Decode failure is best-effort, never a hard error.** For each message, the decoder tries every candidate schema in `schemaPaths` order; the first schema that fully decodes wins. If none decode, the value falls back to `safeString` (UTF-8 or base64). Decode errors are logged via `slog.Warn` but never replace the value in the UI. Rationale: schema drift is expected in production; the UI should show decoded JSON for records that match a known schema version and raw bytes only when no candidate fits, rather than hiding the message behind an error string.
+- **Decode failure is best-effort, never a hard error.** For each message, the decoder tries the resolved `schemaPath`. If it cannot decode the payload, the value falls back to `safeString` (UTF-8 or base64). Schema file read/compile errors are logged via `slog.Warn`; per-message decode misses are treated as normal fallback and do not warn. Decode errors never replace the value in the UI.
 - **UI is out of scope this round.** Mappings are edited directly in `.pulsardesk.json`. A settings UI is deferred.
 - **Produce is out of scope this round.** Produce continues to send raw bytes.
 
@@ -33,15 +33,15 @@
 
 | Area | Change |
 | --- | --- |
-| `internal/schema/avro.go` | Recreate: `Codec` type with `.avsc` file loading and per-path codec cache. Wire-format auto-detection. Decode API takes a list of candidate schema paths and tries each until one succeeds. |
-| `internal/profile/model.go` | Add `AvroSchemaMapping` struct (`TopicPattern string`, `SchemaPaths []string`) and `AvroSchemas []AvroSchemaMapping` field on `Profile`. |
+| `internal/schema/avro.go` | Recreate: `Codec` type with `.avsc` file loading and per-path codec cache. Wire-format auto-detection. Decode API takes one schema path and falls back to raw bytes on decode miss. |
+| `internal/profile/model.go` | Add `AvroSchemaMapping` struct (`TopicPattern string`, `SchemaPath string`) and `AvroSchemas []AvroSchemaMapping` field on `Profile`. |
 | `internal/profile/store.go` | JSON load/save handles the new field transparently. Helpers to mutate `AvroSchemas` deferred until the UI lands. |
 | `internal/profile/store_test.go` | Add `AvroSchemas` round-trip assertions. |
-| `internal/stream/manager.go` | `ObserverOpts` / `ConsumerOpts` take `Codec *schema.Codec` plus a resolved `SchemaPaths []string`. Resolve paths from `profile.AvroSchemas` + topic at session start; build the decode closure accordingly. |
+| `internal/stream/manager.go` | `ObserverOpts` / `ConsumerOpts` take `Codec *schema.Codec` plus a resolved `SchemaPath string`. Resolve the path from `profile.AvroSchemas` + topic at session start; build the decode closure accordingly. |
 | `internal/search/manager.go`, `internal/search/search.go` | Same swap as stream. |
-| `app.go` | Hold a single shared `*schema.Codec`; pass it plus the resolved `SchemaPaths` into stream/search. |
+| `app.go` | Hold a single shared `*schema.Codec`; pass it plus the resolved `SchemaPath` into stream/search. |
 | `frontend/src/entities/profile/model/types.ts` | Drop `SchemaRegistryConfig`. Add `AvroSchemaMapping` type and `avroSchemas?: AvroSchemaMapping[]` on `Profile`. |
-| `frontend/src/features/broker-connect/ui/BrokerFormDialog.tsx` | Drop `srUrl` / `srUsername` / `srPassword` fields and the `schemaRegistry` block in the submit payload. |
+| `frontend/src/features/broker-connect/ui/BrokerFormDialog.tsx` | Preserve existing `avroSchemas` when editing a broker, matching the current `customTenants` preservation behavior. |
 | `frontend/wailsjs/` | Regenerate via `make generate`. |
 | `ARCHITECTURE.md` | Update `internal/schema` row to describe local `.avsc` decode. |
 | `docs/RELIABILITY.md` | Remove the Schema Registry LRU cache bullet. |
@@ -85,7 +85,7 @@ Goal: bring Avro decode back, this time driven by local `.avsc` files mapped per
    - Auto-detects the Confluent wire-format prefix per payload (strip 5-byte prefix when byte 0 is `0x00`, else decode as bare Avro binary).
 2. Add `AvroSchemaMapping` and `AvroSchemas []AvroSchemaMapping` to `internal/profile/model.go`.
 3. Add a topic-pattern resolver (exact match wins; otherwise longest matching suffix wildcard).
-4. Resolve schema path at session start inside the stream and search managers; build a decode closure that uses the shared `Codec`.
+4. Resolve one schema path at session start inside the stream and search managers; build a decode closure that uses the shared `Codec`.
 5. In `app.go`, hold one shared `*schema.Codec` and pass it plus the resolved schema path into stream/search.
 6. Add profile round-trip tests for `AvroSchemas`.
    - Verify: `make verify`
@@ -103,5 +103,6 @@ Goal: bring Avro decode back, this time driven by local `.avsc` files mapped per
 
 - Hot reload of `.avsc` files at runtime (current plan: app-restart only). Revisit if users edit schemas while a stream is live.
 - Per-mapping wire-format override (`auto | confluent | bare`). Deferred until a real payload collides with the `0x00` auto-detect heuristic.
+- Multiple schema files per topic pattern. Deferred until a real schema-drift workflow needs ordered fallback.
 - Schema selection UI. Deferred.
 - Produce-side Avro encoding. Deferred.
