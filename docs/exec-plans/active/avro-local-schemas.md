@@ -42,52 +42,55 @@
 
 ## Steps (Batches)
 
+The work is split "remove first, then rebuild." Each batch is independently shippable and `make verify`-clean: after Batch 2 the app has zero Avro code; after Batch 3 the new local-file decode is in place.
+
 ### Batch 1 — Docs
 
 1. Add this exec plan and link it from `docs/exec-plans/active/README.md`.
    - Verify: `make harness-check` and the README link resolve.
    - Commit: `docs(avro): add local schema exec plan`
 
-### Batch 2 — Backend core
+### Batch 2 — Remove registry end-to-end
 
-1. Replace `internal/schema/`:
-   - Delete `registry.go`.
-   - Rewrite `avro.go` with a `Codec` type that loads `.avsc` files and caches compiled goavro codecs by absolute path.
-   - Keep Confluent prefix auto-detection.
-   - Verify: `go test ./internal/schema/...`
-2. Update profile model:
-   - Drop `SchemaRegistryConfig`.
-   - Add `AvroSchemaMapping` and `AvroSchemas []AvroSchemaMapping`.
-3. Drop `SetSchemaRegistryPassword` from `internal/profile/store.go`.
-4. Update `internal/profile/store_test.go` to assert `AvroSchemas` round-trip instead of `SchemaRegistry`.
-   - Verify: `go test ./internal/profile/...`
-   - Commit: `feat(avro): switch profile schema config to local avsc mappings`
+Goal: a single batch that deletes the registry path everywhere so the codebase reaches a clean "no Avro at all" state before the new path is introduced.
 
-### Batch 3 — Wire codec into stream/search
-
-1. Change `ObserverOpts` / `ConsumerOpts` to take `Codec *schema.Codec` and a resolved `SchemaPath string`.
-2. Add a topic-pattern resolver (longest-prefix match) — likely in `internal/schema` or `internal/profile`.
-3. Resolve the schema path at session start inside the stream/search managers and build the decode closure accordingly.
-4. In `app.go`, drop `registries`, `getOrCreateRegistry`, and the `SetSchemaRegistryPassword` RPC. Hold one shared `*schema.Codec`.
-   - Verify: `go test ./...` and `go build ./...`
-   - Commit: `feat(avro): resolve local schema per topic in stream and search`
-
-### Batch 4 — Frontend cleanup and doc updates
-
-1. Drop `SchemaRegistryConfig` and `schemaRegistry` references from `frontend/src/entities/profile/model/types.ts`.
-2. Drop the schema-registry form fields from `frontend/src/features/broker-connect/ui/BrokerFormDialog.tsx`.
-3. Run `make generate` to regenerate wails bindings.
-4. Update `ARCHITECTURE.md`, `docs/RELIABILITY.md`, `docs/SECURITY.md` per the Scope table.
+1. Delete `internal/schema/registry.go` and `internal/schema/avro.go`.
+2. Drop `profile.SchemaRegistryConfig` from `internal/profile/model.go`.
+3. Drop `Store.SetSchemaRegistryPassword` from `internal/profile/store.go`.
+4. Drop `ObserverOpts.Registry` / `ConsumerOpts.Registry` from `internal/stream/manager.go`; `buildDecode` becomes arg-free and always returns `safeString`.
+5. Mirror the same swap in `internal/search/manager.go` and `internal/search/search.go`.
+6. In `app.go`, drop `registries`, `getOrCreateRegistry`, the `SetSchemaRegistryPassword` RPC, and the `SchemaRegistry` field on the profile DTO returned to the frontend.
+7. Drop `SchemaRegistryConfig` from `frontend/src/entities/profile/model/types.ts`.
+8. Drop the `srUrl` / `srUsername` / `srPassword` fields and the `schemaRegistry` block from `frontend/src/features/broker-connect/ui/BrokerFormDialog.tsx`.
+9. Run `make generate` to regenerate wails bindings.
+10. Update `internal/profile/store_test.go` to drop `SchemaRegistry` assertions.
+11. Update `ARCHITECTURE.md`, `docs/RELIABILITY.md`, `docs/SECURITY.md` to remove registry mentions.
    - Verify: `make verify`
-   - Commit: `chore(avro): remove schema registry ui and docs`
+   - Commit: `refactor(avro): remove confluent schema registry integration`
+
+### Batch 3 — Add local AvroSchemas and Codec
+
+Goal: bring Avro decode back, this time driven by local `.avsc` files mapped per topic pattern.
+
+1. Recreate `internal/schema/avro.go` with a `Codec` type that:
+   - Loads `.avsc` files on demand.
+   - Caches compiled `goavro.Codec` instances keyed by absolute schema path.
+   - Auto-detects the Confluent wire-format prefix per payload (strip 5-byte prefix when byte 0 is `0x00`, else decode as bare Avro binary).
+2. Add `AvroSchemaMapping` and `AvroSchemas []AvroSchemaMapping` to `internal/profile/model.go`.
+3. Add a topic-pattern resolver (exact match wins; otherwise longest matching suffix wildcard).
+4. Resolve schema path at session start inside the stream and search managers; build a decode closure that uses the shared `Codec`.
+5. In `app.go`, hold one shared `*schema.Codec` and pass it plus the resolved schema path into stream/search.
+6. Add profile round-trip tests for `AvroSchemas`.
+   - Verify: `make verify`
+   - Commit: `feat(avro): decode with local avsc schema mappings`
 
 ## Acceptance
 
 - A topic with a matching `.avsc` mapping decodes Avro payloads (both Confluent-wrapped and bare) into JSON text in the stream pane and search results.
 - A topic without a mapping continues to fall back to `safeString`.
-- No code path references `SchemaRegistry`, `schemaRegistry`, `Registry`, or `SetSchemaRegistryPassword` after batch 4.
-- `make verify` passes.
-- `.pulsardesk.json` schema-registry nodes from old configs are silently ignored.
+- After Batch 2, no code path references `SchemaRegistry`, `schemaRegistry`, `Registry`, or `SetSchemaRegistryPassword`.
+- After Batch 3, `make verify` passes.
+- `.pulsardesk.json` schema-registry nodes from old configs are silently ignored after Batch 2.
 
 ## Open Questions
 
