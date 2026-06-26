@@ -64,10 +64,6 @@ Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is 
 - Switch configs instantly from the top bar or ⌘K without disrupting running sessions
 - Import / export settings as JSON backup (includes topic groups and pinned topics)
 
-### Extensibility
-
-- **Schema Registry** — automatic Avro decoding via Confluent Schema Registry
-
 ---
 
 ## Screenshots

@@ -40,9 +40,9 @@
 
 ## State And Persistence
 
-- Saved Pulsar connection configs, topic groups, pinned topics, credential metadata, Pulsar bearer tokens, and Schema Registry passwords are stored in `.pulsardesk.json`.
+- Saved Pulsar connection configs, topic groups, pinned topics, credential metadata, and Pulsar bearer tokens are stored in `.pulsardesk.json`.
 - If the current working directory already contains `.pulsardesk.json`, that file is used for both reads and writes; otherwise the app falls back to `$HOME/.pulsardesk.json`.
-- A saved Pulsar config persists connection endpoints plus auth mode, plaintext Pulsar tokens, TLS, and Schema Registry settings including passwords. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in config.
+- A saved Pulsar config persists connection endpoints plus auth mode, plaintext Pulsar tokens, and TLS settings. Tenant and namespace are discovered live from the Pulsar admin API and are not stored in config.
 - The main shell treats each saved profile as one Pulsar connection, discovers tenants and namespaces live in the left sidebar, and shows the selected namespace's topics in the main dashboard.
 - Shell navigation keeps connection selection and resource browsing separate: the top profile bar owns config switching, while the left sidebar owns active-config tenant and namespace selection.
 - TLS certificate settings store file paths only; the certificate files themselves stay outside the repository.

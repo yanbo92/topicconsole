@@ -8,7 +8,6 @@ This directory points at upstream systems that materially shape the repo.
 - Wails config schema used by `wails.json`: <https://wails.io/docs/reference/project-config>
 - Apache Pulsar Go client: <https://github.com/apache/pulsar-client-go>
 - Apache Pulsar migration notes: [pulsar.md](pulsar.md)
-- Confluent Schema Registry API: <https://docs.confluent.io/platform/current/schema-registry/develop/api.html>
 
 ## Local Rules
 
