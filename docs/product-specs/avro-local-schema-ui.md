@@ -1,0 +1,128 @@
+# Avro Local Schema Settings UI
+
+## Goal
+
+Make local `.avsc` mappings editable from the existing config settings UI so users do not need to hand-edit `.pulsardesk.json` to decode Avro payloads.
+
+Success means:
+
+- A saved config can own zero or more Avro schema mappings.
+- Users can add, edit, remove, and validate mappings from `Edit Config`.
+- Stream and search sessions keep using the existing local `.avsc` decode path with no Schema Registry dependency.
+- Raw message access still works when no mapping exists or when an individual payload cannot be decoded.
+
+## Placement
+
+Add a third tab to `Edit Config`:
+
+- `Connection`
+- `Tokens`
+- `Schemas (N)`
+
+The schema UI belongs inside config editing because `avroSchemas` is profile-owned state and topic patterns are meaningful only within a saved Pulsar config. Do not add a global schema registry page or a top-bar schema picker.
+
+## V1 Mapping Model
+
+Each row edits the existing persisted shape:
+
+```json
+{
+  "topicPattern": "persistent://tenant/ns/topic",
+  "schemaPath": "/path/to/topic.avsc"
+}
+```
+
+Supported topic patterns stay aligned with `internal/profile.Profile.ResolveAvroSchemaPath`:
+
+- Exact topic: `persistent://tenant/ns/topic`
+- Namespace wildcard: `persistent://tenant/ns/*`
+- Tenant wildcard exact topic: `persistent://*/ns/topic`
+
+`non-persistent://` topics may use the same forms.
+
+Schema paths may be:
+
+- Absolute paths.
+- Relative to `.pulsardesk.json`.
+- Relative to the app executable directory.
+
+The file picker may return an absolute path. Users who want portable configs can manually edit the field to a relative path.
+
+## UI Behavior
+
+The `Schemas` tab uses an inline editable table or dense row list, not nested cards.
+
+Columns:
+
+- `Topic Pattern`
+- `Schema File`
+- row actions
+
+Actions:
+
+- Add row.
+- Browse for `.avsc`.
+- Delete row.
+- Validate row.
+
+Empty state:
+
+- Show `No schema mappings.` and the add action.
+
+Editing rules:
+
+- Adding a mapping creates one empty editable row.
+- `Topic Pattern` is a text input.
+- `Schema File` is a text input plus a browse button.
+- Deleting a row only changes the local dialog state until the config is saved.
+- Closing the dialog without saving discards unsaved schema edits, matching the existing config edit model.
+
+## Validation
+
+Frontend validation should catch cheap local mistakes before submit:
+
+- `topicPattern` is required.
+- `schemaPath` is required.
+- Duplicate `topicPattern` values are not allowed after trimming whitespace.
+- `topicPattern` must match one of the supported exact or wildcard forms.
+- `schemaPath` should end in `.avsc` unless the user explicitly keeps a manually entered path and backend validation succeeds.
+
+Backend validation is the source of truth:
+
+- Resolve relative paths with the same rules used at stream/search startup.
+- Check that the file exists and is readable.
+- Parse the file as Avro schema.
+- Return row-level errors that can be shown in the `Schemas` tab.
+
+Config save should fail if any mapping is invalid. Stream/search startup should continue to fail fast for bad mapped schema files, preserving the current runtime behavior.
+
+## Backend API
+
+Add Wails methods instead of making the frontend duplicate filesystem behavior:
+
+```go
+PickAvroSchemaFile() (string, error)
+ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath string) error
+```
+
+`PickAvroSchemaFile` opens a native file picker filtered to `.avsc`.
+
+`ValidateAvroSchemaMapping` validates both pattern and file. It takes `profileID` so relative paths can be resolved against the same profile/config context used by runtime decode.
+
+## Non-Goals
+
+- No Confluent Schema Registry UI.
+- No Pulsar Schema integration.
+- No produce-side Avro encoding.
+- No multiple schema files per pattern.
+- No per-mapping wire-format selector.
+- No schema field preview or schema diff view.
+- No hot reload of changed `.avsc` files.
+
+## Acceptance
+
+- A user can configure a topic pattern and `.avsc` path from `Edit Config -> Schemas`.
+- Saved mappings round-trip through profile persistence and import/export.
+- A stream/search session for a matching topic decodes Avro payloads using the chosen schema.
+- Invalid schema paths or invalid Avro files are blocked before save with a visible row-level error.
+- Existing configs with no `avroSchemas` continue to behave unchanged.

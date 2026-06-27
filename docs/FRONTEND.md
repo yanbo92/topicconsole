@@ -44,7 +44,7 @@
 - `frontend/src/widgets/profile-bar/ui/ProfileBar.tsx`: top shell controls, excluding config selection
 - `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: config/resource navigation and sidebar sizing/collapse behavior
 - `frontend/src/widgets/sidebar/ui/ResourceTree.tsx`: config, tenant, and namespace discovery tree
-- `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: active-profile tabs and namespace-scoped dashboard state
+- `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: namespace-scoped dashboard state and topic/subscription views
 - `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: selected-namespace topic list, pinned topics, topic groups, and topic actions
 - `frontend/src/widgets/stream-pane/ui/SessionTabBar.tsx`: dashboard, stream, and search workspace tabs
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering and stream event bridge

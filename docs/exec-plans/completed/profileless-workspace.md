@@ -1,5 +1,11 @@
 # Profileless Workspace
 
+## Status
+
+- Completed and archived.
+- Closeout validation: `make frontend-build`, `make harness-check`.
+- Browser-driven shell/settings smoke automation remains tracked by the active quality-hardening plan.
+
 ## Goal
 
 - Remove the product concept of "switching profiles" from the main workspace UI.

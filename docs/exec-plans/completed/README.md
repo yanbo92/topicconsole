@@ -6,6 +6,7 @@ Move finished execution plans here instead of deleting them. They become part of
 
 - [Avro decode via local `.avsc` files](avro-local-schemas.md)
 - [Batch open stream sessions](batch-open-stream-sessions.md)
+- [Profileless workspace](profileless-workspace.md)
 - [Kafka-to-Pulsar migration](pulsar-migration.md)
 - [Pulsar namespace discovery](pulsar-namespace-discovery.md)
 - [Pulsar product decision cleanup](pulsar-product-decisions.md)
