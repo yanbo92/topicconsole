@@ -23,15 +23,21 @@ import {
   TestConnectionDirect,
   TestProfileConnectionWithOverrides,
   UpdateProfile,
+  ValidateAvroSchemaMapping,
   type profile as profileModel,
 } from '@shared/api'
-import { emptyProfile, useProfileStore, type NamedCredential, type Profile } from '@entities/profile'
+import { emptyProfile, useProfileStore, type AvroSchemaMapping, type NamedCredential, type Profile } from '@entities/profile'
 
 import { buildSchema, buildTestParams, credentialDisplayName, type FormValues } from '../lib/schemas'
 import { useConnectionTest } from '../lib/use-connection-test'
 import { ConnectionFields } from './ConnectionFields'
 import { InitialCredentialFields } from './InitialCredentialFields'
 import { UsersTab } from './UsersTab'
+import {
+  AvroSchemasTab,
+  validateAvroSchemaMappings,
+  type AvroSchemaErrors,
+} from './AvroSchemasTab'
 
 interface Props {
   profile?: Profile
@@ -54,6 +60,8 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const editTest = useConnectionTest()
   const addTest = useConnectionTest()
   const { upsertProfile, profiles, activeProfileId, setActiveProfileId } = useProfileStore()
+  const [avroSchemaMappings, setAvroSchemaMappings] = useState<AvroSchemaMapping[]>([])
+  const [avroSchemaErrors, setAvroSchemaErrors] = useState<AvroSchemaErrors>({})
 
   const form = useForm<FormValues>({
     resolver: zodResolver(buildSchema(isEdit)),
@@ -80,10 +88,10 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
   const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
   const customTenants = storeProfile?.customTenants ?? profile?.customTenants ?? []
-  const avroSchemas = storeProfile?.avroSchemas ?? profile?.avroSchemas ?? []
 
   useEffect(() => {
     if (!open) return
+    const currentProfile = profiles.find((p) => p.id === profile?.id)
     reset({
       name: profile?.name ?? '',
       serviceURL: serviceURLFor(profile),
@@ -101,8 +109,41 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
     })
     resetEditTestResult()
     resetAddTestResult()
+    setAvroSchemaMappings((currentProfile?.avroSchemas ?? profile?.avroSchemas ?? []).map((mapping) => ({ ...mapping })))
+    setAvroSchemaErrors({})
     setAutoTesting(false)
-  }, [open, profile, reset, resetEditTestResult, resetAddTestResult])
+  }, [open, profile, profiles, reset, resetEditTestResult, resetAddTestResult])
+
+  const validateSchemasForSave = async () => {
+    const trimmedSchemas = (avroSchemaMappings ?? []).map((mapping) => ({
+      topicPattern: mapping.topicPattern.trim(),
+      schemaPath: mapping.schemaPath.trim(),
+    }))
+    const localErrors = validateAvroSchemaMappings(trimmedSchemas, t)
+    if (Object.keys(localErrors).length > 0) {
+      setAvroSchemaErrors(localErrors)
+      form.setError('root', { message: t('Fix schema mappings before saving') })
+      return null
+    }
+
+    const backendErrors: AvroSchemaErrors = {}
+    for (let index = 0; index < trimmedSchemas.length; index += 1) {
+      const mapping = trimmedSchemas[index]
+      try {
+        await ValidateAvroSchemaMapping(profile?.id ?? '', mapping.topicPattern, mapping.schemaPath)
+      } catch (err) {
+        backendErrors[index] = String(err)
+      }
+    }
+    if (Object.keys(backendErrors).length > 0) {
+      setAvroSchemaErrors(backendErrors)
+      form.setError('root', { message: t('Fix schema mappings before saving') })
+      return null
+    }
+
+    setAvroSchemaErrors({})
+    return trimmedSchemas
+  }
 
   const onSubmit = async (values: FormValues) => {
     if (!isEdit) {
@@ -123,6 +164,9 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       setAutoTesting(false)
       if (!ok) return
     }
+
+    const nextAvroSchemas = isEdit ? await validateSchemasForSave() : []
+    if (!nextAvroSchemas) return
 
     const base = emptyProfile()
     const serviceURL = values.serviceURL.trim()
@@ -148,7 +192,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       topicGroups: profile?.topicGroups ?? [],
       pinnedTopics: profile?.pinnedTopics ?? [],
       customTenants,
-      avroSchemas,
+      avroSchemas: nextAvroSchemas,
     }
 
     try {
@@ -176,6 +220,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       }
 
       upsertProfile(savedProfile)
+      setAvroSchemaMappings(savedProfile.avroSchemas ?? [])
       if (!activeProfileId) {
         await SwitchProfile(savedProfile.id)
         setActiveProfileId(savedProfile.id)
@@ -239,7 +284,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-xl flex flex-col overflow-hidden">
+      <DialogContent className="max-h-[90vh] max-w-3xl flex flex-col overflow-hidden">
         <DialogHeader className="shrink-0">
           <DialogTitle>{isEdit ? t('Edit Config') : t('Add Config')}</DialogTitle>
         </DialogHeader>
@@ -250,6 +295,9 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
               <TabsTrigger value="connection" className="flex-1">{t('Connection')}</TabsTrigger>
               <TabsTrigger value="users" className="flex-1">
                 {t('Tokens')} {credentials.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({credentials.length})</span>}
+              </TabsTrigger>
+              <TabsTrigger value="schemas" className="flex-1">
+                {t('Schemas')} {avroSchemaMappings && avroSchemaMappings.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({avroSchemaMappings.length})</span>}
               </TabsTrigger>
             </TabsList>
 
@@ -292,6 +340,19 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
                   profile={storeProfile}
                   credentials={credentials}
                   activeCredentialID={activeCredentialID}
+                />
+              )}
+            </TabsContent>
+
+            <TabsContent value="schemas" className="mt-4 flex min-h-0 flex-1 px-1">
+              {storeProfile && (
+                <AvroSchemasTab
+                  mappings={avroSchemaMappings ?? []}
+                  errors={avroSchemaErrors}
+                  onChange={setAvroSchemaMappings}
+                  onErrorsChange={setAvroSchemaErrors}
+                  onSave={() => { void form.handleSubmit(onSubmit)() }}
+                  saving={form.formState.isSubmitting}
                 />
               )}
             </TabsContent>

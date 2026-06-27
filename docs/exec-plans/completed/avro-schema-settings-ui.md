@@ -1,8 +1,13 @@
 # Avro Schema Settings UI
 
+## Status
+
+- Completed and archived.
+- Closeout validation: `make verify`.
+
 ## Goal
 
-Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`](../../product-specs/avro-local-schema-ui.md): local `.avsc` schema mappings can be managed from `Edit Config -> Schemas` instead of hand-editing `.pulsardesk.json`.
+Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`](../../product-specs/avro-local-schema-ui.md): local `.avsc` paths can be selected and validated from `Edit Config -> Schemas` for mappings already defined in `.pulsardesk.json`.
 
 ## Scope
 
@@ -36,7 +41,7 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 
 - **Put mappings in `Edit Config`, not global Settings.** The persisted field is profile-owned and topic patterns are cluster/config-specific.
 - **Use a third tab.** `Connection`, `Tokens`, and `Schemas (N)` keeps schema setup close to config ownership without crowding the connection form.
-- **Keep rows inline.** A dense editable row list is enough for v1 and avoids modal nesting inside the config dialog.
+- **Keep rows inline and lightweight.** V1 shows existing topic patterns as read-only and only edits the schema file path.
 - **Validate before save.** The runtime already fails fast when a mapped schema file is bad; the settings UI should catch that while the user is editing.
 - **Use backend file resolution.** The frontend should not reimplement `.pulsardesk.json` and executable-relative path semantics.
 
@@ -55,15 +60,13 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 
 3. Add the `Schemas` tab to config editing.
    - Add a focused `AvroSchemasTab` component.
-   - Render existing `profile.avroSchemas` in editable rows.
-   - Support add, edit, browse, validate, and delete row actions.
+   - Render existing `profile.avroSchemas` with read-only topic patterns.
+   - Support schema path typing and native `.avsc` browsing.
    - Preserve mappings when connection fields are edited.
    - Verify: `make frontend-build`.
 
 4. Add frontend validation.
-   - Require non-empty `topicPattern` and `schemaPath`.
-   - Reject duplicate trimmed topic patterns.
-   - Validate exact topic, namespace wildcard, and tenant wildcard exact-topic forms for `persistent://` and `non-persistent://`.
+   - Require non-empty `schemaPath`.
    - Surface backend validation failures as row-level errors.
    - Verify: `make frontend-lint frontend-build`.
 
@@ -80,9 +83,9 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 ## Acceptance
 
 - `Edit Config` shows `Schemas (N)` for existing configs.
-- Users can add a mapping with a supported topic pattern and local `.avsc` path.
+- Users can choose a local `.avsc` path for existing mappings.
 - Users can browse for `.avsc` files through the native file picker.
-- Users cannot save invalid or duplicate mappings.
+- Users cannot save invalid schema paths or invalid Avro files.
 - Valid mappings are saved to `profile.avroSchemas` and preserved by subsequent connection edits.
 - Existing stream/search decode behavior uses the saved mapping without extra UI steps.
 - Configs without mappings behave unchanged.
@@ -90,5 +93,5 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 ## Open Questions
 
 - Should the browse action store absolute paths by default, or offer a one-click conversion to config-relative paths?
-- Should validation run automatically on field blur, only on save, or both?
-- Should a topic action offer "Add schema mapping for this topic" after the tab exists, or is Settings-only sufficient for v1?
+- Should a later version add full mapping CRUD for topic patterns?
+- Should a topic action offer "Add schema mapping for this topic" after full CRUD exists, or is Settings-only sufficient?

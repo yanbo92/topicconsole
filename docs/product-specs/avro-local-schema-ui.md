@@ -2,12 +2,12 @@
 
 ## Goal
 
-Make local `.avsc` mappings editable from the existing config settings UI so users do not need to hand-edit `.pulsardesk.json` to decode Avro payloads.
+Make local `.avsc` paths editable from the existing config settings UI for mappings already defined in `.pulsardesk.json`.
 
 Success means:
 
 - A saved config can own zero or more Avro schema mappings.
-- Users can add, edit, remove, and validate mappings from `Edit Config`.
+- Users can choose or edit the local `.avsc` path for each existing mapping from `Edit Config`.
 - Stream and search sessions keep using the existing local `.avsc` decode path with no Schema Registry dependency.
 - Raw message access still works when no mapping exists or when an individual payload cannot be decoded.
 
@@ -23,7 +23,7 @@ The schema UI belongs inside config editing because `avroSchemas` is profile-own
 
 ## V1 Mapping Model
 
-Each row edits the existing persisted shape:
+Each row displays the existing persisted shape:
 
 ```json
 {
@@ -32,7 +32,7 @@ Each row edits the existing persisted shape:
 }
 ```
 
-Supported topic patterns stay aligned with `internal/profile.Profile.ResolveAvroSchemaPath`:
+`topicPattern` is read-only in v1 and must still be defined in `.pulsardesk.json`. Supported topic patterns stay aligned with `internal/profile.Profile.ResolveAvroSchemaPath`:
 
 - Exact topic: `persistent://tenant/ns/topic`
 - Namespace wildcard: `persistent://tenant/ns/*`
@@ -46,7 +46,7 @@ Schema paths may be:
 - Relative to `.pulsardesk.json`.
 - Relative to the app executable directory.
 
-The file picker may return an absolute path. Users who want portable configs can manually edit the field to a relative path.
+The `schemaPath` field is editable. The file picker may return an absolute path. Users who want portable configs can manually edit the field to a relative path.
 
 ## UI Behavior
 
@@ -56,35 +56,27 @@ Columns:
 
 - `Topic Pattern`
 - `Schema File`
-- row actions
+- browse action
 
 Actions:
 
-- Add row.
 - Browse for `.avsc`.
-- Delete row.
-- Validate row.
 
 Empty state:
 
-- Show `No schema mappings.` and the add action.
+- Show `No schema mappings. Add topic patterns in .pulsardesk.json first.`
 
 Editing rules:
 
-- Adding a mapping creates one empty editable row.
-- `Topic Pattern` is a text input.
+- `Topic Pattern` is displayed read-only.
 - `Schema File` is a text input plus a browse button.
-- Deleting a row only changes the local dialog state until the config is saved.
 - Closing the dialog without saving discards unsaved schema edits, matching the existing config edit model.
 
 ## Validation
 
 Frontend validation should catch cheap local mistakes before submit:
 
-- `topicPattern` is required.
 - `schemaPath` is required.
-- Duplicate `topicPattern` values are not allowed after trimming whitespace.
-- `topicPattern` must match one of the supported exact or wildcard forms.
 - `schemaPath` should end in `.avsc` unless the user explicitly keeps a manually entered path and backend validation succeeds.
 
 Backend validation is the source of truth:
@@ -121,7 +113,7 @@ ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath stri
 
 ## Acceptance
 
-- A user can configure a topic pattern and `.avsc` path from `Edit Config -> Schemas`.
+- A user can choose or edit a `.avsc` path for an existing topic pattern from `Edit Config -> Schemas`.
 - Saved mappings round-trip through profile persistence and import/export.
 - A stream/search session for a matching topic decodes Avro payloads using the chosen schema.
 - Invalid schema paths or invalid Avro files are blocked before save with a visible row-level error.

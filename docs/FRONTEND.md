@@ -45,6 +45,7 @@
 - `frontend/src/widgets/sidebar/ui/Sidebar.tsx`: config/resource navigation and sidebar sizing/collapse behavior
 - `frontend/src/widgets/sidebar/ui/ResourceTree.tsx`: config, tenant, and namespace discovery tree
 - `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: namespace-scoped dashboard state and topic/subscription views
+- `frontend/src/features/broker-connect/ui/AvroSchemasTab.tsx`: local `.avsc` path selection for config-owned Avro mappings
 - `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: selected-namespace topic list, pinned topics, topic groups, and topic actions
 - `frontend/src/widgets/stream-pane/ui/SessionTabBar.tsx`: dashboard, stream, and search workspace tabs
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering and stream event bridge
@@ -60,6 +61,7 @@
 - Batch stream opening keeps one source per tab. The batch dialog may browse topics from any saved profile by passing explicit profile IDs to discovery RPCs; it must not call `SwitchProfile` just to browse another config.
 - Stream tabs must keep collecting backend `stream:<sessionId>` events while inactive. Batch-opened observer/consumer tabs are expected to run concurrently, not only after the user focuses each tab.
 - Stream and search event subscriptions live in workspace-level bridge components, not only inside the visible pane. Do not move those subscriptions back into tab content unless inactive tabs still receive events.
+- Local Avro schema paths live under `Edit Config -> Schemas` for mappings already defined in the profile config. Topic pattern CRUD stays out of the v1 UI.
 
 ## Shell Navigation
 

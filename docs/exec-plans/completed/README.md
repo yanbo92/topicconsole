@@ -4,6 +4,7 @@ Move finished execution plans here instead of deleting them. They become part of
 
 ## Archived Plans
 
+- [Avro Schema Settings UI](avro-schema-settings-ui.md)
 - [Avro decode via local `.avsc` files](avro-local-schemas.md)
 - [Batch open stream sessions](batch-open-stream-sessions.md)
 - [Profileless workspace](profileless-workspace.md)
