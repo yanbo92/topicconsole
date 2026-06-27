@@ -75,10 +75,21 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
         {partitionLabel}
       </span>
 
+      <button
+        className="ml-1 rounded p-0.5 text-primary transition-colors hover:bg-primary/20"
+        aria-label="Observe topic"
+        onClick={(e) => {
+          e.stopPropagation()
+          onObserve(topic)
+        }}
+      >
+        <Play className="h-3 w-3 fill-current" />
+      </button>
+
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="ml-1 p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary/20 hover:text-primary"
+            className="p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary/20 hover:text-primary"
             aria-label="Topic actions"
             onClick={(e) => e.stopPropagation()}
           >
@@ -86,10 +97,6 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="text-xs">
-          <DropdownMenuItem onClick={() => onObserve(topic)}>
-            <Play className="mr-2 h-3 w-3" />
-            Observe
-          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onConsume(topic)}>
             <Users className="mr-2 h-3 w-3" />
             Consume
