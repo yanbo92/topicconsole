@@ -67,7 +67,7 @@ export function AvroSchemasTab({
       <div className="mb-3 min-w-0">
         <p className="text-sm font-medium">{t('Local Avro schemas')}</p>
         <p className="text-xs text-muted-foreground">
-          {t('Choose local .avsc files for schema mappings already defined in this config.')}
+          {t('Choose local Avro schema files for mappings already defined in this config.')}
         </p>
       </div>
 

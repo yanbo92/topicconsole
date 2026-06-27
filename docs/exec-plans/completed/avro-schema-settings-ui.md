@@ -7,7 +7,7 @@
 
 ## Goal
 
-Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`](../../product-specs/avro-local-schema-ui.md): local `.avsc` paths can be selected and validated from `Edit Config -> Schemas` for mappings already defined in `.pulsardesk.json`.
+Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`](../../product-specs/avro-local-schema-ui.md): local Avro schema paths can be selected and validated from `Edit Config -> Schemas` for mappings already defined in `.pulsardesk.json`.
 
 ## Scope
 
@@ -48,7 +48,7 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 ## Steps
 
 1. Add backend validation and file-pick RPCs.
-   - Add `PickAvroSchemaFile() (string, error)` using Wails `OpenFileDialog` filtered to `.avsc`.
+   - Add `PickAvroSchemaFile() (string, error)` using Wails `OpenFileDialog` filtered to `.avsc` and `.avro`.
    - Add `ValidateAvroSchemaMapping(profileID, topicPattern, schemaPath string) error`.
    - Reuse or extract the same pattern/path/schema validation used by stream/search startup.
    - Verify: `make check`.
@@ -61,7 +61,7 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 3. Add the `Schemas` tab to config editing.
    - Add a focused `AvroSchemasTab` component.
    - Render existing `profile.avroSchemas` with read-only topic patterns.
-   - Support schema path typing and native `.avsc` browsing.
+   - Support schema path typing and native schema-file browsing.
    - Preserve mappings when connection fields are edited.
    - Verify: `make frontend-build`.
 
@@ -83,8 +83,8 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 ## Acceptance
 
 - `Edit Config` shows `Schemas (N)` for existing configs.
-- Users can choose a local `.avsc` path for existing mappings.
-- Users can browse for `.avsc` files through the native file picker.
+- Users can choose a local schema path for existing mappings.
+- Users can browse for `.avsc` or `.avro` files through the native file picker.
 - Users cannot save invalid schema paths or invalid Avro files.
 - Valid mappings are saved to `profile.avroSchemas` and preserved by subsequent connection edits.
 - Existing stream/search decode behavior uses the saved mapping without extra UI steps.
