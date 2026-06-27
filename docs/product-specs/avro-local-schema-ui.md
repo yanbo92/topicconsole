@@ -46,7 +46,7 @@ Schema paths may be:
 - Relative to `.pulsardesk.json`.
 - Relative to the app executable directory.
 
-The `schemaPath` field is editable. The file picker may return an absolute path. Users who want portable configs can manually edit the field to a relative path.
+The `schemaPath` field is editable. When the file picker selects a file under the `.pulsardesk.json` directory, save the path relative to `.pulsardesk.json`. If it is not under that directory but is under the app executable directory, save the path relative to the executable. Otherwise keep the absolute path. Users can still manually enter either absolute or relative paths.
 
 ## UI Behavior
 
@@ -97,7 +97,7 @@ PickAvroSchemaFile() (string, error)
 ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath string) error
 ```
 
-`PickAvroSchemaFile` opens a native file picker filtered to `.avsc` and `.avro`.
+`PickAvroSchemaFile` opens a native file picker filtered to `.avsc` and `.avro`, then returns a config-relative or executable-relative path when the selected file is under either directory.
 
 `ValidateAvroSchemaMapping` validates both pattern and file. It takes `profileID` so relative paths can be resolved against the same profile/config context used by runtime decode.
 

@@ -44,6 +44,7 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 - **Keep rows inline and lightweight.** V1 shows existing topic patterns as read-only and only edits the schema file path.
 - **Validate before save.** The runtime already fails fast when a mapped schema file is bad; the settings UI should catch that while the user is editing.
 - **Use backend file resolution.** The frontend should not reimplement `.pulsardesk.json` and executable-relative path semantics.
+- **Prefer portable picker paths.** File picker selections under the config directory are saved relative to `.pulsardesk.json`; selections under the executable directory are saved relative to the executable; other selections stay absolute.
 
 ## Steps
 
@@ -92,6 +93,5 @@ Implement the v1 UI described in [`../../product-specs/avro-local-schema-ui.md`]
 
 ## Open Questions
 
-- Should the browse action store absolute paths by default, or offer a one-click conversion to config-relative paths?
 - Should a later version add full mapping CRUD for topic patterns?
 - Should a topic action offer "Add schema mapping for this topic" after full CRUD exists, or is Settings-only sufficient?
