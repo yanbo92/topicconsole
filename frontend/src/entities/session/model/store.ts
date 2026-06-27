@@ -7,6 +7,8 @@ import type {
 import { DEFAULT_SORT, EMPTY_COLUMN_FILTER, getComparator } from '@entities/message'
 
 const MAX_MESSAGES = 10_000
+const messageArrivalOrder = new WeakMap<PulsarMessage, number>()
+let nextArrivalOrder = 1
 
 export interface StreamSession {
   id: string
@@ -55,16 +57,36 @@ function mergeSorted(
   return out
 }
 
-function capMessages(messages: PulsarMessage[], sort: SortState): PulsarMessage[] {
+function markArrivals(messages: PulsarMessage[]) {
+  for (const message of messages) {
+    if (!messageArrivalOrder.has(message)) {
+      messageArrivalOrder.set(message, nextArrivalOrder)
+      nextArrivalOrder += 1
+    }
+  }
+}
+
+function arrivalOrder(message: PulsarMessage): number {
+  const order = messageArrivalOrder.get(message)
+  if (order !== undefined) return order
+  messageArrivalOrder.set(message, nextArrivalOrder)
+  nextArrivalOrder += 1
+  return nextArrivalOrder - 1
+}
+
+function capMessages(
+  messages: PulsarMessage[],
+  compare: (a: PulsarMessage, b: PulsarMessage) => number,
+): PulsarMessage[] {
   if (messages.length <= MAX_MESSAGES) return messages
-  // Use the primary sort's direction to decide which end is "oldest" (arrival-wise).
-  // For asc (newest at tail) drop from the head; for desc drop from the tail.
-  // When no sort is explicitly set, behave like default (partition-entry asc).
-  const primary = sort[0]
-  const direction = primary ? primary.direction : 'asc'
-  return direction === 'asc'
-    ? messages.slice(messages.length - MAX_MESSAGES)
-    : messages.slice(0, MAX_MESSAGES)
+
+  const keep = new Set(
+    messages
+      .slice()
+      .sort((a, b) => arrivalOrder(b) - arrivalOrder(a))
+      .slice(0, MAX_MESSAGES),
+  )
+  return messages.filter((message) => keep.has(message)).sort(compare)
 }
 
 export const useSessionStore = create<SessionState>((set, get) => ({
@@ -104,9 +126,10 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (!session || session.status === 'stopped' || batch.length === 0) return state
       const sort = state.sortByTopic[session.topic] ?? DEFAULT_SORT
       const compare = getComparator(sort)
+      markArrivals(batch)
       const sortedBatch = batch.slice().sort(compare)
       const merged = mergeSorted(session.messages, sortedBatch, compare)
-      const capped = capMessages(merged, sort)
+      const capped = capMessages(merged, compare)
       return {
         sessions: { ...state.sessions, [sessionId]: { ...session, messages: capped } },
       }
