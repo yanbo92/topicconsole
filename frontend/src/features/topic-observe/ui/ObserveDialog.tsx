@@ -61,6 +61,8 @@ export function ObserveDialog({
         profileName,
         topic,
         startPosition: startMode === 'timestamp' ? `publish time: ${formatPublishTime(timestampMs!)}` : startMode,
+        startMode,
+        startTimestampMs: startMode === 'timestamp' ? timestampMs : undefined,
         mode: 'observer',
       })
       onOpenChange(false)

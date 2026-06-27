@@ -10,12 +10,16 @@ const MAX_MESSAGES = 10_000
 const messageArrivalOrder = new WeakMap<PulsarMessage, number>()
 let nextArrivalOrder = 1
 
+export type StreamStartMode = 'latest' | 'earliest' | 'timestamp'
+
 export interface StreamSession {
   id: string
   profileId: string
   profileName: string
   topic: string
   startPosition: string
+  startMode: StreamStartMode
+  startTimestampMs?: number
   mode: 'observer' | 'consumer'
   status: 'running' | 'stopped'
   subscriptionName?: string
@@ -31,6 +35,7 @@ interface SessionState {
   addSession: (s: Omit<StreamSession, 'messages' | 'status'>) => void
   removeSession: (id: string) => void
   markSessionStopped: (id: string) => void
+  replaceSessionId: (oldId: string, newId: string) => void
   mergeMessages: (sessionId: string, batch: PulsarMessage[]) => void
   setActiveSessionId: (id: string | null) => void
   clearMessages: (sessionId: string) => void
@@ -117,6 +122,21 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       if (!session || session.status === 'stopped') return state
       return {
         sessions: { ...state.sessions, [id]: { ...session, status: 'stopped' } },
+      }
+    }),
+
+  replaceSessionId: (oldId, newId) =>
+    set((state) => {
+      const session = state.sessions[oldId]
+      if (!session) return state
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { [oldId]: _removed, ...rest } = state.sessions
+      return {
+        sessions: {
+          ...rest,
+          [newId]: { ...session, id: newId, status: 'running' },
+        },
+        activeSessionId: state.activeSessionId === oldId ? newId : state.activeSessionId,
       }
     }),
 

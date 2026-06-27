@@ -356,6 +356,8 @@ export function BatchOpenStreamsDialog({
           profileName: source.profileName,
           topic: source.topic,
           startPosition: startMode === 'timestamp' ? `publish time: ${formatPublishTime(timestampMs!)}` : startMode,
+          startMode,
+          startTimestampMs: startMode === 'timestamp' ? timestampMs : undefined,
           mode: 'observer',
         })
         nextResults.push({ source, ok: true })
@@ -380,6 +382,8 @@ export function BatchOpenStreamsDialog({
           profileName: source.profileName,
           topic: source.topic,
           startPosition: startMode === 'timestamp' ? `publish time: ${formatPublishTime(timestampMs!)}` : startMode,
+          startMode,
+          startTimestampMs: startMode === 'timestamp' ? timestampMs : undefined,
           mode: 'consumer',
           subscriptionName: subName,
         })

@@ -79,13 +79,20 @@ export function ConsumeDialog({
     defaultValues: { subscriptionName: '' },
   })
 
-  const finishStart = (sessionId: string, subscriptionName: string, displayStartPosition: string) => {
+  const finishStart = (
+    sessionId: string,
+    subscriptionName: string,
+    displayStartPosition: string,
+    timestampMs?: number,
+  ) => {
     addSession({
       id: sessionId,
       profileId,
       profileName,
       topic,
       startPosition: displayStartPosition,
+      startMode: timestampMs === undefined ? startPosition : 'timestamp',
+      startTimestampMs: timestampMs,
       mode: 'consumer',
       subscriptionName,
     })
@@ -97,7 +104,7 @@ export function ConsumeDialog({
 
   const startAtTimestamp = async (subscriptionName: string, timestampMs: number) => {
     const sessionId = await StartConsumerAtTimestamp(profileId, topic, subscriptionName, timestampMs)
-    finishStart(sessionId, subscriptionName, `publish time: ${formatPublishTime(timestampMs)}`)
+    finishStart(sessionId, subscriptionName, `publish time: ${formatPublishTime(timestampMs)}`, timestampMs)
   }
 
   const onSubmit = async ({ subscriptionName }: FormValues) => {

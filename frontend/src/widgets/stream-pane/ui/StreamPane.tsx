@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Square, Trash2, CheckCheck, Loader2, Download, SendHorizonal } from 'lucide-react'
+import { Square, Trash2, CheckCheck, Loader2, Download, SendHorizonal, Play } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
@@ -10,7 +10,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
-import { EventsOn, StopSession, CommitSession } from '@shared/api'
+import {
+  EventsOn,
+  StopSession,
+  CommitSession,
+  StartObserver,
+  StartObserverAtTimestamp,
+  StartConsumer,
+  StartConsumerAtTimestamp,
+} from '@shared/api'
 import { useSessionStore } from '@entities/session'
 import { useSearchStore } from '@entities/search'
 import { SearchResultsPane } from '@features/topic-search'
@@ -106,7 +114,7 @@ export function StreamEventBridge() {
 }
 
 function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
-  const { sessions, activeSessionId, markSessionStopped, clearMessages } = useSessionStore()
+  const { sessions, activeSessionId, markSessionStopped, replaceSessionId, clearMessages } = useSessionStore()
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -121,7 +129,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const isStopped = session?.status === 'stopped'
 
   const [committing, setCommitting] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [commitResult, setCommitResult] = useState<string | null>(null)
+  const [sessionError, setSessionError] = useState<string | null>(null)
   const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
   const [produceOpen, setProduceOpen] = useState(false)
 
@@ -166,12 +176,43 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
 
   useEffect(() => {
     setCommitResult(null)
+    setSessionError(null)
   }, [effectiveSessionId])
 
   const handleStop = async () => {
     if (!effectiveSessionId || isStopped) return
+    setSessionError(null)
     await StopSession(effectiveSessionId)
     markSessionStopped(effectiveSessionId)
+  }
+
+  const handleStart = async () => {
+    if (!effectiveSessionId || !session || !isStopped || starting) return
+    setStarting(true)
+    setSessionError(null)
+    try {
+      let nextSessionId: string
+      if (session.mode === 'observer') {
+        nextSessionId = session.startMode === 'timestamp'
+          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs))
+          : await StartObserver(session.profileId, session.topic, session.startMode)
+      } else {
+        if (!session.subscriptionName) throw new Error('Subscription name is required')
+        nextSessionId = session.startMode === 'timestamp'
+          ? await StartConsumerAtTimestamp(
+            session.profileId,
+            session.topic,
+            session.subscriptionName,
+            requireStartTimestamp(session.startTimestampMs),
+          )
+          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode)
+      }
+      replaceSessionId(effectiveSessionId, nextSessionId)
+    } catch (err) {
+      setSessionError(String(err))
+    } finally {
+      setStarting(false)
+    }
   }
 
   const handleClear = () => {
@@ -229,6 +270,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             {commitResult}
           </span>
         )}
+        {sessionError && <span className="ml-1 text-destructive">{sessionError}</span>}
 
         <div className="flex-1" />
 
@@ -258,12 +300,6 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             )}
             Ack
           </Button>
-        )}
-
-        {isStopped && (
-          <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-            Stopped
-          </span>
         )}
 
         <DropdownMenu>
@@ -300,12 +336,20 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
         <IconButton
           variant="ghost"
           size="icon"
-          className="h-6 w-6 text-destructive hover:text-destructive"
-          onClick={handleStop}
-          disabled={isStopped}
-          tooltip={isStopped ? 'Session stopped' : 'Stop session'}
+          className={`h-6 w-6 ${
+            isStopped ? 'text-primary hover:text-primary' : 'text-destructive hover:text-destructive'
+          }`}
+          onClick={isStopped ? handleStart : handleStop}
+          disabled={starting}
+          tooltip={isStopped ? 'Start session' : 'Stop session'}
         >
-          <Square className="h-3.5 w-3.5 fill-current" />
+          {starting ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : isStopped ? (
+            <Play className="h-3.5 w-3.5 fill-current" />
+          ) : (
+            <Square className="h-3.5 w-3.5 fill-current" />
+          )}
         </IconButton>
       </div>
 
@@ -375,4 +419,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
       />
     </div>
   )
+}
+
+function requireStartTimestamp(timestampMs: number | undefined): number {
+  if (timestampMs === undefined) throw new Error('Publish time is missing for this session')
+  return timestampMs
 }
