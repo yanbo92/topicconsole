@@ -37,6 +37,11 @@ func NewStore() (*Store, error) {
 	return s, nil
 }
 
+// Path returns the backing JSON file path for this store.
+func (s *Store) Path() string {
+	return s.path
+}
+
 func (s *Store) load() error {
 	data, err := os.ReadFile(s.path)
 	if os.IsNotExist(err) {
