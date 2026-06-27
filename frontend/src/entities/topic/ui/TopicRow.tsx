@@ -83,7 +83,7 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
           onObserve(topic)
         }}
       >
-        <Play className="h-3 w-3 fill-current" />
+        <Play className="h-3 w-3" />
       </button>
 
       <DropdownMenu>
