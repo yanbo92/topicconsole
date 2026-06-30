@@ -54,3 +54,34 @@ func ListSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, n
 	})
 	return subscriptions, nil
 }
+
+func ListTopicSubscriptions(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace, topic string) ([]Subscription, error) {
+	stats, err := admin.GetPartitionedTopicStats(ctx, tenant, namespace, topic)
+	if err != nil {
+		if !pulsaradmin.IsHTTPStatus(err, 404) {
+			return nil, err
+		}
+		stats, err = admin.GetTopicStats(ctx, tenant, namespace, topic)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	fullTopicName := fmt.Sprintf("persistent://%s/%s/%s", tenant, namespace, topic)
+	subscriptions := make([]Subscription, 0, len(stats.Subscriptions))
+	for name, sub := range stats.Subscriptions {
+		subscriptions = append(subscriptions, Subscription{
+			FullTopicName: fullTopicName,
+			Topic:         topic,
+			Tenant:        tenant,
+			Namespace:     namespace,
+			Name:          name,
+			Backlog:       sub.MsgBacklog,
+			ConsumerCount: len(sub.Consumers),
+		})
+	}
+	sort.Slice(subscriptions, func(i, j int) bool {
+		return subscriptions[i].Name < subscriptions[j].Name
+	})
+	return subscriptions, nil
+}

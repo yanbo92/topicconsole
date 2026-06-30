@@ -135,3 +135,61 @@ func TestListSubscriptionsIncludesPartitionedTopics(t *testing.T) {
 		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
 	}
 }
+
+func TestListTopicSubscriptionsUsesExactTopicStats(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/partitioned-stats":
+			http.Error(w, `{"reason":"Topic persistent://codex/default/orders not found"}`, http.StatusNotFound)
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/orders/stats":
+			_, _ = w.Write([]byte(`{
+				"subscriptions": {
+					"b-sub": {"msgBacklog": 3, "consumers": [{}, {}]},
+					"a-sub": {"msgBacklog": 7, "consumers": []}
+				}
+			}`))
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	subscriptions, err := ListTopicSubscriptions(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default", "orders")
+	if err != nil {
+		t.Fatalf("list topic subscriptions: %v", err)
+	}
+
+	want := []Subscription{
+		{FullTopicName: "persistent://codex/default/orders", Topic: "orders", Tenant: "codex", Namespace: "default", Name: "a-sub", Backlog: 7, ConsumerCount: 0},
+		{FullTopicName: "persistent://codex/default/orders", Topic: "orders", Tenant: "codex", Namespace: "default", Name: "b-sub", Backlog: 3, ConsumerCount: 2},
+	}
+	if !reflect.DeepEqual(subscriptions, want) {
+		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
+	}
+}
+
+func TestListTopicSubscriptionsUsesPartitionedStatsWhenAvailable(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/admin/v2/persistent/codex/default/orders/partitioned-stats" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		_, _ = w.Write([]byte(`{
+			"subscriptions": {
+				"orders-sub": {"msgBacklog": 11, "consumers": [{}, {}]}
+			}
+		}`))
+	}))
+	defer server.Close()
+
+	subscriptions, err := ListTopicSubscriptions(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default", "orders")
+	if err != nil {
+		t.Fatalf("list topic subscriptions: %v", err)
+	}
+
+	want := []Subscription{
+		{FullTopicName: "persistent://codex/default/orders", Topic: "orders", Tenant: "codex", Namespace: "default", Name: "orders-sub", Backlog: 11, ConsumerCount: 2},
+	}
+	if !reflect.DeepEqual(subscriptions, want) {
+		t.Fatalf("subscriptions = %#v, want %#v", subscriptions, want)
+	}
+}

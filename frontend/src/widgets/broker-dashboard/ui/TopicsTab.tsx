@@ -57,6 +57,7 @@ interface TopicTarget {
   profileId: string
   profileName: string
   topic: string
+  partitions?: number
 }
 
 interface Props {
@@ -215,6 +216,7 @@ export function TopicsTab({
     profileId,
     profileName,
     topic: topic.fullName,
+    partitions: topic.partitions,
   })
 
   const openBatchDialog = () => {

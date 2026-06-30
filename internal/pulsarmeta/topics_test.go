@@ -107,3 +107,63 @@ func TestListTopicsSkipsPhysicalPartitionsOfPartitionedTopics(t *testing.T) {
 		t.Fatalf("topics = %#v, want %#v", topics, want)
 	}
 }
+
+func TestListTopicsCollapsesPhysicalPartitionsWhenPartitionedEndpointOmitsTopic(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/smb_log-partition-0",
+				"persistent://codex/default/smb_log-partition-1",
+				"persistent://codex/default/smb_log-partition-2",
+				"persistent://codex/default/sas_log"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[]`))
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	topics, err := ListTopics(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("list topics: %v", err)
+	}
+
+	want := []broker.Topic{
+		{FullName: "persistent://codex/default/sas_log", Name: "sas_log", Tenant: "codex", Namespace: "default", Partitions: 1},
+		{FullName: "persistent://codex/default/smb_log", Name: "smb_log", Tenant: "codex", Namespace: "default", Partitions: 3},
+	}
+	if !reflect.DeepEqual(topics, want) {
+		t.Fatalf("topics = %#v, want %#v", topics, want)
+	}
+}
+
+func TestListTopicsKeepsSinglePartitionSuffixedTopic(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default":
+			_, _ = w.Write([]byte(`[
+				"persistent://codex/default/audit-partition-0"
+			]`))
+		case r.Method == http.MethodGet && r.URL.Path == "/admin/v2/persistent/codex/default/partitioned":
+			_, _ = w.Write([]byte(`[]`))
+		default:
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	defer server.Close()
+
+	topics, err := ListTopics(context.Background(), pulsaradmin.NewClient(server.URL), "codex", "default")
+	if err != nil {
+		t.Fatalf("list topics: %v", err)
+	}
+
+	want := []broker.Topic{
+		{FullName: "persistent://codex/default/audit-partition-0", Name: "audit-partition-0", Tenant: "codex", Namespace: "default", Partitions: 1},
+	}
+	if !reflect.DeepEqual(topics, want) {
+		t.Fatalf("topics = %#v, want %#v", topics, want)
+	}
+}

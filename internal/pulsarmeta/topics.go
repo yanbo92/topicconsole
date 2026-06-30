@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
+	"strings"
 
 	"pulsardesk/internal/broker"
 	"pulsardesk/internal/pulsaradmin"
@@ -87,6 +89,7 @@ func listNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant,
 			delete(topicsByName, fmt.Sprintf("%s-partition-%d", fullName, i))
 		}
 	}
+	collapsePhysicalPartitions(topicsByName, tenant, namespace)
 
 	topics := make([]listedTopic, 0, len(topicsByName))
 	for _, topic := range topicsByName {
@@ -103,4 +106,76 @@ func getListedTopicStats(ctx context.Context, admin *pulsaradmin.Client, topic l
 		return admin.GetPartitionedTopicStats(ctx, topic.Tenant, topic.Namespace, topic.Name)
 	}
 	return admin.GetTopicStats(ctx, topic.Tenant, topic.Namespace, topic.Name)
+}
+
+func collapsePhysicalPartitions(topicsByName map[string]listedTopic, tenant, namespace string) {
+	type partitionGroup struct {
+		baseFullName string
+		baseName     string
+		partitions   map[int]string
+	}
+	groups := map[string]*partitionGroup{}
+	for fullName, topic := range topicsByName {
+		baseName, partition, ok := splitPhysicalPartitionName(topic.Name)
+		if !ok {
+			continue
+		}
+		baseFullName := strings.TrimSuffix(fullName, fmt.Sprintf("-partition-%d", partition))
+		group := groups[baseFullName]
+		if group == nil {
+			group = &partitionGroup{
+				baseFullName: baseFullName,
+				baseName:     baseName,
+				partitions:   map[int]string{},
+			}
+			groups[baseFullName] = group
+		}
+		group.partitions[partition] = fullName
+	}
+
+	for _, group := range groups {
+		if len(group.partitions) < 2 || topicsByName[group.baseFullName].partitioned {
+			continue
+		}
+		contiguous := true
+		for i := 0; i < len(group.partitions); i++ {
+			if _, ok := group.partitions[i]; !ok {
+				contiguous = false
+				break
+			}
+		}
+		if !contiguous {
+			continue
+		}
+		for _, partitionFullName := range group.partitions {
+			delete(topicsByName, partitionFullName)
+		}
+		topicsByName[group.baseFullName] = listedTopic{
+			Topic: broker.Topic{
+				FullName:   group.baseFullName,
+				Name:       group.baseName,
+				Tenant:     tenant,
+				Namespace:  namespace,
+				Partitions: len(group.partitions),
+			},
+			partitioned: true,
+		}
+	}
+}
+
+func splitPhysicalPartitionName(name string) (string, int, bool) {
+	const marker = "-partition-"
+	idx := strings.LastIndex(name, marker)
+	if idx < 0 {
+		return "", 0, false
+	}
+	base := name[:idx]
+	if base == "" {
+		return "", 0, false
+	}
+	partition, err := strconv.Atoi(name[idx+len(marker):])
+	if err != nil || partition < 0 {
+		return "", 0, false
+	}
+	return base, partition, true
 }
