@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 )
 
+var executablePath = os.Executable
+
 // Dir returns the app config directory, creating it if needed.
 // macOS: ~/Library/Application Support/pulsardesk
 // Windows: %AppData%\pulsardesk
@@ -24,25 +26,47 @@ func Dir() (string, error) {
 
 // ConnectionsFilePath returns the path to the connection config file.
 // If the current working directory already has .pulsardesk.json, use it for
-// both reads and writes. Otherwise fall back to $HOME/.pulsardesk.json.
+// both reads and writes. Otherwise use the executable directory when it has the
+// file, then fall back to $HOME/.pulsardesk.json.
 func ConnectionsFilePath() (string, error) {
 	return localFirstHomeFallbackPath(".pulsardesk.json")
 }
 
 func localFirstHomeFallbackPath(filename string) (string, error) {
+	seen := map[string]bool{}
+	checkPath := func(path string) (string, bool, error) {
+		path = filepath.Clean(path)
+		if seen[path] {
+			return "", false, nil
+		}
+		seen[path] = true
+		info, err := os.Stat(path)
+		if err == nil {
+			if info.IsDir() {
+				return "", false, fmt.Errorf("local config is a directory: %s", path)
+			}
+			return path, true, nil
+		}
+		if !os.IsNotExist(err) {
+			return "", false, fmt.Errorf("stat local config: %w", err)
+		}
+		return "", false, nil
+	}
+
 	wd, err := os.Getwd()
 	if err != nil {
 		return "", fmt.Errorf("working dir: %w", err)
 	}
-	localPath := filepath.Join(wd, filename)
-	if info, err := os.Stat(localPath); err == nil {
-		if info.IsDir() {
-			return "", fmt.Errorf("local config is a directory: %s", localPath)
-		}
-		return localPath, nil
-	} else if !os.IsNotExist(err) {
-		return "", fmt.Errorf("stat local config: %w", err)
+	if path, ok, err := checkPath(filepath.Join(wd, filename)); ok || err != nil {
+		return path, err
 	}
+
+	if exe, err := executablePath(); err == nil {
+		if path, ok, err := checkPath(filepath.Join(filepath.Dir(exe), filename)); ok || err != nil {
+			return path, err
+		}
+	}
+
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("user home dir: %w", err)

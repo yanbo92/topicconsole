@@ -26,7 +26,7 @@ PulsarDesk should feel like a lightweight developer tool, not a heavy Pulsar con
 
 ## Product Guardrails
 
-- Secrets should not leak into logs or screenshots; `.pulsardesk.json` intentionally stores local credentials in plaintext and may live in the current working directory.
+- Secrets should not leak into logs or screenshots; `.pulsardesk.json` intentionally stores local credentials in plaintext and may live in the current working directory, beside the executable, or in the user's home directory.
 - Admin actions should remain explicit and reversible where possible.
 - Read-only mode is a UI safeguard, not an authorization boundary. Backend methods still rely on the configured Pulsar credentials and cluster ACLs for real enforcement.
 - Schema-based decoding is an additive helper; raw message access must still work without it.
