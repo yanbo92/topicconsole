@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, FolderOpen, Layers, Loader2, Plus, RefreshCw
 import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
+import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
@@ -106,7 +107,9 @@ export function TopicsTab({
   const [search, setSearch] = useState('')
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
+  const [readOnlyMode] = useReadOnlyMode()
   const [showSystemResources] = useSystemResourcesVisibility()
+  const showMutationActions = !readOnlyMode
 
   const [observeTarget, setObserveTarget] = useState<TopicTarget | null>(null)
   const [consumeTarget, setConsumeTarget] = useState<TopicTarget | null>(null)
@@ -297,6 +300,7 @@ export function TopicsTab({
           onInfo={() => setInfoTarget(makeTarget(topic))}
           onDelete={() => setDeleteTopicTarget(makeTarget(topic))}
           onTogglePin={() => handleTogglePin(topic)}
+          showMutationActions={showMutationActions}
         />
       </div>
       {topicGroups.length > 0 && !groupId && (
@@ -378,16 +382,18 @@ export function TopicsTab({
           <Layers className="h-3 w-3" />
           {t('Batch')}
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="h-7 gap-1 text-xs"
-          onClick={() => setCreateOpen(true)}
-          disabled={!selectedTenant || !selectedNamespace}
-        >
-          <Plus className="h-3 w-3" />
-          Topic
-        </Button>
+        {showMutationActions && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 gap-1 text-xs"
+            onClick={() => setCreateOpen(true)}
+            disabled={!selectedTenant || !selectedNamespace}
+          >
+            <Plus className="h-3 w-3" />
+            Topic
+          </Button>
+        )}
         <IconButton
           variant="ghost"
           size="icon"
@@ -497,15 +503,16 @@ export function TopicsTab({
       {observeTarget && (
         <ObserveDialog {...observeTarget} open={Boolean(observeTarget)} onOpenChange={(v) => !v && setObserveTarget(null)} />
       )}
-      {consumeTarget && (
+      {showMutationActions && consumeTarget && (
         <ConsumeDialog {...consumeTarget} open={Boolean(consumeTarget)} onOpenChange={(v) => !v && setConsumeTarget(null)} />
       )}
       <BatchOpenStreamsDialog
         open={batchOpen}
         onOpenChange={setBatchOpen}
         defaultProfileId={profileId}
+        allowConsumers={showMutationActions}
       />
-      {produceTarget && (
+      {showMutationActions && produceTarget && (
         <ProduceDialog {...produceTarget} open={Boolean(produceTarget)} onOpenChange={(v) => !v && setProduceTarget(null)} />
       )}
       {searchTarget && (
@@ -515,20 +522,22 @@ export function TopicsTab({
         <TopicInfoDialog {...infoTarget} open={Boolean(infoTarget)} onOpenChange={(v) => !v && setInfoTarget(null)} />
       )}
 
-      <CreateTopicDialog
-        profileId={profileId}
-        profileName={profileName}
-        tenant={selectedTenant}
-        namespace={selectedNamespace}
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        onCreated={() => {
-          setCreateOpen(false)
-          void loadTopicsForNamespace(true)
-        }}
-      />
+      {showMutationActions && (
+        <CreateTopicDialog
+          profileId={profileId}
+          profileName={profileName}
+          tenant={selectedTenant}
+          namespace={selectedNamespace}
+          open={createOpen}
+          onOpenChange={setCreateOpen}
+          onCreated={() => {
+            setCreateOpen(false)
+            void loadTopicsForNamespace(true)
+          }}
+        />
+      )}
 
-      {deleteTopicTarget && (
+      {showMutationActions && deleteTopicTarget && (
         <AlertDialog open onOpenChange={(v) => !v && setDeleteTopicTarget(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>

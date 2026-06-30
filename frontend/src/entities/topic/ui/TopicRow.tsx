@@ -23,9 +23,10 @@ interface Props {
   onInfo: (topic: Topic) => void
   onDelete?: (topic: Topic) => void
   onTogglePin?: (topic: Topic) => void
+  showMutationActions?: boolean
 }
 
-export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin }: Props) {
+export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin, showMutationActions = true }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const { locale } = useI18n()
 
@@ -97,14 +98,18 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="text-xs">
-          <DropdownMenuItem onClick={() => onConsume(topic)}>
-            <Users className="mr-2 h-3 w-3" />
-            Consume
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onProduce(topic)}>
-            <Send className="mr-2 h-3 w-3" />
-            Produce
-          </DropdownMenuItem>
+          {showMutationActions && (
+            <>
+              <DropdownMenuItem onClick={() => onConsume(topic)}>
+                <Users className="mr-2 h-3 w-3" />
+                Consume
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onProduce(topic)}>
+                <Send className="mr-2 h-3 w-3" />
+                Produce
+              </DropdownMenuItem>
+            </>
+          )}
           <DropdownMenuItem onClick={() => onSearch(topic)}>
             <Search className="mr-2 h-3 w-3" />
             Search
@@ -122,7 +127,7 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
               </DropdownMenuItem>
             </>
           )}
-          {onDelete && (
+          {showMutationActions && onDelete && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem

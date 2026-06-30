@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, Clock3, Layers3, Loader2, Plus, Radio, Trash2, Users } from 'lucide-react'
+import { CheckCircle2, Clock3, Layers3, Loader2, Plus, Radio, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
@@ -52,6 +52,13 @@ import { useSessionStore } from '@entities/session'
 type BatchMode = 'observer' | 'consumer'
 type StartMode = 'latest' | 'earliest' | 'timestamp'
 
+interface ModeOption {
+  value: BatchMode
+  icon: LucideIcon
+  label: string
+  desc: string
+}
+
 interface StreamSource {
   profileId: string
   profileName: string
@@ -75,12 +82,14 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultProfileId: string
+  allowConsumers?: boolean
 }
 
 export function BatchOpenStreamsDialog({
   open,
   onOpenChange,
   defaultProfileId,
+  allowConsumers = true,
 }: Props) {
   const { t } = useI18n()
   const addSession = useSessionStore((s) => s.addSession)
@@ -109,6 +118,15 @@ export function BatchOpenStreamsDialog({
   const canLaunch = sources.length > 0 && !loading
   const successCount = results.filter((r) => r.ok).length
   const failureCount = results.length - successCount
+  const modeOptions = useMemo<ModeOption[]>(() => {
+    const options: ModeOption[] = [
+      { value: 'observer', icon: Radio, label: 'Observe', desc: 'Open read-only stream sessions without a subscription.' },
+    ]
+    if (allowConsumers) {
+      options.push({ value: 'consumer', icon: Users, label: 'Consume', desc: 'Open subscription-backed stream sessions for every selected topic.' })
+    }
+    return options
+  }, [allowConsumers])
 
   useEffect(() => {
     if (!open) return
@@ -122,6 +140,12 @@ export function BatchOpenStreamsDialog({
     setPendingWarning(null)
     setPickerProfileId(defaultProfileId)
   }, [defaultProfileId, open])
+
+  useEffect(() => {
+    if (!allowConsumers && mode === 'consumer') {
+      setMode('observer')
+    }
+  }, [allowConsumers, mode])
 
   useEffect(() => {
     if (!open) return
@@ -285,6 +309,11 @@ export function BatchOpenStreamsDialog({
     const timestampMs = toUnixMillis(publishTime)
     if (startMode === 'timestamp' && (timestampMs === undefined || timestampMs <= 0)) {
       setError('Invalid publish time')
+      return
+    }
+
+    if (mode === 'consumer' && !allowConsumers) {
+      setMode('observer')
       return
     }
 
@@ -573,12 +602,7 @@ export function BatchOpenStreamsDialog({
               <div className="shrink-0 space-y-2">
                 <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Mode')}</Label>
                 <div className="grid gap-2">
-                  {(
-                    [
-                      { value: 'observer', icon: Radio, label: 'Observe', desc: 'Open read-only stream sessions without a subscription.' },
-                      { value: 'consumer', icon: Users, label: 'Consume', desc: 'Open subscription-backed stream sessions for every selected topic.' },
-                    ] as const
-                  ).map(({ value, icon: Icon, label, desc }) => (
+                  {modeOptions.map(({ value, icon: Icon, label, desc }) => (
                     <label
                       key={value}
                       className={cn(

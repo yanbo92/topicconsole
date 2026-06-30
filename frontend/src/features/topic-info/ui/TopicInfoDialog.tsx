@@ -39,7 +39,7 @@ export function TopicInfoDialog({ profileName, topic, open, onOpenChange }: Prop
         </div>
 
         <div className="space-y-3 text-sm">
-          <p>{t('This topic is managed through Pulsar Admin for listing, creation, deletion, producing, and observing.')}</p>
+          <p>{t('This topic can be inspected through Pulsar Admin. Management actions can be enabled in settings.')}</p>
           <p className="text-muted-foreground">
             {t('Legacy leader, ISR, group lag, and mutable topic config views have been removed. Pulsar topic details will be added as admin metadata support expands.')}
           </p>

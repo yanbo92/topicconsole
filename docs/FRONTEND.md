@@ -7,6 +7,7 @@
 - `frontend/src/pages/settings/ui/SettingsPage.tsx` owns saved Pulsar config management, import/export, and update entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
 - `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
+- `frontend/src/shared/lib/useReadOnlyMode.ts` owns the local read-only display preference. It defaults to read-only and syncs open views through a custom browser event.
 
 ## Directory Roles
 
@@ -51,6 +52,15 @@
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering and stream event bridge
 - `frontend/src/entities/profile/model/store.ts`: profile cache and active-profile bootstrap
 - `frontend/src/entities/session/model/store.ts`: active session state
+
+## Read-Only Display Mode
+
+- The workspace defaults to read-only display mode. With no saved preference, `useReadOnlyMode` treats the setting as enabled.
+- The setting is frontend-only local storage. It hides risky controls, but it does not replace Pulsar credentials, ACLs, or backend validation.
+- Read-only mode keeps browsing, topic listing, namespace stats, subscriptions listing, topic info, observer sessions, search sessions, export, pinned topics, and topic groups visible.
+- Read-only mode hides topic creation, topic deletion, produce actions, consume/subscription start actions, batch consumer mode, acknowledgement actions, and restarting stopped consumer sessions.
+- New topic or stream controls that can write data, create durable subscriptions, move subscription cursors, or acknowledge messages must be gated behind `useReadOnlyMode`.
+- Settings owns the user-facing toggle under feature display. Do not add per-profile read-only flags unless product behavior changes.
 
 ## Discovery Model
 

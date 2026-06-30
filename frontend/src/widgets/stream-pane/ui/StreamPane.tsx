@@ -4,6 +4,7 @@ import { Square, Trash2, CheckCheck, Loader2, Download, SendHorizonal, Play } fr
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
+import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -115,6 +116,7 @@ export function StreamEventBridge() {
 
 function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const { sessions, activeSessionId, markSessionStopped, replaceSessionId, clearMessages } = useSessionStore()
+  const [readOnlyMode] = useReadOnlyMode()
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -188,6 +190,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
 
   const handleStart = async () => {
     if (!effectiveSessionId || !session || !isStopped || starting) return
+    if (readOnlyMode && session.mode === 'consumer') return
     setStarting(true)
     setSessionError(null)
     try {
@@ -274,17 +277,19 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
 
         <div className="flex-1" />
 
-        <IconButton
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
-          tooltip="Produce message"
-          onClick={() => setProduceOpen(true)}
-        >
-          <SendHorizonal className="h-3.5 w-3.5" />
-        </IconButton>
+        {!readOnlyMode && (
+          <IconButton
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            tooltip="Produce message"
+            onClick={() => setProduceOpen(true)}
+          >
+            <SendHorizonal className="h-3.5 w-3.5" />
+          </IconButton>
+        )}
 
-        {session.mode === 'consumer' && (
+        {!readOnlyMode && session.mode === 'consumer' && (
           <Button
             variant="ghost"
             size="sm"
@@ -333,24 +338,26 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
         >
           <Trash2 className="h-3.5 w-3.5" />
         </IconButton>
-        <IconButton
-          variant="ghost"
-          size="icon"
-          className={`h-6 w-6 ${
-            isStopped ? 'text-primary hover:text-primary' : 'text-destructive hover:text-destructive'
-          }`}
-          onClick={isStopped ? handleStart : handleStop}
-          disabled={starting}
-          tooltip={isStopped ? 'Start session' : 'Stop session'}
-        >
-          {starting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : isStopped ? (
-            <Play className="h-3.5 w-3.5 fill-current" />
-          ) : (
-            <Square className="h-3.5 w-3.5 fill-current" />
-          )}
-        </IconButton>
+        {(!isStopped || session.mode !== 'consumer' || !readOnlyMode) && (
+          <IconButton
+            variant="ghost"
+            size="icon"
+            className={`h-6 w-6 ${
+              isStopped ? 'text-primary hover:text-primary' : 'text-destructive hover:text-destructive'
+            }`}
+            onClick={isStopped ? handleStart : handleStop}
+            disabled={starting}
+            tooltip={isStopped ? 'Start session' : 'Stop session'}
+          >
+            {starting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : isStopped ? (
+              <Play className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Square className="h-3.5 w-3.5 fill-current" />
+            )}
+          </IconButton>
+        )}
       </div>
 
       {/* Column header with per-column filter + sort */}
@@ -410,13 +417,15 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
         onOpenChange={(v) => !v && setSelectedMessage(null)}
       />
 
-      <ProduceDialog
-        profileId={session.profileId}
-        profileName={session.profileName}
-        topic={session.topic}
-        open={produceOpen}
-        onOpenChange={setProduceOpen}
-      />
+      {!readOnlyMode && (
+        <ProduceDialog
+          profileId={session.profileId}
+          profileName={session.profileName}
+          topic={session.topic}
+          open={produceOpen}
+          onOpenChange={setProduceOpen}
+        />
+      )}
     </div>
   )
 }
