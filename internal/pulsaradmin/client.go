@@ -116,6 +116,16 @@ func (c *Client) ListSubscriptions(ctx context.Context, tenant, namespace, topic
 	return subscriptions, nil
 }
 
+func (c *Client) ClearSubscriptionBacklog(ctx context.Context, tenant, namespace, topic, subscription string) error {
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/subscription/" + pathEscape(subscription) + "/skip_all"
+	return c.doJSON(ctx, http.MethodPost, path, nil, nil)
+}
+
+func (c *Client) DeleteSubscription(ctx context.Context, tenant, namespace, topic, subscription string) error {
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/subscription/" + pathEscape(subscription)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
+}
+
 func (c *Client) GetTopicStats(ctx context.Context, tenant, namespace, topic string) (TopicStats, error) {
 	var stats TopicStats
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/stats"

@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, RefreshCw, Search } from 'lucide-react'
+import { Eraser, Loader2, RefreshCw, Search, Trash2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
+import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
-import { ListSubscriptions, type pulsarmeta } from '@shared/api'
+import { ClearSubscriptionBacklog, DeleteSubscription, ListSubscriptions, type pulsarmeta } from '@shared/api'
 
 interface Props {
   profileId: string
@@ -12,12 +24,21 @@ interface Props {
   namespace: string | null
 }
 
+type PendingAction = {
+  kind: 'clear' | 'delete'
+  subscription: pulsarmeta.Subscription
+}
+
 export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
   const { t } = useI18n()
+  const [readOnlyMode] = useReadOnlyMode()
   const [subscriptions, setSubscriptions] = useState<pulsarmeta.Subscription[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
+  const [actingKey, setActingKey] = useState<string | null>(null)
+  const showMutationActions = !readOnlyMode
 
   const load = useCallback(async () => {
     if (!tenant || !namespace) {
@@ -41,12 +62,46 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
     load()
   }, [load])
 
+  useEffect(() => {
+    if (readOnlyMode) setPendingAction(null)
+  }, [readOnlyMode])
+
   const query = search.trim().toLowerCase()
   const filtered = query
     ? subscriptions.filter((s) =>
         s.name.toLowerCase().includes(query) || s.topic.toLowerCase().includes(query)
       )
     : subscriptions
+  const acting = actingKey !== null
+
+  const confirmAction = async () => {
+    if (!pendingAction || !showMutationActions) return
+
+    const { kind, subscription } = pendingAction
+    const key = `${kind}:${subscription.fullTopicName}:${subscription.name}`
+    setActingKey(key)
+    try {
+      if (kind === 'clear') {
+        await ClearSubscriptionBacklog(profileId, subscription.fullTopicName, subscription.name)
+        toast.success(t('Backlog cleared'))
+      } else {
+        await DeleteSubscription(profileId, subscription.fullTopicName, subscription.name)
+        toast.success(t('Subscription deleted'))
+      }
+      setPendingAction(null)
+      await load()
+    } catch (err) {
+      toast.error(t(kind === 'clear' ? 'Failed to clear backlog' : 'Failed to delete subscription'), {
+        description: String(err),
+      })
+    } finally {
+      setActingKey(null)
+    }
+  }
+
+  const pendingKey = pendingAction
+    ? `${pendingAction.kind}:${pendingAction.subscription.fullTopicName}:${pendingAction.subscription.name}`
+    : null
 
   return (
     <div className="flex h-full flex-col">
@@ -100,6 +155,7 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
                 <th className="pb-1 text-left font-normal">{t('Topic')}</th>
                 <th className="pb-1 text-right font-normal">{t('Backlog')}</th>
                 <th className="pb-1 text-right font-normal">{t('Consumers')}</th>
+                {showMutationActions && <th className="pb-1 text-right font-normal">{t('Actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -116,6 +172,32 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
                   <td className="py-1 text-right font-mono tabular-nums text-muted-foreground">
                     {(subscription.consumerCount ?? 0).toLocaleString()}
                   </td>
+                  {showMutationActions && (
+                    <td className="py-1">
+                      <div className="flex justify-end gap-1">
+                        <IconButton
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
+                          onClick={() => setPendingAction({ kind: 'clear', subscription })}
+                          disabled={acting}
+                          tooltip={t('Clear backlog')}
+                        >
+                          <Eraser className="h-3.5 w-3.5" />
+                        </IconButton>
+                        <IconButton
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          onClick={() => setPendingAction({ kind: 'delete', subscription })}
+                          disabled={acting}
+                          tooltip={t('Delete subscription')}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </IconButton>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -126,6 +208,44 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
           </p>
         ) : null}
       </div>
+
+      <AlertDialog
+        open={showMutationActions && pendingAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !acting) setPendingAction(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingAction?.kind === 'clear' ? t('Clear backlog') : t('Delete subscription')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingAction?.kind === 'clear'
+                ? t('Clear backlog confirmation')
+                : t('Delete subscription confirmation')}{' '}
+              <span className="font-mono text-foreground">{pendingAction?.subscription.name}</span>
+              {pendingAction ? ` ${t('on topic')} ` : null}
+              <span className="font-mono text-foreground">{pendingAction?.subscription.topic}</span>
+              ?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={acting}>{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className={pendingAction?.kind === 'delete' ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90' : undefined}
+              disabled={acting}
+              onClick={(event) => {
+                event.preventDefault()
+                void confirmAction()
+              }}
+            >
+              {acting && pendingKey === actingKey ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {pendingAction?.kind === 'clear' ? t('Clear backlog') : t('Delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
