@@ -39,6 +39,7 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Get partitioned topic metadata: `GET /admin/v2/persistent/{tenant}/{namespace}/{topic}/partitions`
 - Get partitioned topic stats: `GET /admin/v2/persistent/{tenant}/{namespace}/{topic}/partitioned-stats`
 - Create non-partitioned persistent topic: `PUT /admin/v2/persistent/{tenant}/{namespace}/{topic}`
+- Create partitioned persistent topic: `PUT /admin/v2/persistent/{tenant}/{namespace}/{topic}/partitions`
 - Delete non-partitioned persistent topic: `DELETE /admin/v2/persistent/{tenant}/{namespace}/{topic}`
 
 ## Client CLI

@@ -102,6 +102,11 @@ func (c *Client) CreateTopic(ctx context.Context, tenant, namespace, topic strin
 	return c.doJSON(ctx, http.MethodPut, path, nil, nil)
 }
 
+func (c *Client) CreatePartitionedTopic(ctx context.Context, tenant, namespace, topic string, partitions int) error {
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/partitions"
+	return c.doJSON(ctx, http.MethodPut, path, partitions, nil)
+}
+
 func (c *Client) DeleteTopic(ctx context.Context, tenant, namespace, topic string) error {
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic)
 	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)

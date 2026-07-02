@@ -1,6 +1,7 @@
 package pulsaradmin
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -69,6 +70,30 @@ func TestGetTopicStats(t *testing.T) {
 	sub := stats.Subscriptions["billing"]
 	if sub.MsgBacklog != 42 || len(sub.Consumers) != 2 {
 		t.Fatalf("subscription stats = %#v", sub)
+	}
+}
+
+func TestCreatePartitionedTopic(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut || r.URL.Path != "/admin/v2/persistent/codex/default/orders/partitions" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		if got := r.Header.Get("Content-Type"); got != "application/json" {
+			t.Fatalf("Content-Type = %q, want application/json", got)
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Fatalf("read body: %v", err)
+		}
+		if string(body) != "4" {
+			t.Fatalf("body = %q, want 4", body)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	if err := NewClient(server.URL).CreatePartitionedTopic(t.Context(), "codex", "default", "orders", 4); err != nil {
+		t.Fatalf("CreatePartitionedTopic returned error: %v", err)
 	}
 }
 

@@ -61,7 +61,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 **Admin operations**
 - Browse live Pulsar tenants and namespaces, then manage topics in the main view
-- Create / delete non-partitioned persistent topics
+- Create non-partitioned or partitioned persistent topics; delete non-partitioned persistent topics
 - View namespace-level topic, producer, consumer, subscription, and backlog counts
 - List topic subscriptions from Pulsar Admin
 - Produce messages with key, value, and headers

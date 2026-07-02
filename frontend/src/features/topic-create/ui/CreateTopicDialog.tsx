@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { Checkbox } from '@/shared/ui/checkbox'
 import { useI18n } from '@/shared/lib/i18n'
 import { CreateTopic } from '@shared/api'
 
@@ -35,22 +36,29 @@ export function CreateTopicDialog({
 }: Props) {
   const { t } = useI18n()
   const [name, setName] = useState('')
+  const [partitioned, setPartitioned] = useState(false)
+  const [partitionCount, setPartitionCount] = useState('3')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const parsedPartitionCount = Number.parseInt(partitionCount, 10)
+  const validPartitionCount = !partitioned || (Number.isInteger(parsedPartitionCount) && parsedPartitionCount > 1)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = name.trim()
-    if (!trimmed || !tenant || !namespace) return
+    if (!trimmed || !tenant || !namespace || !validPartitionCount) return
     setLoading(true)
     setError(null)
     try {
       await CreateTopic(profileId, tenant, namespace, {
         name: trimmed,
-        partitions: 1,
+        partitions: partitioned ? parsedPartitionCount : 1,
         replicationFactor: 1,
       })
       setName('')
+      setPartitioned(false)
+      setPartitionCount('3')
       onCreated()
       onOpenChange(false)
     } catch (err) {
@@ -63,6 +71,8 @@ export function CreateTopicDialog({
   const handleOpenChange = (v: boolean) => {
     if (!v) {
       setName('')
+      setPartitioned(false)
+      setPartitionCount('3')
       setError(null)
     }
     onOpenChange(v)
@@ -100,6 +110,34 @@ export function CreateTopicDialog({
             />
           </div>
 
+          <div className="space-y-2 rounded-md border px-3 py-2">
+            <label className="flex cursor-pointer select-none items-center gap-2 text-sm">
+              <Checkbox
+                checked={partitioned}
+                onCheckedChange={(checked) => setPartitioned(checked === true)}
+              />
+              <span>{t('Partitioned topic')}</span>
+            </label>
+
+            {partitioned && (
+              <div className="space-y-1.5 pl-6">
+                <Label htmlFor="topic-partitions">{t('Partition count')}</Label>
+                <Input
+                  id="topic-partitions"
+                  type="number"
+                  min={2}
+                  step={1}
+                  value={partitionCount}
+                  onChange={(e) => setPartitionCount(e.target.value)}
+                  className="max-w-32"
+                />
+                {!validPartitionCount && (
+                  <p className="text-xs text-destructive">{t('Partition count must be greater than 1.')}</p>
+                )}
+              </div>
+            )}
+          </div>
+
           {tenant && namespace && (
             <p className="text-xs text-muted-foreground">
               {t('Selected namespace')}: <span className="font-mono">{tenant}/{namespace}</span>
@@ -107,7 +145,9 @@ export function CreateTopicDialog({
           )}
           <p className="rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             {tenant && namespace
-              ? t('Creates a non-partitioned persistent topic in the selected namespace.')
+              ? t(partitioned
+                ? 'Creates a partitioned persistent topic in the selected namespace.'
+                : 'Creates a non-partitioned persistent topic in the selected namespace.')
               : t('Select a namespace in the main tree before creating a topic.')}
           </p>
 
@@ -117,7 +157,7 @@ export function CreateTopicDialog({
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               {t('Cancel')}
             </Button>
-            <Button type="submit" disabled={loading || !name.trim() || !tenant || !namespace}>
+            <Button type="submit" disabled={loading || !name.trim() || !tenant || !namespace || !validPartitionCount}>
               {loading && <Loader2 className="animate-spin" />}
               {t('Create')}
             </Button>
