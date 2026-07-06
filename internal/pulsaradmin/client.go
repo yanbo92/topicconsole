@@ -112,6 +112,11 @@ func (c *Client) DeleteTopic(ctx context.Context, tenant, namespace, topic strin
 	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
 }
 
+func (c *Client) DeletePartitionedTopic(ctx context.Context, tenant, namespace, topic string) error {
+	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/partitions"
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
+}
+
 func (c *Client) ListSubscriptions(ctx context.Context, tenant, namespace, topic string) ([]string, error) {
 	var subscriptions []string
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace) + "/" + pathEscape(topic) + "/subscriptions"

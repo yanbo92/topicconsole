@@ -119,6 +119,7 @@ export function TopicsTab({
   const [infoTarget, setInfoTarget] = useState<TopicTarget | null>(null)
   const [searchTarget, setSearchTarget] = useState<TopicTarget | null>(null)
   const [deleteTopicTarget, setDeleteTopicTarget] = useState<TopicTarget | null>(null)
+  const [deletingTopic, setDeletingTopic] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
 
   const [newGroupOpen, setNewGroupOpen] = useState(false)
@@ -284,6 +285,21 @@ export function TopicsTab({
       await refreshProfile()
     } catch (err) {
       toast.error(t('Failed to update pin'), { description: String(err) })
+    }
+  }
+
+  const handleDeleteTopic = async () => {
+    if (!deleteTopicTarget || readOnlyMode) return
+    setDeletingTopic(true)
+    try {
+      await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.topic)
+      toast.success(t('Topic deleted'))
+      setDeleteTopicTarget(null)
+      void loadTopicsForNamespace(true)
+    } catch (err) {
+      toast.error(t('Failed to delete topic'), { description: String(err) })
+    } finally {
+      setDeletingTopic(false)
     }
   }
 
@@ -540,7 +556,7 @@ export function TopicsTab({
       )}
 
       {showMutationActions && deleteTopicTarget && (
-        <AlertDialog open onOpenChange={(v) => !v && setDeleteTopicTarget(null)}>
+        <AlertDialog open onOpenChange={(v) => !v && !deletingTopic && setDeleteTopicTarget(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>{t('Delete Topic')}</AlertDialogTitle>
@@ -551,15 +567,16 @@ export function TopicsTab({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
+              <AlertDialogCancel disabled={deletingTopic}>{t('Cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={async () => {
-                  await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.topic)
-                  setDeleteTopicTarget(null)
-                  void loadTopicsForNamespace(true)
+                disabled={deletingTopic}
+                onClick={(event) => {
+                  event.preventDefault()
+                  void handleDeleteTopic()
                 }}
               >
+                {deletingTopic ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                 {t('Delete')}
               </AlertDialogAction>
             </AlertDialogFooter>

@@ -125,6 +125,20 @@ func TestDeleteSubscription(t *testing.T) {
 	}
 }
 
+func TestDeletePartitionedTopic(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || r.URL.Path != "/admin/v2/persistent/codex/default/orders/partitions" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	if err := NewClient(server.URL).DeletePartitionedTopic(t.Context(), "codex", "default", "orders"); err != nil {
+		t.Fatalf("DeletePartitionedTopic returned error: %v", err)
+	}
+}
+
 func TestPathEscape(t *testing.T) {
 	if got := pathEscape("tenant/name"); got != "tenant%2Fname" {
 		t.Fatalf("pathEscape = %q", got)
