@@ -79,6 +79,16 @@ func (c *Client) ListNamespaces(ctx context.Context, tenant string) ([]string, e
 	return namespaces, nil
 }
 
+func (c *Client) DeleteNamespace(ctx context.Context, tenant, namespace string) error {
+	path := "/admin/v2/namespaces/" + pathEscape(tenant) + "/" + pathEscape(namespace)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
+}
+
+func (c *Client) DeleteTenant(ctx context.Context, tenant string) error {
+	path := "/admin/v2/tenants/" + pathEscape(tenant)
+	return c.doJSON(ctx, http.MethodDelete, path, nil, nil)
+}
+
 func (c *Client) ListTopics(ctx context.Context, tenant, namespace string) ([]string, error) {
 	var topics []string
 	path := "/admin/v2/persistent/" + pathEscape(tenant) + "/" + pathEscape(namespace)

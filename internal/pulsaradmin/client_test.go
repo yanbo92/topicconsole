@@ -97,6 +97,34 @@ func TestCreatePartitionedTopic(t *testing.T) {
 	}
 }
 
+func TestDeleteNamespace(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || r.URL.Path != "/admin/v2/namespaces/codex/default" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	if err := NewClient(server.URL).DeleteNamespace(t.Context(), "codex", "default"); err != nil {
+		t.Fatalf("DeleteNamespace returned error: %v", err)
+	}
+}
+
+func TestDeleteTenant(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || r.URL.Path != "/admin/v2/tenants/codex" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	if err := NewClient(server.URL).DeleteTenant(t.Context(), "codex"); err != nil {
+		t.Fatalf("DeleteTenant returned error: %v", err)
+	}
+}
+
 func TestClearSubscriptionBacklog(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/admin/v2/persistent/codex/default/orders/subscription/billing/skip_all" {

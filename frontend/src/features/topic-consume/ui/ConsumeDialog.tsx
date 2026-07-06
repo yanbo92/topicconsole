@@ -35,6 +35,7 @@ import { Label } from '@/shared/ui/label'
 
 import { StartConsumer, StartConsumerAtTimestamp, SubscriptionExists } from '@shared/api'
 import { useSessionStore } from '@entities/session'
+import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 import { useI18n } from '@/shared/lib/i18n'
 
 const schema = z.object({
@@ -71,6 +72,7 @@ export function ConsumeDialog({
   const [confirmingWarning, setConfirmingWarning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
+  const { options: avroDecodeOptions } = useAvroDecodeOptions()
 
   const addSession = useSessionStore((s) => s.addSession)
 
@@ -103,7 +105,7 @@ export function ConsumeDialog({
   }
 
   const startAtTimestamp = async (subscriptionName: string, timestampMs: number) => {
-    const sessionId = await StartConsumerAtTimestamp(profileId, topic, subscriptionName, timestampMs)
+    const sessionId = await StartConsumerAtTimestamp(profileId, topic, subscriptionName, timestampMs, avroDecodeOptions)
     finishStart(sessionId, subscriptionName, `publish time: ${formatPublishTime(timestampMs)}`, timestampMs)
   }
 
@@ -137,7 +139,7 @@ export function ConsumeDialog({
         return
       }
 
-      const sessionId = await StartConsumer(profileId, topic, trimmedSubscriptionName, startPosition)
+      const sessionId = await StartConsumer(profileId, topic, trimmedSubscriptionName, startPosition, avroDecodeOptions)
       finishStart(sessionId, trimmedSubscriptionName, startPosition)
     } catch (err) {
       setError(String(err))

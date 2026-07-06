@@ -1,12 +1,23 @@
 import { useCallback, useState } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Server, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Server, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
 import { useI18n } from '@/shared/lib/i18n'
+import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
-import { AddCustomTenant, ListNamespaces, ListTenants, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
+import { AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { isPulsarSystemNamespace, isPulsarSystemTenant } from '@entities/topic'
 
@@ -15,20 +26,27 @@ interface Props {
   selectedTenant: string | null
   selectedNamespace: string | null
   onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
+  onResourceDeleted: (profileId: string, tenant: string, namespace?: string) => void
   onCollapse: () => void
 }
 
 const keyFor = (profileId: string, value: string) => `${profileId}\u0000${value}`
+
+type PendingDelete =
+  | { kind: 'tenant'; profileId: string; tenant: string }
+  | { kind: 'namespace'; profileId: string; tenant: string; namespace: string }
 
 export function ResourceTree({
   selectedProfileId,
   selectedTenant,
   selectedNamespace,
   onNamespaceSelect,
+  onResourceDeleted,
   onCollapse,
 }: Props) {
   const { t } = useI18n()
   const profiles = useProfileStore((s) => s.profiles)
+  const [readOnlyMode] = useReadOnlyMode()
   const [tenantsByProfile, setTenantsByProfile] = useState<Record<string, string[]>>({})
   const [loadingTenants, setLoadingTenants] = useState<Record<string, boolean>>({})
   const [namespacesByTenant, setNamespacesByTenant] = useState<Record<string, brokerModel.Namespace[]>>({})
@@ -37,6 +55,8 @@ export function ResourceTree({
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set())
   const [addingTenantFor, setAddingTenantFor] = useState<string | null>(null)
   const [tenantInput, setTenantInput] = useState('')
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [showSystemResources] = useSystemResourcesVisibility()
 
   const loadTenants = useCallback(async (profileId: string, force?: boolean) => {
@@ -145,6 +165,40 @@ export function ResourceTree({
       toast.error(t('Failed to remove tenant'), { description: String(err) })
     }
   }
+
+  const confirmDelete = async () => {
+    if (!pendingDelete || readOnlyMode) return
+    setDeleting(true)
+    try {
+      if (pendingDelete.kind === 'tenant') {
+        await DeleteTenant(pendingDelete.profileId, pendingDelete.tenant)
+        toast.success(t('Tenant deleted'))
+        onResourceDeleted(pendingDelete.profileId, pendingDelete.tenant)
+        setExpandedTenants((prev) => {
+          const next = new Set(prev)
+          next.delete(keyFor(pendingDelete.profileId, pendingDelete.tenant))
+          return next
+        })
+        await loadTenants(pendingDelete.profileId, true)
+      } else {
+        await DeleteNamespace(pendingDelete.profileId, pendingDelete.tenant, pendingDelete.namespace)
+        toast.success(t('Namespace deleted'))
+        onResourceDeleted(pendingDelete.profileId, pendingDelete.tenant, pendingDelete.namespace)
+        await loadNamespaces(pendingDelete.profileId, pendingDelete.tenant)
+      }
+      setPendingDelete(null)
+    } catch (err) {
+      toast.error(t(pendingDelete.kind === 'tenant' ? 'Failed to delete tenant' : 'Failed to delete namespace'), {
+        description: String(err),
+      })
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const pendingName = pendingDelete?.kind === 'namespace'
+    ? `${pendingDelete.tenant}/${pendingDelete.namespace}`
+    : pendingDelete?.tenant
 
   return (
     <div className="flex h-full flex-col">
@@ -279,6 +333,15 @@ export function ResourceTree({
                                   <X className="h-3 w-3" />
                                 </button>
                               )}
+                              {!readOnlyMode && (
+                                <button
+                                  className="rounded p-0.5 text-muted-foreground hover:bg-accent/60 hover:text-destructive"
+                                  onClick={() => setPendingDelete({ kind: 'tenant', profileId: profile.id, tenant })}
+                                  aria-label={t('Delete tenant')}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              )}
                             </div>
 
                             {tenantExpanded && (
@@ -289,17 +352,27 @@ export function ResourceTree({
                                     selectedTenant === tenant &&
                                     selectedNamespace === ns.name
                                   return (
-                                    <button
-                                      key={ns.fullName}
-                                      className={cn(
-                                        'flex w-full items-center gap-1 rounded px-1.5 py-1 text-left text-xs hover:bg-accent/40',
-                                        nsSelected && 'bg-accent/40 text-foreground',
+                                    <div key={ns.fullName} className="flex items-center">
+                                      <button
+                                        className={cn(
+                                          'flex min-w-0 flex-1 items-center gap-1 rounded px-1.5 py-1 text-left text-xs hover:bg-accent/40',
+                                          nsSelected && 'bg-accent/40 text-foreground',
+                                        )}
+                                        onClick={() => void selectNamespace(profile.id, tenant, ns.name)}
+                                      >
+                                        <FolderOpen className="h-3 w-3 text-muted-foreground" />
+                                        <span className="min-w-0 flex-1 truncate">{ns.name}</span>
+                                      </button>
+                                      {!readOnlyMode && (
+                                        <button
+                                          className="rounded p-0.5 text-muted-foreground hover:bg-accent/60 hover:text-destructive"
+                                          onClick={() => setPendingDelete({ kind: 'namespace', profileId: profile.id, tenant, namespace: ns.name })}
+                                          aria-label={t('Delete namespace')}
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                        </button>
                                       )}
-                                      onClick={() => void selectNamespace(profile.id, tenant, ns.name)}
-                                    >
-                                      <FolderOpen className="h-3 w-3 text-muted-foreground" />
-                                      <span className="min-w-0 flex-1 truncate">{ns.name}</span>
-                                    </button>
+                                    </div>
                                   )
                                 })}
                               </div>
@@ -315,6 +388,40 @@ export function ResourceTree({
           })}
         </div>
       </div>
+
+      <AlertDialog
+        open={!readOnlyMode && pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setPendingDelete(null)
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {pendingDelete?.kind === 'tenant' ? t('Delete tenant') : t('Delete namespace')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.kind === 'tenant' ? t('Delete tenant') : t('Delete namespace')}{' '}
+              <span className="font-mono text-foreground break-all">{pendingName}</span>
+              {t('? This cannot be undone.')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>{t('Cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={deleting}
+              onClick={(event) => {
+                event.preventDefault()
+                void confirmDelete()
+              }}
+            >
+              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+              {t('Delete')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

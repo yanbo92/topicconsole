@@ -22,7 +22,7 @@ func TestBuildDecodeUsesAvroSchema(t *testing.T) {
 	schemaPath := writeStreamTestSchema(t)
 	payload := encodeStreamTestPayload(t, map[string]any{"id": int64(9), "body": "stream"})
 
-	got := buildDecode(pdschema.NewCodec(), schemaPath, nil)(payload)
+	got := buildDecode(pdschema.NewCodec(), schemaPath, nil, nil)(payload)
 	if got.display != `{"body":"stream","id":9}` {
 		t.Fatalf("decode().display = %q", got.display)
 	}
@@ -37,7 +37,7 @@ func TestBuildDecodeUsesAvroSchema(t *testing.T) {
 func TestBuildDecodeFallsBackToSafeString(t *testing.T) {
 	schemaPath := writeStreamTestSchema(t)
 
-	got := buildDecode(pdschema.NewCodec(), schemaPath, nil)([]byte("plain text"))
+	got := buildDecode(pdschema.NewCodec(), schemaPath, nil, nil)([]byte("plain text"))
 	if got.display != "plain text" {
 		t.Fatalf("decode().display = %q, want plain text", got.display)
 	}
@@ -53,7 +53,7 @@ func TestBuildDecodeReportsFirstDecodeMiss(t *testing.T) {
 	schemaPath := writeStreamTestSchema(t)
 	var reason string
 
-	got := buildDecode(pdschema.NewCodec(), schemaPath, func(r string) { reason = r })([]byte("plain text"))
+	got := buildDecode(pdschema.NewCodec(), schemaPath, nil, func(r string) { reason = r })([]byte("plain text"))
 	if got.display != "plain text" {
 		t.Fatalf("decode().display = %q, want plain text", got.display)
 	}

@@ -164,6 +164,27 @@ export function MainPage() {
     )
   }, [])
 
+  const closeDeletedResourceTabs = useCallback((profileId: string, tenant: string, namespace?: string) => {
+    const deletedTabId = namespace ? dashboardTabId(profileId, tenant, namespace) : null
+    setDashboardTabs((prev) => {
+      const next: Record<string, DashboardWorkspaceTab> = {}
+      for (const [id, tab] of Object.entries(prev)) {
+        const deleted = namespace
+          ? id === deletedTabId
+          : tab.profileId === profileId && tab.tenant === tenant
+        if (!deleted) next[id] = tab
+      }
+      return next
+    })
+    setActiveWorkspace((current) => {
+      if (current?.kind !== 'dashboard') return current
+      const deleted = namespace
+        ? current.id === deletedTabId
+        : current.id.startsWith(`${profileId}\u0000${tenant}\u0000`)
+      return deleted ? null : current
+    })
+  }, [])
+
   if (view === 'settings') {
     return <SettingsPage onBack={() => setView('main')} />
   }
@@ -177,6 +198,7 @@ export function MainPage() {
           selectedTenant={activeDashboardTab?.tenant ?? null}
           selectedNamespace={activeDashboardTab?.namespace ?? null}
           onNamespaceSelect={openDashboardTab}
+          onResourceDeleted={closeDeletedResourceTabs}
           onSettingsClick={() => setView('settings')}
         />
         <main className="flex flex-1 flex-col overflow-hidden">

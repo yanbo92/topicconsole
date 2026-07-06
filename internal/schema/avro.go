@@ -30,6 +30,11 @@ type decodeSchema struct {
 	notice string
 }
 
+type DecodeOptions struct {
+	AllowTrailingBytes         bool `json:"allowTrailingBytes"`
+	ApplyTrailingFieldDefaults bool `json:"applyTrailingFieldDefaults"`
+}
+
 type decodeResult struct {
 	display  string
 	detail   string
@@ -55,6 +60,13 @@ func IsDecodeMiss(err error) bool {
 
 func NewCodec() *Codec {
 	return &Codec{schemas: make(map[string]*schemaEntry)}
+}
+
+func DefaultDecodeOptions() DecodeOptions {
+	return DecodeOptions{
+		AllowTrailingBytes:         true,
+		ApplyTrailingFieldDefaults: true,
+	}
 }
 
 // Validate ensures schemaPath exists and can be parsed as an Avro schema.
@@ -88,6 +100,10 @@ func (c *Codec) DecodeValue(schemaPath string, raw []byte) (string, string, bool
 // DecodeValueWithNotice decodes raw Avro bytes and returns an optional notice
 // when the codec applies compatibility handling such as reader defaults.
 func (c *Codec) DecodeValueWithNotice(schemaPath string, raw []byte) (string, string, string, bool, error) {
+	return c.DecodeValueWithOptions(schemaPath, raw, DefaultDecodeOptions())
+}
+
+func (c *Codec) DecodeValueWithOptions(schemaPath string, raw []byte, opts DecodeOptions) (string, string, string, bool, error) {
 	schemaPath = strings.TrimSpace(schemaPath)
 	if schemaPath == "" || len(raw) == 0 {
 		return "", "", "", false, nil
@@ -100,7 +116,7 @@ func (c *Codec) DecodeValueWithNotice(schemaPath string, raw []byte) (string, st
 
 	reasons := make([]string, 0, 2)
 	var best *decodeResult
-	if decoded, ok, err := decodeJSON(entry, raw, "bare avro"); ok {
+	if decoded, ok, err := decodeJSON(entry, raw, "bare avro", opts); ok {
 		best = &decoded
 		if decoded.trailing == 0 {
 			return decoded.display, decoded.detail, decoded.notice, true, nil
@@ -109,7 +125,7 @@ func (c *Codec) DecodeValueWithNotice(schemaPath string, raw []byte) (string, st
 		reasons = append(reasons, err.Error())
 	}
 	if len(raw) >= 5 && raw[0] == 0x00 {
-		if decoded, ok, err := decodeJSON(entry, raw[5:], "confluent-framed avro"); ok {
+		if decoded, ok, err := decodeJSON(entry, raw[5:], "confluent-framed avro", opts); ok {
 			if best == nil || decoded.trailing < best.trailing {
 				best = &decoded
 			}
@@ -218,14 +234,17 @@ func cloneFields(fields []*avro.Field) ([]*avro.Field, error) {
 	return out, nil
 }
 
-func decodeJSON(entry *schemaEntry, payload []byte, label string) (decodeResult, bool, error) {
-	decoded, ok, err := decodeJSONWithSchema(entry.decodeSchemas[0], payload, label)
+func decodeJSON(entry *schemaEntry, payload []byte, label string, opts DecodeOptions) (decodeResult, bool, error) {
+	decoded, ok, err := decodeJSONWithSchema(entry.decodeSchemas[0], payload, label, opts)
 	if ok || !errors.Is(err, io.EOF) {
 		return decoded, ok, err
 	}
 
+	if !opts.ApplyTrailingFieldDefaults {
+		return decodeResult{}, false, err
+	}
 	for _, schema := range entry.decodeSchemas[1:] {
-		fallback, fallbackOK, fallbackErr := decodeJSONWithSchema(schema, payload, label)
+		fallback, fallbackOK, fallbackErr := decodeJSONWithSchema(schema, payload, label, opts)
 		if fallbackOK && fallback.trailing == 0 {
 			return fallback, true, nil
 		}
@@ -236,7 +255,7 @@ func decodeJSON(entry *schemaEntry, payload []byte, label string) (decodeResult,
 	return decodeResult{}, false, err
 }
 
-func decodeJSONWithSchema(s decodeSchema, payload []byte, label string) (decodeResult, bool, error) {
+func decodeJSONWithSchema(s decodeSchema, payload []byte, label string, opts DecodeOptions) (decodeResult, bool, error) {
 	reader := &exactPayloadReader{data: payload}
 	decoder := avro.NewDecoderForSchema(s.schema, reader)
 
@@ -250,8 +269,13 @@ func decodeJSONWithSchema(s decodeSchema, payload []byte, label string) (decodeR
 		return decodeResult{}, false, err
 	}
 
+	tail := payload[reader.offset:]
+	if len(tail) > 0 && !opts.AllowTrailingBytes {
+		return decodeResult{}, false, fmt.Errorf("%s: trailing bytes after avro payload: %d", label, len(tail))
+	}
+
 	detailJSON := displayJSON
-	if tail := payload[reader.offset:]; len(tail) > 0 {
+	if len(tail) > 0 {
 		withTail := attachTrailingBytes(decoded, tail)
 		detailJSON, err = marshalDecodedJSON(label, withTail)
 		if err != nil {

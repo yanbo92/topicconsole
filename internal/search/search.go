@@ -261,20 +261,24 @@ func newSearchSession(
 		cancel: cancel,
 	}
 
-	decode := buildDecode(codec, schemaPath, onDecodeMiss)
+	decode := buildDecode(codec, schemaPath, req.DecodeOptions, onDecodeMiss)
 	go s.scanLoop(sessCtx, req, timeWindow, keyMatcher, valueMatcher, decode, emit)
 	return s, nil
 }
 
-func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason string)) func([]byte) decodedPayload {
+func buildDecode(codec *schema.Codec, schemaPath string, decodeOptions *schema.DecodeOptions, onMiss func(reason string)) func([]byte) decodedPayload {
 	if codec == nil || schemaPath == "" {
 		return func(raw []byte) decodedPayload {
 			return decodedPayload{display: safeString(raw)}
 		}
 	}
+	options := schema.DefaultDecodeOptions()
+	if decodeOptions != nil {
+		options = *decodeOptions
+	}
 	warned := false
 	return func(raw []byte) decodedPayload {
-		if display, detail, notice, ok, err := codec.DecodeValueWithNotice(schemaPath, raw); err != nil {
+		if display, detail, notice, ok, err := codec.DecodeValueWithOptions(schemaPath, raw, options); err != nil {
 			if !warned {
 				if schema.IsDecodeMiss(err) {
 					if onMiss != nil {

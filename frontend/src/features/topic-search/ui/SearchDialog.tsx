@@ -23,6 +23,7 @@ import {
 import { StartSearch, type search } from '@shared/api'
 import type { ValueFilterMode } from '@entities/message'
 import { useSearchStore } from '@entities/search'
+import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 
 interface Props {
   profileId: string
@@ -49,6 +50,7 @@ export function SearchDialog({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
+  const { options: avroDecodeOptions } = useAvroDecodeOptions()
 
   const addSession = useSearchStore((s) => s.addSession)
 
@@ -76,7 +78,7 @@ export function SearchDialog({
     setLoading(true)
     setError(null)
     try {
-      const req: search.SearchRequest = {
+      const req = {
         topic,
         keyPattern: keyPattern.trim(),
         valuePattern: valuePattern.trim(),
@@ -86,7 +88,8 @@ export function SearchDialog({
         maxResults: parseInt(maxResults, 10) || 1000,
         maxScan: parseInt(maxScan, 10) || 1_000_000,
         valueMode,
-      }
+        decodeOptions: avroDecodeOptions,
+      } as search.SearchRequest
 
       const sessionId = await StartSearch(profileId, req)
       addSession({

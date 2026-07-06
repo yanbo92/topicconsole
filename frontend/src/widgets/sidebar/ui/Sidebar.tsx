@@ -25,6 +25,7 @@ interface Props {
   selectedTenant: string | null
   selectedNamespace: string | null
   onNamespaceSelect: (profileId: string, tenant: string, namespace: string) => void
+  onResourceDeleted: (profileId: string, tenant: string, namespace?: string) => void
   onSettingsClick: () => void
 }
 
@@ -33,6 +34,7 @@ export function Sidebar({
   selectedTenant,
   selectedNamespace,
   onNamespaceSelect,
+  onResourceDeleted,
   onSettingsClick,
 }: Props) {
   const { t } = useI18n()
@@ -96,6 +98,7 @@ export function Sidebar({
               selectedTenant={selectedTenant}
               selectedNamespace={selectedNamespace}
               onNamespaceSelect={onNamespaceSelect}
+              onResourceDeleted={onResourceDeleted}
               onCollapse={() => toggleCollapsed(true)}
             />
           ) : (

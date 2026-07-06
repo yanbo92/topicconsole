@@ -4,6 +4,7 @@ import { Square, Trash2, CheckCheck, Loader2, Download, SendHorizonal, Play } fr
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
+import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import {
   DropdownMenu,
@@ -117,6 +118,7 @@ export function StreamEventBridge() {
 function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const { sessions, activeSessionId, markSessionStopped, replaceSessionId, clearMessages } = useSessionStore()
   const [readOnlyMode] = useReadOnlyMode()
+  const { options: avroDecodeOptions } = useAvroDecodeOptions()
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -197,8 +199,8 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
       let nextSessionId: string
       if (session.mode === 'observer') {
         nextSessionId = session.startMode === 'timestamp'
-          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs))
-          : await StartObserver(session.profileId, session.topic, session.startMode)
+          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs), avroDecodeOptions)
+          : await StartObserver(session.profileId, session.topic, session.startMode, avroDecodeOptions)
       } else {
         if (!session.subscriptionName) throw new Error('Subscription name is required')
         nextSessionId = session.startMode === 'timestamp'
@@ -207,8 +209,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             session.topic,
             session.subscriptionName,
             requireStartTimestamp(session.startTimestampMs),
+            avroDecodeOptions,
           )
-          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode)
+          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode, avroDecodeOptions)
       }
       replaceSessionId(effectiveSessionId, nextSessionId)
     } catch (err) {

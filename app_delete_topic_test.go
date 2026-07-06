@@ -39,6 +39,48 @@ func TestDeleteTopicUsesPartitionedEndpointForPartitionedTopic(t *testing.T) {
 	}
 }
 
+func TestDeleteNamespaceUsesAdminEndpoint(t *testing.T) {
+	deleted := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || r.URL.Path != "/admin/v2/namespaces/codex/default" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		deleted = true
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	app := newDeleteTopicTestApp(t, server.URL)
+	err := app.DeleteNamespace("p1", "codex", "default")
+	if err != nil {
+		t.Fatalf("DeleteNamespace() error = %v", err)
+	}
+	if !deleted {
+		t.Fatal("delete namespace endpoint was not called")
+	}
+}
+
+func TestDeleteTenantUsesAdminEndpoint(t *testing.T) {
+	deleted := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete || r.URL.Path != "/admin/v2/tenants/codex" {
+			t.Fatalf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+		deleted = true
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	app := newDeleteTopicTestApp(t, server.URL)
+	err := app.DeleteTenant("p1", "codex")
+	if err != nil {
+		t.Fatalf("DeleteTenant() error = %v", err)
+	}
+	if !deleted {
+		t.Fatal("delete tenant endpoint was not called")
+	}
+}
+
 func newDeleteTopicTestApp(t *testing.T, adminURL string) *App {
 	t.Helper()
 	root := t.TempDir()

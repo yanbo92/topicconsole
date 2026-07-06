@@ -1,18 +1,23 @@
 package search
 
-import "time"
+import (
+	"time"
+
+	"pulsardesk/internal/schema"
+)
 
 // SearchRequest describes what and how to search in a Pulsar topic.
 type SearchRequest struct {
-	Topic         string  `json:"topic"`
-	KeyPattern    string  `json:"keyPattern"`
-	ValuePattern  string  `json:"valuePattern"`
-	Partitions    []int32 `json:"partitions"`    // reserved for partitioned-topic search
-	TimestampFrom *int64  `json:"timestampFrom"` // unix ms; filters Pulsar message publish time
-	TimestampTo   *int64  `json:"timestampTo"`   // unix ms; filters Pulsar message publish time
-	MaxResults    int     `json:"maxResults"`    // default 1000
-	MaxScan       int64   `json:"maxScan"`       // default 1_000_000
-	ValueMode     string  `json:"valueMode"`     // contains, jsonpath, or jmespath
+	Topic         string                `json:"topic"`
+	KeyPattern    string                `json:"keyPattern"`
+	ValuePattern  string                `json:"valuePattern"`
+	Partitions    []int32               `json:"partitions"`    // reserved for partitioned-topic search
+	TimestampFrom *int64                `json:"timestampFrom"` // unix ms; filters Pulsar message publish time
+	TimestampTo   *int64                `json:"timestampTo"`   // unix ms; filters Pulsar message publish time
+	MaxResults    int                   `json:"maxResults"`    // default 1000
+	MaxScan       int64                 `json:"maxScan"`       // default 1_000_000
+	ValueMode     string                `json:"valueMode"`     // contains, jsonpath, or jmespath
+	DecodeOptions *schema.DecodeOptions `json:"decodeOptions,omitempty"`
 }
 
 // SearchProgress is emitted periodically during a search scan.

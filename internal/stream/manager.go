@@ -26,6 +26,8 @@ type ObserverOpts struct {
 	Codec *schema.Codec
 	// SchemaPath is the resolved local .avsc path for this topic.
 	SchemaPath string
+	// DecodeOptions controls compatibility behavior for Avro payloads.
+	DecodeOptions *schema.DecodeOptions
 	// DecodeMiss is called once when a matched schema cannot decode a message payload.
 	DecodeMiss func(reason string)
 }
@@ -42,6 +44,8 @@ type ConsumerOpts struct {
 	Codec *schema.Codec
 	// SchemaPath is the resolved local .avsc path for this topic.
 	SchemaPath string
+	// DecodeOptions controls compatibility behavior for Avro payloads.
+	DecodeOptions *schema.DecodeOptions
 	// DecodeMiss is called once when a matched schema cannot decode a message payload.
 	DecodeMiss func(reason string)
 }
@@ -78,7 +82,7 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime,
-		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeMiss),
+		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeOptions, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -98,7 +102,7 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
 	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime,
-		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeMiss),
+		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeOptions, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
 	if err != nil {
@@ -113,15 +117,19 @@ func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts
 	return sessionID, nil
 }
 
-func buildDecode(codec *schema.Codec, schemaPath string, onMiss func(reason string)) func([]byte) decodedPayload {
+func buildDecode(codec *schema.Codec, schemaPath string, decodeOptions *schema.DecodeOptions, onMiss func(reason string)) func([]byte) decodedPayload {
 	if codec == nil || schemaPath == "" {
 		return func(raw []byte) decodedPayload {
 			return decodedPayload{display: safeString(raw)}
 		}
 	}
+	options := schema.DefaultDecodeOptions()
+	if decodeOptions != nil {
+		options = *decodeOptions
+	}
 	warned := false
 	return func(raw []byte) decodedPayload {
-		if display, detail, notice, ok, err := codec.DecodeValueWithNotice(schemaPath, raw); err != nil {
+		if display, detail, notice, ok, err := codec.DecodeValueWithOptions(schemaPath, raw, options); err != nil {
 			if !warned {
 				if schema.IsDecodeMiss(err) {
 					if onMiss != nil {

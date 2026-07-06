@@ -132,6 +132,26 @@ func TestCodecDecodeValueIncludesTrailingBytesOnlyInDetail(t *testing.T) {
 	}
 }
 
+func TestCodecDecodeValueCanRejectTrailingBytes(t *testing.T) {
+	schemaPath := writeTestSchema(t)
+	payload := encodeTestPayload(t, map[string]any{"id": int64(42), "body": "hello"})
+	payload = append(payload, []byte("tail")...)
+
+	_, _, _, ok, err := NewCodec().DecodeValueWithOptions(schemaPath, payload, DecodeOptions{
+		AllowTrailingBytes:         false,
+		ApplyTrailingFieldDefaults: true,
+	})
+	if err == nil {
+		t.Fatal("DecodeValueWithOptions() error = nil, want trailing-byte decode miss")
+	}
+	if !IsDecodeMiss(err) {
+		t.Fatalf("DecodeValueWithOptions() error = %v, want decode miss", err)
+	}
+	if ok {
+		t.Fatal("DecodeValueWithOptions() ok = true, want false")
+	}
+}
+
 func TestCodecDecodeJSONAppliesTrailingFieldDefaults(t *testing.T) {
 	schemaPath := writeSchema(t, trailingDefaultReaderSchema)
 	payload := encodePayload(t, trailingDefaultWriterSchema, map[string]any{"id": int64(42)})
@@ -150,6 +170,25 @@ func TestCodecDecodeJSONAppliesTrailingFieldDefaults(t *testing.T) {
 	wantNotice := "Applied Avro defaults for missing trailing fields: body, insertTimestamp"
 	if notice != wantNotice {
 		t.Fatalf("DecodeValueWithNotice() notice = %q, want %q", notice, wantNotice)
+	}
+}
+
+func TestCodecDecodeJSONCanDisableTrailingFieldDefaults(t *testing.T) {
+	schemaPath := writeSchema(t, trailingDefaultReaderSchema)
+	payload := encodePayload(t, trailingDefaultWriterSchema, map[string]any{"id": int64(42)})
+
+	_, _, _, ok, err := NewCodec().DecodeValueWithOptions(schemaPath, payload, DecodeOptions{
+		AllowTrailingBytes:         true,
+		ApplyTrailingFieldDefaults: false,
+	})
+	if err == nil {
+		t.Fatal("DecodeValueWithOptions() error = nil, want decode miss")
+	}
+	if !IsDecodeMiss(err) {
+		t.Fatalf("DecodeValueWithOptions() error = %v, want decode miss", err)
+	}
+	if ok {
+		t.Fatal("DecodeValueWithOptions() ok = true, want false")
 	}
 }
 
