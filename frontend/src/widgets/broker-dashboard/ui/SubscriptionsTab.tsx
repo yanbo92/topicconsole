@@ -154,8 +154,8 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
                 <th className="pb-1 text-left font-normal">{t('Subscription')}</th>
                 <th className="pb-1 text-left font-normal">{t('Topic')}</th>
                 <th className="pb-1 text-right font-normal">{t('Backlog')}</th>
-                <th className="pb-1 text-right font-normal">{t('Consumers')}</th>
-                {showMutationActions && <th className="pb-1 text-right font-normal">{t('Actions')}</th>}
+                <th className={`pb-1 text-right font-normal ${showMutationActions ? '' : 'pr-3'}`}>{t('Consumers')}</th>
+                {showMutationActions && <th className="pb-1 pr-3 text-right font-normal">{t('Actions')}</th>}
               </tr>
             </thead>
             <tbody>
@@ -169,11 +169,11 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
                   <td className="py-1 text-right font-mono tabular-nums text-foreground">
                     {(subscription.backlog ?? 0).toLocaleString()}
                   </td>
-                  <td className="py-1 text-right font-mono tabular-nums text-muted-foreground">
+                  <td className={`py-1 text-right font-mono tabular-nums text-muted-foreground ${showMutationActions ? '' : 'pr-3'}`}>
                     {(subscription.consumerCount ?? 0).toLocaleString()}
                   </td>
                   {showMutationActions && (
-                    <td className="py-1">
+                    <td className="py-1 pr-3">
                       <div className="flex justify-end gap-1">
                         <IconButton
                           variant="ghost"
