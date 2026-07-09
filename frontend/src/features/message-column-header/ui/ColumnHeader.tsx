@@ -57,11 +57,11 @@ export function ColumnHeader({
   }
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-1">
+    <div className="flex w-full min-w-0 items-center justify-start gap-1">
       <button
         type="button"
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-1 text-left text-[10px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground',
+          'flex min-w-0 max-w-full items-center gap-1 text-left text-[10px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground',
           columnSort && 'text-foreground',
         )}
         title={nextSortLabel}
