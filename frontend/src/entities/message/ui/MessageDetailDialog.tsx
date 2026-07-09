@@ -1,7 +1,8 @@
-import { type ReactNode, useState } from 'react'
-import { Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { Copy, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Search, X } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
+import { Input } from '@/shared/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -56,6 +57,68 @@ function prettyJson(str: string): string {
   }
 }
 
+function findTextMatches(text: string, searchTerm: string): Array<{ start: number; end: number }> {
+  const needle = searchTerm.trim().toLocaleLowerCase()
+  if (!needle) return []
+
+  const haystack = text.toLocaleLowerCase()
+  const matches: Array<{ start: number; end: number }> = []
+  let start = 0
+  while (start < haystack.length) {
+    const index = haystack.indexOf(needle, start)
+    if (index === -1) break
+    matches.push({ start: index, end: index + needle.length })
+    start = index + needle.length
+  }
+  return matches
+}
+
+function HighlightedText({
+  text,
+  searchTerm,
+  activeMatchIndex,
+  matchIndexOffset,
+}: {
+  text: string
+  searchTerm: string
+  activeMatchIndex: number
+  matchIndexOffset: number
+}) {
+  const activeRef = useRef<HTMLElement | null>(null)
+  const matches = useMemo(() => findTextMatches(text, searchTerm), [text, searchTerm])
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }, [activeMatchIndex, matches])
+
+  if (matches.length === 0) return <>{text}</>
+
+  const parts: ReactNode[] = []
+  let cursor = 0
+  matches.forEach((match, index) => {
+    const globalIndex = matchIndexOffset + index
+    const isActive = globalIndex === activeMatchIndex
+    if (match.start > cursor) {
+      parts.push(text.slice(cursor, match.start))
+    }
+    parts.push(
+      <mark
+        key={`${match.start}-${match.end}`}
+        ref={isActive ? activeRef : undefined}
+        className={isActive ? 'rounded bg-primary px-0.5 text-primary-foreground' : 'rounded bg-yellow-300/70 px-0.5 text-black'}
+      >
+        {text.slice(match.start, match.end)}
+      </mark>,
+    )
+    cursor = match.end
+  })
+  if (cursor < text.length) {
+    parts.push(text.slice(cursor))
+  }
+
+  return <>{parts}</>
+}
+
 export function MessageDetailDialog({
   message,
   open,
@@ -66,13 +129,36 @@ export function MessageDetailDialog({
   onNext,
 }: Props) {
   const { t } = useI18n()
+  const [messageSearchTerm, setMessageSearchTerm] = useState('')
+  const [activeSearchMatchIndex, setActiveSearchMatchIndex] = useState(0)
+  const prettyValue = message ? prettyJson(message.detailValue ?? message.value) : ''
+  const avroDiagnosticText = message
+    ? message.avroDecodeError ?? (message.avroDecodeNotice ? t(message.avroDecodeNotice) : '')
+    : ''
+  const searchTerm = messageSearchTerm.trim()
+  const avroDiagnosticMatchCount = useMemo(
+    () => findTextMatches(avroDiagnosticText, searchTerm).length,
+    [avroDiagnosticText, searchTerm],
+  )
+  const valueMatchCount = useMemo(
+    () => findTextMatches(prettyValue, searchTerm).length,
+    [prettyValue, searchTerm],
+  )
+  const totalSearchMatchCount = avroDiagnosticMatchCount + valueMatchCount
+
+  useEffect(() => {
+    setActiveSearchMatchIndex(0)
+  }, [message, searchTerm])
+
+  useEffect(() => {
+    if (!open) {
+      setMessageSearchTerm('')
+    }
+  }, [open])
 
   if (!message) return null
 
-  const prettyValue = prettyJson(message.detailValue ?? message.value)
   const messageId = formatFullMessageId(message)
-  const avroDiagnosticText = message.avroDecodeError
-    ?? (message.avroDecodeNotice ? t(message.avroDecodeNotice) : '')
   const avroDiagnosticTitle = message.avroDecodeError ? t('Avro Decode Error') : t('Avro Decode Notice')
   const avroDiagnosticClassName = message.avroDecodeError
     ? 'bg-destructive/10 text-destructive'
@@ -139,6 +225,65 @@ export function MessageDetailDialog({
             </div>
           )}
 
+          <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5">
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            <Input
+              value={messageSearchTerm}
+              onChange={(event) => setMessageSearchTerm(event.target.value)}
+              placeholder={t('Search message text')}
+              className="h-7 min-w-0 border-0 bg-transparent px-1 py-1 text-xs shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            />
+            {searchTerm && (
+              <span className="shrink-0 tabular-nums text-[11px] text-muted-foreground">
+                {totalSearchMatchCount > 0 ? `${activeSearchMatchIndex + 1}/${totalSearchMatchCount}` : t('No matches')}
+              </span>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              title={t('Previous match')}
+              aria-label={t('Previous match')}
+              disabled={totalSearchMatchCount === 0}
+              onClick={() => {
+                setActiveSearchMatchIndex((current) => (
+                  current === 0 ? totalSearchMatchCount - 1 : current - 1
+                ))
+              }}
+            >
+              <ChevronUp className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              title={t('Next match')}
+              aria-label={t('Next match')}
+              disabled={totalSearchMatchCount === 0}
+              onClick={() => {
+                setActiveSearchMatchIndex((current) => (
+                  current >= totalSearchMatchCount - 1 ? 0 : current + 1
+                ))
+              }}
+            >
+              <ChevronDown className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 shrink-0"
+              title={t('Clear search')}
+              aria-label={t('Clear search')}
+              disabled={!messageSearchTerm}
+              onClick={() => setMessageSearchTerm('')}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+
           {/* Value */}
           {avroDiagnosticText && (
             <div className="space-y-1">
@@ -149,7 +294,16 @@ export function MessageDetailDialog({
                 </div>
               </div>
               <pre className={`${avroDiagnosticClassName} rounded p-2 font-mono text-xs overflow-auto max-h-32 whitespace-pre-wrap break-all`}>
-                {avroDiagnosticText}
+                {searchTerm
+                  ? (
+                    <HighlightedText
+                      text={avroDiagnosticText}
+                      searchTerm={searchTerm}
+                      activeMatchIndex={activeSearchMatchIndex}
+                      matchIndexOffset={0}
+                    />
+                  )
+                  : avroDiagnosticText}
               </pre>
             </div>
           )}
@@ -163,7 +317,16 @@ export function MessageDetailDialog({
             </div>
             <pre className="bg-muted/30 rounded p-2 font-mono text-xs overflow-auto max-h-64 whitespace-pre-wrap break-all">
               {prettyValue
-                ? <JsonHighlight code={prettyValue} />
+                ? searchTerm
+                  ? (
+                    <HighlightedText
+                      text={prettyValue}
+                      searchTerm={searchTerm}
+                      activeMatchIndex={activeSearchMatchIndex}
+                      matchIndexOffset={avroDiagnosticMatchCount}
+                    />
+                  )
+                  : <JsonHighlight code={prettyValue} />
                 : <span className="text-muted-foreground/50 italic">empty</span>}
             </pre>
           </div>
