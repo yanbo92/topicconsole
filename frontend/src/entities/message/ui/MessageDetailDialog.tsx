@@ -73,6 +73,11 @@ function findTextMatches(text: string, searchTerm: string): Array<{ start: numbe
   return matches
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return Boolean(target.closest('input, textarea, select, [contenteditable="true"]'))
+}
+
 function HighlightedText({
   text,
   searchTerm,
@@ -131,6 +136,8 @@ export function MessageDetailDialog({
   const { t } = useI18n()
   const [messageSearchTerm, setMessageSearchTerm] = useState('')
   const [activeSearchMatchIndex, setActiveSearchMatchIndex] = useState(0)
+  const searchInputRef = useRef<HTMLInputElement | null>(null)
+  const valueTextRef = useRef<HTMLPreElement | null>(null)
   const prettyValue = message ? prettyJson(message.detailValue ?? message.value) : ''
   const avroDiagnosticText = message
     ? message.avroDecodeError ?? (message.avroDecodeNotice ? t(message.avroDecodeNotice) : '')
@@ -155,6 +162,41 @@ export function MessageDetailDialog({
       setMessageSearchTerm('')
     }
   }, [open])
+
+  useEffect(() => {
+    if (!open || !message) return
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const hasModifier = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+        return
+      }
+
+      if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+        if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+        const valueText = valueTextRef.current
+        if (!valueText) return
+        event.preventDefault()
+        valueText.scrollBy({ top: event.key === 'ArrowUp' ? -48 : 48, behavior: 'auto' })
+        return
+      }
+
+      if (isEditableTarget(event.target) || hasModifier) return
+      if (event.key === 'ArrowLeft' && canPrevious && onPrevious) {
+        event.preventDefault()
+        onPrevious()
+      } else if (event.key === 'ArrowRight' && canNext && onNext) {
+        event.preventDefault()
+        onNext()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [canNext, canPrevious, message, onNext, onPrevious, open])
 
   if (!message) return null
 
@@ -228,6 +270,7 @@ export function MessageDetailDialog({
           <div className="flex items-center gap-1.5 rounded-md border border-border/60 bg-muted/20 px-2 py-1.5">
             <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <Input
+              ref={searchInputRef}
               value={messageSearchTerm}
               onChange={(event) => setMessageSearchTerm(event.target.value)}
               placeholder={t('Search message text')}
@@ -315,7 +358,7 @@ export function MessageDetailDialog({
                 <CopyButton text={prettyValue} />
               </div>
             </div>
-            <pre className="min-h-0 flex-1 overflow-auto rounded bg-muted/30 p-2 font-mono text-xs whitespace-pre-wrap break-all">
+            <pre ref={valueTextRef} className="min-h-0 flex-1 overflow-auto rounded bg-muted/30 p-2 font-mono text-xs whitespace-pre-wrap break-all">
               {prettyValue
                 ? searchTerm
                   ? (
