@@ -41,6 +41,16 @@ function matchToMessage(m: SearchMatch): PulsarMessage {
   }
 }
 
+function isSameMessage(a: PulsarMessage, b: PulsarMessage): boolean {
+  return (
+    a.topic === b.topic &&
+    a.partition === b.partition &&
+    a.ledgerId === b.ledgerId &&
+    a.entryId === b.entryId &&
+    a.batchIdx === b.batchIdx
+  )
+}
+
 export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const session = useSearchStore((s) => s.sessions[sessionId])
   const removeSession = useSearchStore((s) => s.removeSession)
@@ -82,6 +92,11 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const pct = totalEst > 0 ? Math.min(100, Math.round((scanned / totalEst) * 100)) : 0
 
   const messages = matches.map(matchToMessage)
+  const selectedMessageIndex = selectedMessage
+    ? messages.findIndex((message) => isSameMessage(message, selectedMessage))
+    : -1
+  const canSelectPreviousMessage = selectedMessageIndex > 0
+  const canSelectNextMessage = selectedMessageIndex >= 0 && selectedMessageIndex < messages.length - 1
   const showKeyColumn = messages.some((msg) => msg.key.trim() !== '')
   const gridTemplate = showKeyColumn ? MESSAGE_GRID_WITH_KEY : MESSAGE_GRID_WITHOUT_KEY
 
@@ -213,6 +228,14 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
         message={selectedMessage}
         open={Boolean(selectedMessage)}
         onOpenChange={(v) => !v && setSelectedMessage(null)}
+        canPrevious={canSelectPreviousMessage}
+        canNext={canSelectNextMessage}
+        onPrevious={() => {
+          if (canSelectPreviousMessage) setSelectedMessage(messages[selectedMessageIndex - 1])
+        }}
+        onNext={() => {
+          if (canSelectNextMessage) setSelectedMessage(messages[selectedMessageIndex + 1])
+        }}
       />
     </div>
   )

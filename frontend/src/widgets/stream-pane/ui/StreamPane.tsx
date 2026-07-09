@@ -251,6 +251,11 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   }
 
   const hasFilter = messages.length !== allMessages.length
+  const selectedMessageIndex = selectedMessage
+    ? messages.findIndex((message) => message === selectedMessage)
+    : -1
+  const canSelectPreviousMessage = selectedMessageIndex > 0
+  const canSelectNextMessage = selectedMessageIndex >= 0 && selectedMessageIndex < messages.length - 1
 
   return (
     <div className="flex flex-1 min-h-0 flex-col">
@@ -420,6 +425,14 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
         message={selectedMessage}
         open={Boolean(selectedMessage)}
         onOpenChange={(v) => !v && setSelectedMessage(null)}
+        canPrevious={canSelectPreviousMessage}
+        canNext={canSelectNextMessage}
+        onPrevious={() => {
+          if (canSelectPreviousMessage) setSelectedMessage(messages[selectedMessageIndex - 1])
+        }}
+        onNext={() => {
+          if (canSelectNextMessage) setSelectedMessage(messages[selectedMessageIndex + 1])
+        }}
       />
 
       {!readOnlyMode && (

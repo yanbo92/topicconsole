@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import {
@@ -18,6 +18,10 @@ interface Props {
   message: PulsarMessage | null
   open: boolean
   onOpenChange: (v: boolean) => void
+  canPrevious?: boolean
+  canNext?: boolean
+  onPrevious?: () => void
+  onNext?: () => void
 }
 
 function CopyButton({ text, title = 'Copy' }: { text: string; title?: string }) {
@@ -52,7 +56,15 @@ function prettyJson(str: string): string {
   }
 }
 
-export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
+export function MessageDetailDialog({
+  message,
+  open,
+  onOpenChange,
+  canPrevious = false,
+  canNext = false,
+  onPrevious,
+  onNext,
+}: Props) {
   const { t } = useI18n()
 
   if (!message) return null
@@ -173,6 +185,35 @@ export function MessageDetailDialog({ message, open, onOpenChange }: Props) {
             </div>
           )}
         </div>
+
+        {(onPrevious || onNext) && (
+          <div className="flex shrink-0 justify-end gap-2 border-t border-border/60 pt-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              title={t('Previous message')}
+              aria-label={t('Previous message')}
+              disabled={!canPrevious}
+              onClick={onPrevious}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-8 w-8"
+              title={t('Next message')}
+              aria-label={t('Next message')}
+              disabled={!canNext}
+              onClick={onNext}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   )
