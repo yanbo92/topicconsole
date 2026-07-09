@@ -169,12 +169,12 @@ export function MessageDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="flex h-[min(760px,90vh)] max-w-2xl flex-col">
         <DialogHeader>
           <DialogTitle className="text-sm">Message Detail</DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto space-y-3 min-h-0 text-xs">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden text-xs">
           {/* Meta */}
           <div className="rounded-md border border-border/60 bg-muted/20 p-3">
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(160px,auto)]">
@@ -308,14 +308,14 @@ export function MessageDetailDialog({
             </div>
           )}
 
-          <div className="space-y-1">
+          <div className="flex min-h-0 flex-1 flex-col gap-1">
             <div className="flex items-center gap-2">
               <span className="font-medium text-muted-foreground uppercase tracking-wide">Value</span>
               <div className="flex items-center gap-1 ml-auto">
                 <CopyButton text={prettyValue} />
               </div>
             </div>
-            <pre className="bg-muted/30 rounded p-2 font-mono text-xs overflow-auto max-h-64 whitespace-pre-wrap break-all">
+            <pre className="min-h-0 flex-1 overflow-auto rounded bg-muted/30 p-2 font-mono text-xs whitespace-pre-wrap break-all">
               {prettyValue
                 ? searchTerm
                   ? (
