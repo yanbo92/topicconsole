@@ -93,7 +93,7 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="p-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-primary/20 hover:text-primary"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground/50 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Topic actions"
             onClick={(e) => e.stopPropagation()}
           >
