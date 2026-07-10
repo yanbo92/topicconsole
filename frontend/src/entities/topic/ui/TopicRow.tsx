@@ -28,7 +28,7 @@ interface Props {
 
 export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsume, onProduce, onSearch, onInfo, onDelete, onTogglePin, showMutationActions = true }: Props) {
   const ref = useRef<HTMLDivElement>(null)
-  const { locale } = useI18n()
+  const { locale, t } = useI18n()
 
   const partitionLabel = locale === 'zh-CN'
     ? `${topic.partitions} 分区`
@@ -77,14 +77,17 @@ export function TopicRow({ topic, focused, pinned, onSelect, onObserve, onConsum
       </span>
 
       <button
-        className="ml-1 rounded p-0.5 text-primary transition-colors hover:bg-primary/20"
-        aria-label="Observe topic"
+        className="ml-1 inline-flex h-6 shrink-0 items-center gap-1 rounded-md bg-primary/10 px-2 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={t('Observe topic')}
+        title={t('Observe topic')}
         onClick={(e) => {
           e.stopPropagation()
           onObserve(topic)
         }}
+        onDoubleClick={(e) => e.stopPropagation()}
       >
-        <Play className="h-3 w-3" />
+        <Play className="h-3 w-3 fill-current" />
+        <span>{t('Observe')}</span>
       </button>
 
       <DropdownMenu>
