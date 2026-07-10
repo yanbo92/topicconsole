@@ -188,7 +188,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
         className="grid text-[10px] text-muted-foreground border-b border-border/60 px-3 py-1 shrink-0"
         style={{ gridTemplateColumns: gridTemplate }}
       >
-        <span>#Entry</span>
+        <span>#</span>
         <span>Publish Time</span>
         {showKeyColumn && <span>Key</span>}
         <span>Value</span>

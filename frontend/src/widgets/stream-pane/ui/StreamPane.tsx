@@ -45,7 +45,7 @@ import { ProduceDialog } from '@features/message-produce'
 const ROW_HEIGHT = 36
 
 const COLUMNS: Array<{ field: SortField; label: string }> = [
-  { field: 'partition-entry', label: '#Entry' },
+  { field: 'partition-entry', label: '#' },
   { field: 'timestamp', label: 'Timestamp' },
   { field: 'key', label: 'Key' },
   { field: 'value', label: 'Value' },
