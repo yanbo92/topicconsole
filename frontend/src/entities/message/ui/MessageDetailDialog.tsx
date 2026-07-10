@@ -380,7 +380,7 @@ export function MessageDetailDialog({
               <span className="font-medium text-muted-foreground uppercase tracking-wide">
                 Headers ({message.headers.length})
               </span>
-              <div className="bg-muted/30 rounded divide-y divide-border/40">
+              <div className="max-h-32 overflow-y-auto overscroll-contain rounded bg-muted/30 divide-y divide-border/40">
                 {message.headers.map((h, i) => (
                   <div key={i} className="flex gap-3 px-2 py-1 font-mono">
                     <span className="text-muted-foreground shrink-0 min-w-[120px]">{h.key}</span>
