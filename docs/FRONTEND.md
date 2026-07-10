@@ -76,6 +76,7 @@
 ## Shell Navigation
 
 - The left sidebar is the canonical place to browse saved configs and their tenants and namespaces without entering a profile-scoped shell mode.
+- Sidebar search loads tenant lists across saved configs and filters tenant names. It does not search or bulk-load namespaces.
 - Expanding a config in the sidebar must not call `SwitchProfile`; discovery should use explicit `profileId` APIs so stream and search sessions from other configs keep running.
 - Selecting a namespace opens or focuses a dashboard workspace tab. Dashboard tabs are frontend view state only; they do not create backend stream/search sessions.
 - The dashboard and every reader/consumer/search session share one browser-style global workspace tab strip. Opening a stream session should switch the main content area to a full-height tab, not split the dashboard and stream vertically.

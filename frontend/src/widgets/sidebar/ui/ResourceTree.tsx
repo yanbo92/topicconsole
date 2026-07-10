@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Server, Trash2, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Search, Server, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
+import { Input } from '@/shared/ui/input'
 import { AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { isPulsarSystemNamespace, isPulsarSystemTenant } from '@entities/topic'
@@ -57,7 +58,12 @@ export function ResourceTree({
   const [tenantInput, setTenantInput] = useState('')
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [tenantSearch, setTenantSearch] = useState('')
   const [showSystemResources] = useSystemResourcesVisibility()
+
+  const searchQuery = tenantSearch.trim().toLocaleLowerCase()
+  const isSearching = searchQuery.length > 0
+  const matchesSearch = (value: string) => value.toLocaleLowerCase().includes(searchQuery)
 
   const loadTenants = useCallback(async (profileId: string, force?: boolean) => {
     if (!force && tenantsByProfile[profileId]) return
@@ -72,6 +78,35 @@ export function ResourceTree({
       setLoadingTenants((prev) => ({ ...prev, [profileId]: false }))
     }
   }, [tenantsByProfile])
+
+  useEffect(() => {
+    if (!isSearching) return
+    profiles.forEach((profile) => {
+      if (tenantsByProfile[profile.id] === undefined && !loadingTenants[profile.id]) {
+        void loadTenants(profile.id)
+      }
+    })
+  }, [isSearching, loadTenants, loadingTenants, profiles, tenantsByProfile])
+
+  const visibleProfiles = profiles.flatMap((profile) => {
+    const tenants = (tenantsByProfile[profile.id] ?? [])
+      .filter((tenant) => showSystemResources || !isPulsarSystemTenant(tenant))
+      .filter((tenant) => !isSearching || matchesSearch(tenant))
+      .map((tenant) => {
+        const tenantKey = keyFor(profile.id, tenant)
+        const namespaces = (namespacesByTenant[tenantKey] ?? []).filter((ns) => (
+          showSystemResources || !isPulsarSystemNamespace(tenant, ns.name)
+        ))
+        return { tenant, namespaces }
+      })
+
+    if (isSearching && tenants.length === 0) return []
+    return [{ profile, tenants }]
+  })
+
+  const tenantSearchLoading = isSearching && profiles.some((profile) => (
+    tenantsByProfile[profile.id] === undefined || loadingTenants[profile.id]
+  ))
 
   const loadNamespaces = useCallback(async (profileId: string, tenant: string) => {
     const key = keyFor(profileId, tenant)
@@ -217,14 +252,44 @@ export function ResourceTree({
         </div>
       </div>
 
+      <div className="shrink-0 px-2 pb-2">
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={tenantSearch}
+            onChange={(event) => setTenantSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setTenantSearch('')
+            }}
+            placeholder={t('Search tenants across configs...')}
+            className="h-7 pl-7 pr-7 text-xs"
+          />
+          {tenantSearch && (
+            <button
+              type="button"
+              className="absolute right-1 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:bg-accent/60"
+              onClick={() => setTenantSearch('')}
+              aria-label={t('Clear search')}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         <div className="space-y-1">
-          {profiles.map((profile) => {
-            const profileExpanded = expandedProfiles.has(profile.id)
+          {tenantSearchLoading && (
+            <div className="flex items-center px-2 py-2 text-xs text-muted-foreground">
+              <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+              {t('Loading tenants...')}
+            </div>
+          )}
+          {isSearching && !tenantSearchLoading && visibleProfiles.length === 0 ? (
+            <p className="px-2 py-3 text-center text-xs text-muted-foreground">{t('No tenants match.')}</p>
+          ) : visibleProfiles.map(({ profile, tenants }) => {
+            const profileExpanded = expandedProfiles.has(profile.id) || (isSearching && tenants.length > 0)
             const profileSelected = profile.id === selectedProfileId
-            const tenants = (tenantsByProfile[profile.id] ?? []).filter((tenant) => (
-              showSystemResources || !isPulsarSystemTenant(tenant)
-            ))
             const profileLoading = loadingTenants[profile.id] ?? false
 
             return (
@@ -300,12 +365,9 @@ export function ResourceTree({
                     ) : tenants.length === 0 ? (
                       <p className="px-1 py-1 text-xs text-muted-foreground">{t('No tenants found.')}</p>
                     ) : (
-                      tenants.map((tenant) => {
+                      tenants.map(({ tenant, namespaces }) => {
                         const tenantKey = keyFor(profile.id, tenant)
                         const tenantExpanded = expandedTenants.has(tenantKey)
-                        const namespaces = (namespacesByTenant[tenantKey] ?? []).filter((ns) => (
-                          showSystemResources || !isPulsarSystemNamespace(tenant, ns.name)
-                        ))
                         const tenantSelected =
                           profile.id === selectedProfileId && selectedTenant === tenant
 
