@@ -12,6 +12,7 @@ import {
 } from '@/shared/ui/dialog'
 import { Label } from '@/shared/ui/label'
 import { Input } from '@/shared/ui/input'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import {
   Select,
   SelectContent,
@@ -158,21 +159,17 @@ export function SearchDialog({
           <div className="space-y-1.5">
             <Label className="text-xs">{t('Publish Time Range')}</Label>
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                type="datetime-local"
-                step="1"
+              <DateTimePicker
                 value={timestampFrom}
-                onChange={(e) => setTimestampFrom(e.target.value)}
+                onChange={setTimestampFrom}
                 className="h-8 text-xs font-mono"
-                aria-label={t('Publish time from')}
+                ariaLabel={t('Publish time from')}
               />
-              <Input
-                type="datetime-local"
-                step="1"
+              <DateTimePicker
                 value={timestampTo}
-                onChange={(e) => setTimestampTo(e.target.value)}
+                onChange={setTimestampTo}
                 className="h-8 text-xs font-mono"
-                aria-label={t('Publish time to')}
+                ariaLabel={t('Publish time to')}
               />
             </div>
           </div>

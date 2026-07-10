@@ -1,4 +1,5 @@
 import { Input } from '@/shared/ui/input'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import {
   Select,
   SelectContent,
@@ -92,19 +93,17 @@ function TimestampInputs({
     <div className="flex flex-col gap-1.5">
       <label className="text-[10px] text-muted-foreground">
         From
-        <Input
-          type="datetime-local"
+        <DateTimePicker
           value={value.from}
-          onChange={(e) => onChange({ ...value, from: e.target.value })}
+          onChange={(from) => onChange({ ...value, from })}
           className="h-6 text-xs font-mono mt-0.5"
         />
       </label>
       <label className="text-[10px] text-muted-foreground">
         To
-        <Input
-          type="datetime-local"
+        <DateTimePicker
           value={value.to}
-          onChange={(e) => onChange({ ...value, to: e.target.value })}
+          onChange={(to) => onChange({ ...value, to })}
           className="h-6 text-xs font-mono mt-0.5"
         />
       </label>

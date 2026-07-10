@@ -26,6 +26,7 @@
 - Import generated Wails calls through `@shared/api`, not directly from `@wails/go/main/App`.
 - If the Go RPC surface changes, run `make generate` before checking TypeScript.
 - Keep view-specific state close to the page or feature that owns it. Use shared Zustand stores only for cross-cutting desktop state.
+- Use the shared `DateTimePicker` for date-time input so formatting and interaction remain consistent across desktop platforms.
 - Preserve the current alias scheme from `frontend/vite.config.ts` and `frontend/tsconfig.json`.
 - Treat `frontend/wailsjs/` as derived output. Fix the Go source of truth, then regenerate.
 - Keep Pulsar terms aligned with common Pulsar Chinese usage: topic = 主题, subscription = 订阅, tenant = 租户, namespace = 命名空间, producer = 生产者, consumer = 消费者.

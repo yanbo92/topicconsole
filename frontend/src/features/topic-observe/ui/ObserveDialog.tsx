@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/ui/dialog'
-import { Input } from '@/shared/ui/input'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Label } from '@/shared/ui/label'
 
 import { StartObserver, StartObserverAtTimestamp } from '@shared/api'
@@ -120,13 +120,11 @@ export function ObserveDialog({
               ))}
             </div>
             {startMode === 'timestamp' && (
-              <Input
-                type="datetime-local"
-                step="1"
+              <DateTimePicker
                 value={publishTime}
-                onChange={(e) => setPublishTime(e.target.value)}
+                onChange={setPublishTime}
                 className="h-8 text-xs font-mono"
-                aria-label={t('Publish time')}
+                ariaLabel={t('Publish time')}
               />
             )}
           </div>

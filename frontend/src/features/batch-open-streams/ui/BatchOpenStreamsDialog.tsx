@@ -26,6 +26,7 @@ import {
   DialogTitle,
 } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Label } from '@/shared/ui/label'
 import {
   Select,
@@ -676,13 +677,11 @@ export function BatchOpenStreamsDialog({
                   ))}
                 </div>
                 {startMode === 'timestamp' && (
-                  <Input
-                    type="datetime-local"
-                    step="1"
+                  <DateTimePicker
                     value={publishTime}
-                    onChange={(e) => setPublishTime(e.target.value)}
+                    onChange={setPublishTime}
                     className="h-9 text-xs font-mono"
-                    aria-label={t('Publish time')}
+                    ariaLabel={t('Publish time')}
                   />
                 )}
               </div>

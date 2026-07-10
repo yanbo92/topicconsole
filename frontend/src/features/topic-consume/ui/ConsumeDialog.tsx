@@ -31,6 +31,7 @@ import {
   FormMessage,
 } from '@/shared/ui/form'
 import { Input } from '@/shared/ui/input'
+import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Label } from '@/shared/ui/label'
 
 import { StartConsumer, StartConsumerAtTimestamp, SubscriptionExists } from '@shared/api'
@@ -212,13 +213,11 @@ export function ConsumeDialog({
                   ))}
                 </div>
                 {startPosition === 'timestamp' && (
-                  <Input
-                    type="datetime-local"
-                    step="1"
+                  <DateTimePicker
                     value={publishTime}
-                    onChange={(e) => setPublishTime(e.target.value)}
+                    onChange={setPublishTime}
                     className="h-8 text-xs font-mono"
-                    aria-label={t('Publish time')}
+                    ariaLabel={t('Publish time')}
                   />
                 )}
               </div>
