@@ -74,8 +74,8 @@ export function TopicInfoDialog({ profileId, profileName, topic, partitions, ope
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88vh] max-w-3xl overflow-hidden p-0">
-        <DialogHeader className="border-b px-5 py-4">
+      <DialogContent className="flex max-h-[88vh] max-w-3xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b px-5 py-4">
           <DialogTitle className="flex items-center gap-2 text-base">
             <Info className="h-4 w-4 text-primary" />
             {t('Topic Info')}
@@ -89,7 +89,7 @@ export function TopicInfoDialog({ profileId, profileName, topic, partitions, ope
           </div>
         </DialogHeader>
 
-        <div className="min-h-0 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {error && (
             <div className="mb-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {t('Failed to load topic details')}: {error}
@@ -175,7 +175,7 @@ export function TopicInfoDialog({ profileId, profileName, topic, partitions, ope
           </section>
         </div>
 
-        <DialogFooter className="border-t px-5 py-3">
+        <DialogFooter className="shrink-0 border-t px-5 py-3">
           <Button type="button" variant="outline" onClick={() => void load()} disabled={loading}>
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
             {t('Refresh')}
