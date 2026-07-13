@@ -2,10 +2,12 @@
 
 ## Current Safeguards
 
-- Pulsar Admin network operations use explicit request contexts and short app-level timeouts.
+- Pulsar Admin network operations use explicit request contexts and bounded timeouts.
 - Pulsar client work is scoped to feature packages and long-running sessions so lifecycle ownership stays visible.
 - `internal/stream/Manager` and `internal/search/Manager` own long-lived session lifecycle and provide stop paths for single sessions, per-broker sessions, and global shutdown.
-- `App.shutdown()` stops stream and search sessions.
+- `internal/pulsarmeta/ScanManager` owns topic and subscription namespace scans. It uses four workers, gives each Admin request its own 10-second timeout, emits results in batches, and treats individual topic failures as partial results.
+- Topic discovery returns names before partition metadata enrichment completes. Subscription scans emit each completed batch instead of waiting for every topic stat request.
+- `App.shutdown()` stops stream, search, and metadata scan sessions.
 - Update checks run asynchronously after startup instead of blocking app boot.
 
 ## Reliability Invariants
@@ -13,6 +15,8 @@
 - Any new long-running goroutine should have a clear owner and a shutdown path.
 - Profile switches must not leave stale stream or search sessions behind.
 - Network calls should keep explicit deadlines rather than relying on unbounded default contexts.
+- Namespace scans must remain cancellable when the selected namespace changes or the user refreshes, and stale request IDs must not update the new view.
+- A single missing, slow, or failed topic metadata request must not discard successful results from other topics.
 - Cache layers should be safe to rebuild from source data; avoid hidden singleton state when possible.
 
 ## Verification Paths

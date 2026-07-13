@@ -12,9 +12,9 @@
 ## Startup And Event Flow
 
 1. `main.go` calls `wails.Run(...)` with `App` bound into the runtime.
-2. `App.startup()` initializes profile storage, stream/search managers, broker client pool, metadata cache, local Avro codec cache, and the async update check.
+2. `App.startup()` initializes profile storage, stream/search managers, the cancellable metadata scan manager, broker client pool, metadata cache, local Avro codec cache, and the async update check.
 3. Frontend code calls generated Wails bindings through `@shared/api`.
-4. Long-running stream and search sessions emit events back to the frontend through `runtime.EventsEmit`.
+4. Long-running stream/search sessions and namespace metadata scans emit request-scoped events back to the frontend through `runtime.EventsEmit`.
 5. Frontend Zustand stores and feature UIs reconcile RPC responses plus event streams into visible state.
 
 ## Backend Package Map
@@ -23,6 +23,7 @@
 | --- | --- | --- |
 | `internal/apperr` | User-facing error helpers | Keeps validation/not-found errors structured. |
 | `internal/broker` | Shared broker-facing DTOs and topic metadata cache | Pulsar runtime calls live in `internal/pulsar*` packages. |
+| `internal/pulsarmeta` | Topic/subscription metadata reads and bounded-concurrency namespace scans | Namespace scans use four workers, emit incremental Wails events, and apply a timeout to each Admin request instead of one shared scan deadline. |
 | `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` path resolution. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
 | `internal/schema` | Local `.avsc` schema loading and Avro decode | Used by stream/search display paths; falls back to raw payloads on decode miss. |

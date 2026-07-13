@@ -49,7 +49,8 @@
 - `frontend/src/widgets/sidebar/ui/ResourceTree.tsx`: config, tenant, and namespace discovery tree
 - `frontend/src/widgets/broker-dashboard/ui/BrokerDashboard.tsx`: namespace-scoped dashboard state and topic/subscription views
 - `frontend/src/features/broker-connect/ui/AvroSchemasTab.tsx`: local `.avsc` path selection for config-owned Avro mappings
-- `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: selected-namespace topic list, pinned topics, topic groups, and topic actions
+- `frontend/src/widgets/broker-dashboard/ui/TopicsTab.tsx`: selected-namespace topic list, incremental partition metadata, pinned topics, topic groups, and topic actions
+- `frontend/src/widgets/broker-dashboard/ui/SubscriptionsTab.tsx`: incrementally merges namespace subscription scan batches and reports scan progress or partial failures
 - `frontend/src/widgets/stream-pane/ui/SessionTabBar.tsx`: dashboard, stream, and search workspace tabs
 - `frontend/src/widgets/stream-pane/ui/StreamPane.tsx`: active message stream rendering and stream event bridge
 - `frontend/src/entities/profile/model/store.ts`: profile cache and active-profile bootstrap
@@ -69,6 +70,9 @@
 - A saved config stores connection endpoints plus auth-related settings only; it does not persist a default tenant or namespace.
 - Dashboard tabs load tenants, namespaces, and topics live through Wails RPC calls backed by Pulsar admin APIs.
 - Namespace selection below a saved config opens or focuses a dashboard workspace tab keyed by profile, tenant, and namespace; that dashboard drives stats, subscription listing, topic listing, and create-topic actions.
+- Topic and subscription tabs register request-scoped Wails event listeners before starting a metadata scan, and cancel that scan when the namespace changes, the tab unmounts, or the user refreshes.
+- The topic tab displays discovered topics immediately and updates partition counts in place; partition-enrichment progress is intentionally not exposed as topic-count progress.
+- The subscriptions tab displays batches as topic stats complete and keeps its scanned-topic progress visible because the result set is still growing.
 - Pinned topics and topic groups store full topic names so they remain unambiguous across tenants and namespaces.
 - Batch stream opening keeps one source per tab. The batch dialog may browse topics from any saved profile by passing explicit profile IDs to discovery RPCs; it must not call `SwitchProfile` just to browse another config.
 - Stream tabs must keep collecting backend `stream:<sessionId>` events while inactive. Batch-opened observer/consumer tabs are expected to run concurrently, not only after the user focuses each tab.

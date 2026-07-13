@@ -44,12 +44,13 @@ import { SearchDialog } from '@features/topic-search'
 import { ProduceDialog } from '@features/message-produce'
 import {
   DeleteTopic,
-  InvalidateTopicsCache,
+  EventsOn,
   ListProfiles,
-  ListTopics,
   PinTopic,
   SaveTopicGroup,
   DeleteTopicGroup,
+  StartTopicScan,
+  StopMetadataScan,
   UnpinTopic,
 } from '@shared/api'
 
@@ -68,6 +69,11 @@ interface Props {
   selectedTopic: string | null
   onSelectedTopicChange: (topic: string | null) => void
 }
+
+type TopicBatchPayload = { items?: Topic[] }
+type TopicMetadataPayload = { fullName: string; partitions: number; deleted: boolean }
+type TopicMetadataBatchPayload = { items?: TopicMetadataPayload[] }
+type ScanDonePayload = { cancelled: boolean; error?: string }
 
 function parseFullTopicName(fullName: string): Pick<Topic, 'fullName' | 'name' | 'tenant' | 'namespace'> {
   const trimmed = fullName.trim()
@@ -105,6 +111,7 @@ export function TopicsTab({
   const { profiles } = useProfileStore()
   const [topics, setTopics] = useState<Topic[]>([])
   const [loadingTopics, setLoadingTopics] = useState(false)
+  const [scanGeneration, setScanGeneration] = useState(0)
   const [search, setSearch] = useState('')
   const [regexEnabled, setRegexEnabled] = useState(false)
   const [minPartitions, setMinPartitions] = useState('')
@@ -131,30 +138,60 @@ export function TopicsTab({
   const pinnedTopics = profile?.pinnedTopics ?? []
   const pinnedSet = new Set(pinnedTopics)
 
-  const loadTopicsForNamespace = useCallback(async (force?: boolean) => {
-    if (!selectedTenant || !selectedNamespace) {
-      setTopics([])
-      return
-    }
-
-    setLoadingTopics(true)
-    try {
-      if (force) {
-        await InvalidateTopicsCache(profileId, selectedTenant, selectedNamespace)
-      }
-      const result = await ListTopics(profileId, selectedTenant, selectedNamespace)
-      setTopics(result ?? [])
-    } catch (err) {
-      setTopics([])
-      toast.error(t('Failed to load topics'), { description: String(err) })
-    } finally {
-      setLoadingTopics(false)
-    }
-  }, [profileId, selectedNamespace, selectedTenant])
+  const refreshTopics = useCallback(() => {
+    setScanGeneration((generation) => generation + 1)
+  }, [])
 
   useEffect(() => {
-    void loadTopicsForNamespace()
-  }, [loadTopicsForNamespace])
+    if (!selectedTenant || !selectedNamespace) {
+      setTopics([])
+      setLoadingTopics(false)
+      return undefined
+    }
+
+    const requestID = typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`
+    let active = true
+    setTopics([])
+    setLoadingTopics(true)
+
+    const unsubscribes = [
+      EventsOn(`topics:batch:${requestID}`, (payload: TopicBatchPayload) => {
+        if (!active) return
+        setTopics(payload.items ?? [])
+      }),
+      EventsOn(`topics:metadata:${requestID}`, (payload: TopicMetadataBatchPayload) => {
+        if (!active || !payload.items?.length) return
+        const updates = new Map(payload.items.map((item) => [item.fullName, item]))
+        setTopics((current) => current
+          .filter((topic) => !updates.get(topic.fullName)?.deleted)
+          .map((topic) => {
+            const update = updates.get(topic.fullName)
+            return update ? { ...topic, partitions: update.partitions } : topic
+          }))
+      }),
+      EventsOn(`metadata:done:${requestID}`, (done: ScanDonePayload) => {
+        if (!active) return
+        setLoadingTopics(false)
+        if (done.error) {
+          toast.error(t('Failed to load topics'), { description: done.error })
+        }
+      }),
+    ]
+
+    void StartTopicScan(profileId, selectedTenant, selectedNamespace, requestID).catch((err) => {
+      if (!active) return
+      setLoadingTopics(false)
+      toast.error(t('Failed to load topics'), { description: String(err) })
+    })
+
+    return () => {
+      active = false
+      for (const unsubscribe of unsubscribes) unsubscribe()
+      void StopMetadataScan(requestID)
+    }
+  }, [profileId, scanGeneration, selectedNamespace, selectedTenant, t])
 
   const regexError = useMemo(() => {
     if (!regexEnabled || !search) return false
@@ -295,7 +332,7 @@ export function TopicsTab({
       await DeleteTopic(deleteTopicTarget.profileId, deleteTopicTarget.topic)
       toast.success(t('Topic deleted'))
       setDeleteTopicTarget(null)
-      void loadTopicsForNamespace(true)
+      refreshTopics()
     } catch (err) {
       toast.error(t('Failed to delete topic'), { description: String(err) })
     } finally {
@@ -416,7 +453,7 @@ export function TopicsTab({
           variant="ghost"
           size="icon"
           className="h-7 w-7"
-          onClick={() => void loadTopicsForNamespace(true)}
+          onClick={refreshTopics}
           disabled={loadingTopics || !selectedTenant || !selectedNamespace}
           tooltip="Refresh topics"
         >
@@ -440,7 +477,7 @@ export function TopicsTab({
           <div className="flex h-full items-center justify-center text-center text-sm text-muted-foreground">
             Select a namespace from the left tree to load topics.
           </div>
-        ) : loadingTopics ? (
+        ) : loadingTopics && topics.length === 0 ? (
           <div className="flex items-center justify-center py-8 text-xs text-muted-foreground">
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             Loading topics...
@@ -550,7 +587,7 @@ export function TopicsTab({
           onOpenChange={setCreateOpen}
           onCreated={() => {
             setCreateOpen(false)
-            void loadTopicsForNamespace(true)
+            refreshTopics()
           }}
         />
       )}

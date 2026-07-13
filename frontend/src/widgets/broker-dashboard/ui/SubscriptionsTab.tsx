@@ -16,7 +16,14 @@ import {
 } from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
-import { ClearSubscriptionBacklog, DeleteSubscription, ListSubscriptions, type pulsarmeta } from '@shared/api'
+import {
+  ClearSubscriptionBacklog,
+  DeleteSubscription,
+  EventsOn,
+  StartSubscriptionScan,
+  StopMetadataScan,
+  type pulsarmeta,
+} from '@shared/api'
 
 interface Props {
   profileId: string
@@ -29,38 +36,84 @@ type PendingAction = {
   subscription: pulsarmeta.Subscription
 }
 
+type SubscriptionBatchPayload = { items?: pulsarmeta.Subscription[] }
+type ScanProgressPayload = { scanned: number; total: number; failed: number }
+type ScanDonePayload = ScanProgressPayload & { cancelled: boolean; error?: string }
+
 export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
   const { t } = useI18n()
   const [readOnlyMode] = useReadOnlyMode()
   const [subscriptions, setSubscriptions] = useState<pulsarmeta.Subscription[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scanProgress, setScanProgress] = useState<ScanProgressPayload | null>(null)
+  const [scanGeneration, setScanGeneration] = useState(0)
   const [search, setSearch] = useState('')
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(null)
   const [actingKey, setActingKey] = useState<string | null>(null)
   const showMutationActions = !readOnlyMode
 
-  const load = useCallback(async () => {
+  const refreshSubscriptions = useCallback(() => {
+    setScanGeneration((generation) => generation + 1)
+  }, [])
+
+  useEffect(() => {
     if (!tenant || !namespace) {
       setSubscriptions([])
       setError(null)
-      return
+      setLoading(false)
+      setScanProgress(null)
+      return undefined
     }
+
+    const requestID = typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`
+    let active = true
+    setSubscriptions([])
     setLoading(true)
     setError(null)
-    try {
-      const result = await ListSubscriptions(profileId, tenant, namespace)
-      setSubscriptions(result ?? [])
-    } catch (err) {
-      setError(String(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [namespace, profileId, tenant])
+    setScanProgress(null)
 
-  useEffect(() => {
-    load()
-  }, [load])
+    const unsubscribes = [
+      EventsOn(`subscriptions:batch:${requestID}`, (payload: SubscriptionBatchPayload) => {
+        if (!active || !payload.items?.length) return
+        setSubscriptions((current) => {
+          const merged = new Map(current.map((subscription) => [
+            `${subscription.fullTopicName}\u0000${subscription.name}`,
+            subscription,
+          ]))
+          for (const subscription of payload.items ?? []) {
+            merged.set(`${subscription.fullTopicName}\u0000${subscription.name}`, subscription)
+          }
+          return Array.from(merged.values()).sort((a, b) =>
+            a.topic.localeCompare(b.topic) || a.name.localeCompare(b.name)
+          )
+        })
+      }),
+      EventsOn(`metadata:progress:${requestID}`, (progress: ScanProgressPayload) => {
+        if (active) setScanProgress(progress)
+      }),
+      EventsOn(`metadata:done:${requestID}`, (done: ScanDonePayload) => {
+        if (!active) return
+        setScanProgress(done)
+        setLoading(false)
+        if (done.error) setError(done.error)
+      }),
+    ]
+
+    void StartSubscriptionScan(profileId, tenant, namespace, requestID).catch((err) => {
+      if (!active) return
+      setLoading(false)
+      setError(String(err))
+    })
+
+    return () => {
+      active = false
+      for (const unsubscribe of unsubscribes) unsubscribe()
+      void StopMetadataScan(requestID)
+    }
+  }, [namespace, profileId, scanGeneration, tenant])
 
   useEffect(() => {
     if (readOnlyMode) setPendingAction(null)
@@ -89,7 +142,7 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
         toast.success(t('Subscription deleted'))
       }
       setPendingAction(null)
-      await load()
+      refreshSubscriptions()
     } catch (err) {
       toast.error(t(kind === 'clear' ? 'Failed to clear backlog' : 'Failed to delete subscription'), {
         description: String(err),
@@ -119,7 +172,7 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
           variant="ghost"
           size="icon"
           className="h-7 w-7"
-          onClick={load}
+          onClick={refreshSubscriptions}
           disabled={loading}
           tooltip={t('Refresh subscriptions')}
         >
@@ -130,6 +183,13 @@ export function SubscriptionsTab({ profileId, tenant, namespace }: Props) {
           )}
         </IconButton>
       </div>
+
+      {scanProgress && scanProgress.total > 0 && (
+        <div className="shrink-0 px-3 pb-1 text-[10px] text-muted-foreground">
+          {scanProgress.scanned}/{scanProgress.total} {t('Topics')}
+          {scanProgress.failed > 0 ? ` · ${scanProgress.failed} ${t('failed')}` : ''}
+        </div>
+      )}
 
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {error && <p className="px-2 py-2 text-sm text-destructive">{error}</p>}

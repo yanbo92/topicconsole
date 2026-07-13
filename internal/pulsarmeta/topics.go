@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 
 	"pulsardesk/internal/broker"
 	"pulsardesk/internal/pulsaradmin"
@@ -14,7 +15,8 @@ import (
 
 type listedTopic struct {
 	broker.Topic
-	partitioned bool
+	partitioned   bool
+	needsMetadata bool
 }
 
 func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]broker.Topic, error) {
@@ -31,9 +33,66 @@ func ListTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespac
 }
 
 func listNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]listedTopic, error) {
-	fullNames, err := admin.ListTopics(ctx, tenant, namespace)
+	topics, err := discoverNamespaceTopics(ctx, admin, tenant, namespace)
 	if err != nil {
-		return nil, fmt.Errorf("list Pulsar topics: %w", err)
+		return nil, err
+	}
+
+	resolved := make([]listedTopic, 0, len(topics))
+	for _, topic := range topics {
+		if !topic.needsMetadata {
+			resolved = append(resolved, topic)
+			continue
+		}
+		metadata, err := admin.GetPartitionedTopicMetadata(ctx, tenant, namespace, topic.Name)
+		if err != nil {
+			if pulsaradmin.IsHTTPStatus(err, 404) {
+				continue
+			}
+			return nil, fmt.Errorf("get Pulsar partitioned metadata for %s: %w", topic.Name, err)
+		}
+		if metadata.Deleted || metadata.Partitions <= 0 {
+			continue
+		}
+		topic.Partitions = metadata.Partitions
+		resolved = append(resolved, topic)
+	}
+	return resolved, nil
+}
+
+// discoverNamespaceTopics returns the namespace topic names without waiting for
+// per-topic partition metadata. Partition counts are best-effort until a scan
+// enriches them with GetPartitionedTopicMetadata.
+func discoverNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant, namespace string) ([]listedTopic, error) {
+	var (
+		fullNames        []string
+		partitionedNames []string
+		listErr          error
+		partitionedErr   error
+		wait             sync.WaitGroup
+	)
+	wait.Add(2)
+	go func() {
+		defer wait.Done()
+		requestCtx, cancel := context.WithTimeout(ctx, requestTimeout)
+		defer cancel()
+		fullNames, listErr = admin.ListTopics(requestCtx, tenant, namespace)
+	}()
+	go func() {
+		defer wait.Done()
+		requestCtx, cancel := context.WithTimeout(ctx, requestTimeout)
+		defer cancel()
+		partitionedNames, partitionedErr = admin.ListPartitionedTopics(requestCtx, tenant, namespace)
+	}()
+	wait.Wait()
+	if listErr != nil {
+		return nil, fmt.Errorf("list Pulsar topics: %w", listErr)
+	}
+	if partitionedErr != nil {
+		if !pulsaradmin.IsHTTPStatus(partitionedErr, 404) {
+			return nil, fmt.Errorf("list Pulsar partitioned topics: %w", partitionedErr)
+		}
+		partitionedNames = nil
 	}
 
 	topicsByName := make(map[string]listedTopic, len(fullNames))
@@ -53,27 +112,24 @@ func listNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant,
 		}
 	}
 
-	partitionedNames, err := admin.ListPartitionedTopics(ctx, tenant, namespace)
-	if err != nil {
-		if !pulsaradmin.IsHTTPStatus(err, 404) {
-			return nil, fmt.Errorf("list Pulsar partitioned topics: %w", err)
-		}
-		partitionedNames = nil
-	}
 	for _, fullName := range partitionedNames {
 		name := pulsartopic.ShortName(fullName)
 		if name == "" {
 			continue
 		}
-		metadata, err := admin.GetPartitionedTopicMetadata(ctx, tenant, namespace, name)
-		if err != nil {
-			if pulsaradmin.IsHTTPStatus(err, 404) {
+		partitions := 0
+		prefix := fullName + "-partition-"
+		for candidate := range topicsByName {
+			if !strings.HasPrefix(candidate, prefix) {
 				continue
 			}
-			return nil, fmt.Errorf("get Pulsar partitioned metadata for %s: %w", name, err)
+			if _, _, ok := splitPhysicalPartitionName(pulsartopic.ShortName(candidate)); ok {
+				partitions++
+				delete(topicsByName, candidate)
+			}
 		}
-		if metadata.Deleted || metadata.Partitions <= 0 {
-			continue
+		if partitions == 0 {
+			partitions = 1
 		}
 		topicsByName[fullName] = listedTopic{
 			Topic: broker.Topic{
@@ -81,12 +137,10 @@ func listNamespaceTopics(ctx context.Context, admin *pulsaradmin.Client, tenant,
 				Name:       name,
 				Tenant:     tenant,
 				Namespace:  namespace,
-				Partitions: metadata.Partitions,
+				Partitions: partitions,
 			},
-			partitioned: true,
-		}
-		for i := 0; i < metadata.Partitions; i++ {
-			delete(topicsByName, fmt.Sprintf("%s-partition-%d", fullName, i))
+			partitioned:   true,
+			needsMetadata: true,
 		}
 	}
 	collapsePhysicalPartitions(topicsByName, tenant, namespace)
