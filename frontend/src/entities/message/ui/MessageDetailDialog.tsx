@@ -241,7 +241,7 @@ export function MessageDetailDialog({
             </div>
 
             <div className="mt-3 grid grid-cols-2 overflow-hidden rounded-md border border-border/50 bg-border/50 gap-px sm:grid-cols-6">
-              <MetadataField label="Timestamp" className="col-span-2 sm:col-span-2">
+              <MetadataField label="Publish Time" className="col-span-2 sm:col-span-2">
                 {formatTimestamp(message.timestamp)}{' '}
                 <span className="text-muted-foreground">({formatRelativeTime(message.timestamp)})</span>
               </MetadataField>

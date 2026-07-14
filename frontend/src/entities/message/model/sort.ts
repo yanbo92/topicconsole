@@ -8,4 +8,4 @@ export interface SortKey {
 
 export type SortState = SortKey[]
 
-export const DEFAULT_SORT: SortState = [{ field: 'partition-entry', direction: 'asc' }]
+export const DEFAULT_SORT: SortState = [{ field: 'timestamp', direction: 'asc' }]

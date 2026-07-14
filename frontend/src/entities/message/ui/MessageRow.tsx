@@ -1,7 +1,6 @@
 import { memo } from 'react'
 import { formatTimestamp } from '@shared/lib/formatters'
 import { cn } from '@/shared/lib/utils'
-import { formatFullMessageId, formatMessageEntry } from '../lib/formatMessageId'
 import type { PulsarMessage } from '../model/types'
 
 interface Props {
@@ -13,8 +12,8 @@ interface Props {
 }
 
 const VALUE_MAX = 100
-export const MESSAGE_GRID_WITH_KEY = '104px 168px 168px 1fr'
-export const MESSAGE_GRID_WITHOUT_KEY = '104px 168px 1fr'
+export const MESSAGE_GRID_WITH_KEY = '168px 168px 1fr'
+export const MESSAGE_GRID_WITHOUT_KEY = '168px 1fr'
 
 export const MessageRow = memo(function MessageRow({
   message,
@@ -38,12 +37,6 @@ export const MessageRow = memo(function MessageRow({
       )}
       onClick={onClick}
     >
-      <span
-        className="font-mono text-muted-foreground tabular-nums truncate pr-2"
-        title={`Message ID ${formatFullMessageId(message)}`}
-      >
-        {formatMessageEntry(message)}
-      </span>
       <span className="text-muted-foreground/70 tabular-nums truncate pr-2">
         {formatTimestamp(message.timestamp)}
       </span>

@@ -45,8 +45,7 @@ import { ProduceDialog } from '@features/message-produce'
 const ROW_HEIGHT = 36
 
 const COLUMNS: Array<{ field: SortField; label: string }> = [
-  { field: 'partition-entry', label: '#' },
-  { field: 'timestamp', label: 'Timestamp' },
+  { field: 'timestamp', label: 'Publish Time' },
   { field: 'key', label: 'Key' },
   { field: 'value', label: 'Value' },
 ]
@@ -160,16 +159,12 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
     overscan: 15,
   })
 
-  // Auto-scroll when new messages arrive. Anchor depends on the primary sort:
-  // asc keeps newest at the tail, desc at the head. Key/value sorts have no
-  // predictable "newest" position so we don't move the viewport.
+  // Auto-scroll when new messages arrive. Timestamp asc keeps newest at the
+  // tail, desc at the head. Key/value sorts have no predictable "newest"
+  // position, so we don't move the viewport.
   const primary = sort[0] ?? DEFAULT_SORT[0]
-  const anchorsTail =
-    (primary.field === 'partition-entry' || primary.field === 'timestamp') &&
-    primary.direction === 'asc'
-  const anchorsHead =
-    (primary.field === 'partition-entry' || primary.field === 'timestamp') &&
-    primary.direction === 'desc'
+  const anchorsTail = primary.field === 'timestamp' && primary.direction === 'asc'
+  const anchorsHead = primary.field === 'timestamp' && primary.direction === 'desc'
 
   useEffect(() => {
     if (messages.length === 0) return
