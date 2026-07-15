@@ -84,6 +84,8 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultProfileId: string
+  defaultTenant?: string | null
+  defaultNamespace?: string | null
   allowConsumers?: boolean
 }
 
@@ -91,6 +93,8 @@ export function BatchOpenStreamsDialog({
   open,
   onOpenChange,
   defaultProfileId,
+  defaultTenant,
+  defaultNamespace,
   allowConsumers = true,
 }: Props) {
   const { t } = useI18n()
@@ -142,7 +146,9 @@ export function BatchOpenStreamsDialog({
     setResults([])
     setPendingWarning(null)
     setPickerProfileId(defaultProfileId)
-  }, [defaultProfileId, open])
+    setTenant(defaultTenant ?? '')
+    setNamespaceName(defaultNamespace ?? '')
+  }, [defaultNamespace, defaultProfileId, defaultTenant, open])
 
   useEffect(() => {
     if (!allowConsumers && mode === 'consumer') {
@@ -194,7 +200,11 @@ export function BatchOpenStreamsDialog({
         if (cancelled) return
         const nextTenants = result.tenants ?? []
         setTenants(nextTenants)
-        setTenant(nextTenants[0] ?? '')
+        setTenant(
+          pickerProfileId === defaultProfileId && defaultTenant && nextTenants.includes(defaultTenant)
+            ? defaultTenant
+            : nextTenants[0] ?? '',
+        )
         if (result.warning) {
           toast.warning(t('Pulsar Admin could not list tenants'), {
             description: `${result.warning} ${t('You can add a tenant manually from the resource tree.')}`,
@@ -215,7 +225,7 @@ export function BatchOpenStreamsDialog({
     return () => {
       cancelled = true
     }
-  }, [open, pickerProfileId, t])
+  }, [defaultProfileId, defaultTenant, open, pickerProfileId, t])
 
   useEffect(() => {
     if (!open || !pickerProfileId || !tenant) {
@@ -232,7 +242,11 @@ export function BatchOpenStreamsDialog({
         if (cancelled) return
         const nextNamespaces = (result.namespaces ?? []) as broker.Namespace[]
         setNamespaces(nextNamespaces)
-        setNamespaceName(nextNamespaces[0]?.name ?? '')
+        setNamespaceName(
+          pickerProfileId === defaultProfileId && tenant === defaultTenant && defaultNamespace && nextNamespaces.some((ns) => ns.name === defaultNamespace)
+            ? defaultNamespace
+            : nextNamespaces[0]?.name ?? '',
+        )
         if (result.warning) {
           toast.warning(t('Pulsar Admin could not list namespaces'), {
             description: `${result.warning} ${t('You can add a namespace manually from the resource tree.')}`,
@@ -253,7 +267,7 @@ export function BatchOpenStreamsDialog({
     return () => {
       cancelled = true
     }
-  }, [open, pickerProfileId, tenant, t])
+  }, [defaultNamespace, defaultProfileId, defaultTenant, open, pickerProfileId, tenant, t])
 
   useEffect(() => {
     if (!open || !pickerProfileId || !tenant || !namespaceName) {
@@ -477,7 +491,14 @@ export function BatchOpenStreamsDialog({
               <div className="grid shrink-0 gap-2">
                 <div className="space-y-1.5">
                   <Label className="text-[11px] uppercase tracking-wide text-muted-foreground">{t('Config')}</Label>
-                  <Select value={pickerProfileId} onValueChange={setPickerProfileId}>
+                  <Select
+                    value={pickerProfileId}
+                    onValueChange={(value) => {
+                      setPickerProfileId(value)
+                      setTenant('')
+                      setNamespaceName('')
+                    }}
+                  >
                     <SelectTrigger className="h-9 text-xs">
                       <SelectValue placeholder={t('Select config')} />
                     </SelectTrigger>

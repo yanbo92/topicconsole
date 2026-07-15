@@ -565,6 +565,8 @@ export function TopicsTab({
         open={batchOpen}
         onOpenChange={setBatchOpen}
         defaultProfileId={profileId}
+        defaultTenant={selectedTenant}
+        defaultNamespace={selectedNamespace}
         allowConsumers={showMutationActions}
       />
       {showMutationActions && produceTarget && (
