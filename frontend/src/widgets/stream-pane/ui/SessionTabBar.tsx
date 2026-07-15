@@ -226,6 +226,21 @@ export function SessionTabBar({
     })
   }
 
+  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    const container = tabListRef.current
+    if (!container) return
+
+    const rawDelta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY
+    const multiplier = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? container.clientWidth : 1
+    const delta = rawDelta * multiplier
+    const maxScrollLeft = container.scrollWidth - container.clientWidth
+    const canScroll = delta < 0 ? container.scrollLeft > 0 : container.scrollLeft < maxScrollLeft - 1
+    if (!delta || !canScroll) return
+
+    event.preventDefault()
+    container.scrollBy({ left: delta, behavior: 'auto' })
+  }
+
   const handleSelect = (tab: TabItem) => {
     if (tab.kind === 'dashboard') {
       const dashboard = dashboardTabs.find((item) => item.id === tab.id)
@@ -277,6 +292,7 @@ export function SessionTabBar({
         ref={tabListRef}
         role="tablist"
         aria-label={t('Workspace tabs')}
+        onWheel={handleWheel}
         className="flex w-0 min-w-0 flex-1 items-end gap-0 overflow-x-auto pt-1"
       >
         {allTabs.map((tab) => {
