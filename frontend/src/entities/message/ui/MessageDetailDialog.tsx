@@ -136,6 +136,7 @@ export function MessageDetailDialog({
   const { t } = useI18n()
   const [messageSearchTerm, setMessageSearchTerm] = useState('')
   const [activeSearchMatchIndex, setActiveSearchMatchIndex] = useState(0)
+  const [headersOpen, setHeadersOpen] = useState(false)
   const searchInputRef = useRef<HTMLInputElement | null>(null)
   const valueTextRef = useRef<HTMLPreElement | null>(null)
   const prettyValue = message ? prettyJson(message.detailValue ?? message.value) : ''
@@ -160,6 +161,7 @@ export function MessageDetailDialog({
   useEffect(() => {
     if (!open) {
       setMessageSearchTerm('')
+      setHeadersOpen(false)
     }
   }, [open])
 
@@ -377,17 +379,26 @@ export function MessageDetailDialog({
           {/* Headers */}
           {message.headers.length > 0 && (
             <div className="space-y-1">
-              <span className="font-medium text-muted-foreground uppercase tracking-wide">
+              <button
+                type="button"
+                aria-expanded={headersOpen}
+                title={t(headersOpen ? 'Collapse headers' : 'Expand headers')}
+                className="flex items-center gap-1 font-medium text-muted-foreground uppercase tracking-wide hover:text-foreground"
+                onClick={() => setHeadersOpen((current) => !current)}
+              >
+                {headersOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                 Headers ({message.headers.length})
-              </span>
-              <div className="max-h-32 overflow-y-auto overscroll-contain rounded bg-muted/30 divide-y divide-border/40">
-                {message.headers.map((h, i) => (
-                  <div key={i} className="flex gap-3 px-2 py-1 font-mono">
-                    <span className="text-muted-foreground shrink-0 min-w-[120px]">{h.key}</span>
-                    <span className="truncate">{h.value}</span>
-                  </div>
-                ))}
-              </div>
+              </button>
+              {headersOpen && (
+                <div className="max-h-32 overflow-y-auto overscroll-contain rounded bg-muted/30 divide-y divide-border/40">
+                  {message.headers.map((h, i) => (
+                    <div key={i} className="flex gap-3 px-2 py-1 font-mono">
+                      <span className="text-muted-foreground shrink-0 min-w-[120px]">{h.key}</span>
+                      <span className="truncate">{h.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>
