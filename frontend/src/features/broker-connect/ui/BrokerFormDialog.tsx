@@ -88,6 +88,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
   const credentials = storeProfile?.credentials ?? profile?.credentials ?? []
   const activeCredentialID = storeProfile?.activeCredentialID ?? profile?.activeCredentialID
   const customTenants = storeProfile?.customTenants ?? profile?.customTenants ?? []
+  const customNamespaces = storeProfile?.customNamespaces ?? profile?.customNamespaces ?? []
 
   useEffect(() => {
     if (!open) return
@@ -192,6 +193,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       topicGroups: profile?.topicGroups ?? [],
       pinnedTopics: profile?.pinnedTopics ?? [],
       customTenants,
+      customNamespaces,
       avroSchemas: nextAvroSchemas,
     }
 

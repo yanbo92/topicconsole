@@ -192,9 +192,14 @@ export function BatchOpenStreamsDialog({
       try {
         const result = await ListTenants(pickerProfileId)
         if (cancelled) return
-        const nextTenants = result ?? []
+        const nextTenants = result.tenants ?? []
         setTenants(nextTenants)
         setTenant(nextTenants[0] ?? '')
+        if (result.warning) {
+          toast.warning(t('Pulsar Admin could not list tenants'), {
+            description: `${result.warning} ${t('You can add a tenant manually from the resource tree.')}`,
+          })
+        }
       } catch (err) {
         if (!cancelled) {
           setTenants([])
@@ -225,9 +230,14 @@ export function BatchOpenStreamsDialog({
       try {
         const result = await ListNamespaces(pickerProfileId, tenant)
         if (cancelled) return
-        const nextNamespaces = (result ?? []) as broker.Namespace[]
+        const nextNamespaces = (result.namespaces ?? []) as broker.Namespace[]
         setNamespaces(nextNamespaces)
         setNamespaceName(nextNamespaces[0]?.name ?? '')
+        if (result.warning) {
+          toast.warning(t('Pulsar Admin could not list namespaces'), {
+            description: `${result.warning} ${t('You can add a namespace manually from the resource tree.')}`,
+          })
+        }
       } catch (err) {
         if (!cancelled) {
           setNamespaces([])

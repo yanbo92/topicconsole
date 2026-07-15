@@ -4,6 +4,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -40,6 +41,23 @@ func TestDoJSONAddsBearerToken(t *testing.T) {
 	client := NewClientWithToken(server.URL, "secret")
 	if _, err := client.ListTenants(t.Context()); err != nil {
 		t.Fatalf("ListTenants returned error: %v", err)
+	}
+}
+
+func TestListNamespacesIncludesAdminErrorResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, `{"reason":"Unauthorized to validateTenantOperation"}`, http.StatusForbidden)
+	}))
+	defer server.Close()
+
+	_, err := NewClientWithToken(server.URL, "limited-token").ListNamespaces(t.Context(), "codex")
+	if err == nil {
+		t.Fatal("ListNamespaces() expected error")
+	}
+	for _, want := range []string{"HTTP 403", "Unauthorized to validateTenantOperation"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("ListNamespaces() error = %q, want it to contain %q", err, want)
+		}
 	}
 }
 

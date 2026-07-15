@@ -168,6 +168,9 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
 	}
+	if p.CustomNamespaces == nil {
+		p.CustomNamespaces = []string{}
+	}
 	if p.AvroSchemas == nil {
 		p.AvroSchemas = []AvroSchemaMapping{}
 	}
@@ -197,6 +200,9 @@ func (s *Store) Update(p Profile) error {
 	}
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
+	}
+	if p.CustomNamespaces == nil {
+		p.CustomNamespaces = []string{}
 	}
 	if p.AvroSchemas == nil {
 		p.AvroSchemas = []AvroSchemaMapping{}
@@ -460,16 +466,84 @@ func (s *Store) AddCustomTenant(profileID, tenant string) error {
 
 // RemoveCustomTenant removes a user-entered tenant from a profile.
 func (s *Store) RemoveCustomTenant(profileID, tenant string) error {
+	tenant = strings.TrimSpace(tenant)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.data.Profiles {
 		if s.data.Profiles[i].ID != profileID {
 			continue
 		}
-		custom := s.data.Profiles[i].CustomTenants
-		for k, t := range custom {
-			if t == tenant {
-				s.data.Profiles[i].CustomTenants = append(custom[:k], custom[k+1:]...)
+		changed := false
+		tenants := s.data.Profiles[i].CustomTenants[:0]
+		for _, existing := range s.data.Profiles[i].CustomTenants {
+			if existing == tenant {
+				changed = true
+				continue
+			}
+			tenants = append(tenants, existing)
+		}
+		s.data.Profiles[i].CustomTenants = tenants
+
+		prefix := tenant + "/"
+		namespaces := s.data.Profiles[i].CustomNamespaces[:0]
+		for _, fullName := range s.data.Profiles[i].CustomNamespaces {
+			if strings.HasPrefix(fullName, prefix) {
+				changed = true
+				continue
+			}
+			namespaces = append(namespaces, fullName)
+		}
+		s.data.Profiles[i].CustomNamespaces = namespaces
+		if changed {
+			return s.save()
+		}
+		return nil
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// AddCustomNamespace adds a user-entered tenant/namespace pair to a profile.
+func (s *Store) AddCustomNamespace(profileID, tenant, namespace string) error {
+	tenant = strings.TrimSpace(tenant)
+	namespace = strings.TrimSpace(namespace)
+	if tenant == "" {
+		return apperr.Required("tenant")
+	}
+	if namespace == "" {
+		return apperr.Required("namespace")
+	}
+	fullName := tenant + "/" + namespace
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		for _, existing := range s.data.Profiles[i].CustomNamespaces {
+			if existing == fullName {
+				return nil
+			}
+		}
+		s.data.Profiles[i].CustomNamespaces = append(s.data.Profiles[i].CustomNamespaces, fullName)
+		return s.save()
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// RemoveCustomNamespace removes a user-entered tenant/namespace pair.
+func (s *Store) RemoveCustomNamespace(profileID, tenant, namespace string) error {
+	fullName := strings.TrimSpace(tenant) + "/" + strings.TrimSpace(namespace)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		custom := s.data.Profiles[i].CustomNamespaces
+		for k, existing := range custom {
+			if existing == fullName {
+				s.data.Profiles[i].CustomNamespaces = append(custom[:k], custom[k+1:]...)
 				return s.save()
 			}
 		}

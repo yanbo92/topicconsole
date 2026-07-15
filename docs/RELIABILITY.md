@@ -7,6 +7,7 @@
 - `internal/stream/Manager` and `internal/search/Manager` own long-lived session lifecycle and provide stop paths for single sessions, per-broker sessions, and global shutdown.
 - `internal/pulsarmeta/ScanManager` owns topic and subscription namespace scans. It uses four workers, gives each Admin request its own 10-second timeout, emits results in batches, and treats individual topic failures as partial results.
 - Topic discovery returns names before partition metadata enrichment completes. Subscription scans emit each completed batch instead of waiting for every topic stat request.
+- Tenant and namespace discovery preserves Pulsar Admin error details. Tokens without list permission return warnings alongside manually saved fallback resources so the tree stays usable without hiding the permission failure.
 - `App.shutdown()` stops stream, search, and metadata scan sessions.
 - Update checks run asynchronously after startup instead of blocking app boot.
 

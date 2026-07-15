@@ -18,7 +18,7 @@ import {
 } from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
-import { AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
+import { AddCustomNamespace, AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, RemoveCustomNamespace, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { isPulsarSystemNamespace, isPulsarSystemTenant } from '@entities/topic'
 
@@ -47,6 +47,7 @@ export function ResourceTree({
 }: Props) {
   const { t } = useI18n()
   const profiles = useProfileStore((s) => s.profiles)
+  const loadProfiles = useProfileStore((s) => s.loadProfiles)
   const [readOnlyMode] = useReadOnlyMode()
   const [tenantsByProfile, setTenantsByProfile] = useState<Record<string, string[]>>({})
   const [loadingTenants, setLoadingTenants] = useState<Record<string, boolean>>({})
@@ -56,6 +57,8 @@ export function ResourceTree({
   const [expandedTenants, setExpandedTenants] = useState<Set<string>>(new Set())
   const [addingTenantFor, setAddingTenantFor] = useState<string | null>(null)
   const [tenantInput, setTenantInput] = useState('')
+  const [addingNamespaceFor, setAddingNamespaceFor] = useState<string | null>(null)
+  const [namespaceInput, setNamespaceInput] = useState('')
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [tenantSearch, setTenantSearch] = useState('')
@@ -70,14 +73,21 @@ export function ResourceTree({
     setLoadingTenants((prev) => ({ ...prev, [profileId]: true }))
     try {
       const result = await ListTenants(profileId)
-      setTenantsByProfile((prev) => ({ ...prev, [profileId]: result ?? [] }))
+      setTenantsByProfile((prev) => ({ ...prev, [profileId]: result.tenants ?? [] }))
+      if (result.warning) {
+        toast.warning(t('Pulsar Admin could not list tenants'), {
+          description: `${result.warning} ${t('You can add a tenant manually with the + button.')}`,
+        })
+      }
     } catch (err) {
       setTenantsByProfile((prev) => ({ ...prev, [profileId]: [] }))
-      toast.error('Failed to load tenants', { description: String(err) })
+      toast.error(t('Failed to load tenants'), {
+        description: `${String(err)} ${t('You can add a tenant manually with the + button.')}`,
+      })
     } finally {
       setLoadingTenants((prev) => ({ ...prev, [profileId]: false }))
     }
-  }, [tenantsByProfile])
+  }, [t, tenantsByProfile])
 
   useEffect(() => {
     if (!isSearching) return
@@ -113,13 +123,21 @@ export function ResourceTree({
     setLoadingNamespaces((prev) => ({ ...prev, [key]: true }))
     try {
       const result = await ListNamespaces(profileId, tenant)
-      setNamespacesByTenant((prev) => ({ ...prev, [key]: (result ?? []) as unknown as brokerModel.Namespace[] }))
+      setNamespacesByTenant((prev) => ({ ...prev, [key]: (result.namespaces ?? []) as unknown as brokerModel.Namespace[] }))
+      if (result.warning) {
+        toast.warning(t('Pulsar Admin could not list namespaces'), {
+          description: `${result.warning} ${t('You can add a namespace manually with the + button.')}`,
+        })
+      }
     } catch (err) {
-      toast.error('Failed to load namespaces', { description: String(err) })
+      setNamespacesByTenant((prev) => ({ ...prev, [key]: [] }))
+      toast.error(t('Failed to load namespaces'), {
+        description: `${String(err)} ${t('You can add a namespace manually with the + button.')}`,
+      })
     } finally {
       setLoadingNamespaces((prev) => ({ ...prev, [key]: false }))
     }
-  }, [])
+  }, [t])
 
   const toggleProfile = async (profileId: string) => {
     const profileExpanded = expandedProfiles.has(profileId)
@@ -174,18 +192,11 @@ export function ResourceTree({
       setTenantInput('')
       return
     }
-    // Verify the tenant exists and is browseable before saving, so the tree
-    // only ever lists tenants the user can actually open.
-    try {
-      await ListNamespaces(profileId, tenant)
-    } catch (err) {
-      toast.error(t('Tenant not verified'), { description: String(err) })
-      return // keep the input open so the user can correct it
-    }
     setAddingTenantFor(null)
     setTenantInput('')
     try {
       await AddCustomTenant(profileId, tenant)
+      await loadProfiles()
       await loadTenants(profileId, true)
     } catch (err) {
       toast.error(t('Failed to add tenant'), { description: String(err) })
@@ -195,9 +206,45 @@ export function ResourceTree({
   const handleRemoveTenant = async (profileId: string, tenant: string) => {
     try {
       await RemoveCustomTenant(profileId, tenant)
+      await loadProfiles()
       await loadTenants(profileId, true)
     } catch (err) {
       toast.error(t('Failed to remove tenant'), { description: String(err) })
+    }
+  }
+
+  const handleAddNamespace = (profileId: string, tenant: string) => {
+    const key = keyFor(profileId, tenant)
+    setNamespaceInput('')
+    setAddingNamespaceFor(key)
+    setExpandedTenants((prev) => new Set(prev).add(key))
+  }
+
+  const submitNamespace = async (profileId: string, tenant: string) => {
+    const namespace = namespaceInput.trim()
+    if (!namespace) {
+      setAddingNamespaceFor(null)
+      setNamespaceInput('')
+      return
+    }
+    try {
+      await AddCustomNamespace(profileId, tenant, namespace)
+      setAddingNamespaceFor(null)
+      setNamespaceInput('')
+      await loadProfiles()
+      await loadNamespaces(profileId, tenant)
+    } catch (err) {
+      toast.error(t('Failed to add namespace'), { description: String(err) })
+    }
+  }
+
+  const handleRemoveNamespace = async (profileId: string, tenant: string, namespace: string) => {
+    try {
+      await RemoveCustomNamespace(profileId, tenant, namespace)
+      await loadProfiles()
+      await loadNamespaces(profileId, tenant)
+    } catch (err) {
+      toast.error(t('Failed to remove namespace'), { description: String(err) })
     }
   }
 
@@ -386,6 +433,13 @@ export function ResourceTree({
                                 <span className="min-w-0 flex-1 truncate font-medium">{tenant}</span>
                                 {loadingNamespaces[tenantKey] && <Loader2 className="h-3 w-3 animate-spin" />}
                               </button>
+                              <button
+                                className="rounded p-0.5 text-muted-foreground hover:bg-accent/60"
+                                onClick={() => handleAddNamespace(profile.id, tenant)}
+                                aria-label={t('Add namespace')}
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
                               {profile.customTenants?.includes(tenant) && (
                                 <button
                                   className="rounded p-0.5 text-muted-foreground hover:bg-accent/60"
@@ -408,6 +462,32 @@ export function ResourceTree({
 
                             {tenantExpanded && (
                               <div className="ml-4 space-y-1">
+                                {addingNamespaceFor === tenantKey && (
+                                  <form
+                                    onSubmit={(e) => { e.preventDefault(); void submitNamespace(profile.id, tenant) }}
+                                    className="flex items-center gap-1 px-1.5 py-0.5"
+                                  >
+                                    <input
+                                      autoFocus
+                                      value={namespaceInput}
+                                      onChange={(e) => setNamespaceInput(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Escape') {
+                                          setAddingNamespaceFor(null)
+                                          setNamespaceInput('')
+                                        }
+                                      }}
+                                      placeholder={t('Namespace name')}
+                                      className="min-w-0 flex-1 rounded border border-input bg-background px-1.5 py-1 text-xs outline-none focus:border-ring"
+                                    />
+                                    <button type="submit" aria-label={t('Confirm')} className="rounded p-0.5 text-muted-foreground hover:bg-accent/60">
+                                      <Check className="h-3 w-3" />
+                                    </button>
+                                    <button type="button" onClick={() => { setAddingNamespaceFor(null); setNamespaceInput('') }} aria-label={t('Cancel')} className="rounded p-0.5 text-muted-foreground hover:bg-accent/60">
+                                      <X className="h-3 w-3" />
+                                    </button>
+                                  </form>
+                                )}
                                 {namespaces.map((ns) => {
                                   const nsSelected =
                                     profile.id === selectedProfileId &&
@@ -425,6 +505,15 @@ export function ResourceTree({
                                         <FolderOpen className="h-3 w-3 text-muted-foreground" />
                                         <span className="min-w-0 flex-1 truncate">{ns.name}</span>
                                       </button>
+                                      {profile.customNamespaces?.includes(ns.fullName) && (
+                                        <button
+                                          className="rounded p-0.5 text-muted-foreground hover:bg-accent/60"
+                                          onClick={() => void handleRemoveNamespace(profile.id, tenant, ns.name)}
+                                          aria-label={t('Remove namespace')}
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      )}
                                       {!readOnlyMode && (
                                         <button
                                           className="rounded p-0.5 text-muted-foreground hover:bg-accent/60 hover:text-destructive"
