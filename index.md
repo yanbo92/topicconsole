@@ -7,7 +7,7 @@ title: PulsarDesk
 
 [![Build](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml/badge.svg)](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+![License](https://img.shields.io/badge/license-AGPL--v3-blue)
 
 ---
 
@@ -177,4 +177,6 @@ Pull requests are welcome. For larger changes please open an issue first.
 
 ## License
 
-[MIT](https://github.com/yanbo92/pulsardesk/blob/main/LICENSE)
+PulsarDesk is licensed under the **GNU Affero General Public License v3.0** ([AGPLv3](https://github.com/yanbo92/pulsardesk/blob/main/LICENSE)).
+
+This project is derived from [kafkalet](https://github.com/sneiko/kafkalet), which is licensed under the MIT License. MIT-licensed portions originating from kafkalet remain under MIT; see [NOTICE](https://github.com/yanbo92/pulsardesk/blob/main/NOTICE) for the full attribution and the third-party license text.
