@@ -7,7 +7,7 @@ import (
 )
 
 func TestMergeTenantListAPISuccessMergesCustom(t *testing.T) {
-	got, err := mergeTenantList([]string{"public", "sample"}, nil, []string{"alpha", "public"})
+	got, err := mergeTenantList([]string{"public", "sample"}, nil, []string{"alpha", "public"}, nil)
 	if err != nil {
 		t.Fatalf("mergeTenantList() unexpected error: %v", err)
 	}
@@ -19,7 +19,7 @@ func TestMergeTenantListAPISuccessMergesCustom(t *testing.T) {
 
 func TestMergeTenantListAPIErrorDegradesToCustom(t *testing.T) {
 	apiErr := errors.New("GET /admin/v2/tenants: HTTP 403: requires super-user")
-	got, err := mergeTenantList(nil, apiErr, []string{"alpha-app", "beta"})
+	got, err := mergeTenantList(nil, apiErr, []string{"alpha-app", "beta"}, nil)
 	if err != nil {
 		t.Fatalf("mergeTenantList() expected degrade to custom, got error: %v", err)
 	}
@@ -31,7 +31,7 @@ func TestMergeTenantListAPIErrorDegradesToCustom(t *testing.T) {
 
 func TestMergeTenantListAPIErrorNoCustomReturnsError(t *testing.T) {
 	apiErr := errors.New("GET /admin/v2/tenants: HTTP 403: requires super-user")
-	got, err := mergeTenantList(nil, apiErr, nil)
+	got, err := mergeTenantList(nil, apiErr, nil, nil)
 	if err == nil {
 		t.Fatalf("mergeTenantList() expected error when no custom tenants to fall back on")
 	}
@@ -43,9 +43,33 @@ func TestMergeTenantListAPIErrorNoCustomReturnsError(t *testing.T) {
 	}
 }
 
+func TestMergeTenantListHoistsPinnedToTop(t *testing.T) {
+	pinned := map[string]bool{"sample": true}
+	got, err := mergeTenantList([]string{"public", "sample", "alpha"}, nil, nil, pinned)
+	if err != nil {
+		t.Fatalf("mergeTenantList() unexpected error: %v", err)
+	}
+	want := []string{"sample", "alpha", "public"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("mergeTenantList() = %v, want pinned-first %v", got, want)
+	}
+}
+
+func TestMergeTenantListPinnedAbsentNotInjected(t *testing.T) {
+	pinned := map[string]bool{"ghost": true}
+	got, err := mergeTenantList([]string{"public", "sample"}, nil, nil, pinned)
+	if err != nil {
+		t.Fatalf("mergeTenantList() unexpected error: %v", err)
+	}
+	want := []string{"public", "sample"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("mergeTenantList() = %v, want %v (pinned must not inject unseen tenants)", got, want)
+	}
+}
+
 func TestBuildTenantListResultPreservesFallbackAndWarning(t *testing.T) {
 	apiErr := errors.New("GET /admin/v2/tenants: HTTP 403: requires super-user")
-	got, err := buildTenantListResult(nil, apiErr, []string{"alpha"})
+	got, err := buildTenantListResult(nil, apiErr, []string{"alpha"}, nil)
 	if err != nil {
 		t.Fatalf("buildTenantListResult() error = %v", err)
 	}
@@ -56,7 +80,7 @@ func TestBuildTenantListResultPreservesFallbackAndWarning(t *testing.T) {
 
 func TestBuildTenantListResultReturnsWarningWithoutFallback(t *testing.T) {
 	apiErr := errors.New("GET /admin/v2/tenants: HTTP 403: requires super-user")
-	got, err := buildTenantListResult(nil, apiErr, nil)
+	got, err := buildTenantListResult(nil, apiErr, nil, nil)
 	if err != nil {
 		t.Fatalf("buildTenantListResult() error = %v", err)
 	}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Search, Server, Trash2, X } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Database, FolderOpen, Loader2, Plus, RefreshCw, Search, Server, Star, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { cn } from '@/shared/lib/utils'
@@ -18,7 +18,7 @@ import {
 } from '@/shared/ui/alert-dialog'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
-import { AddCustomNamespace, AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, RemoveCustomNamespace, RemoveCustomTenant, type broker as brokerModel } from '@shared/api'
+import { AddCustomNamespace, AddCustomTenant, DeleteNamespace, DeleteTenant, ListNamespaces, ListTenants, PinTenant, RemoveCustomNamespace, RemoveCustomTenant, UnpinTenant, type broker as brokerModel } from '@shared/api'
 import { useProfileStore } from '@entities/profile'
 import { isPulsarSystemNamespace, isPulsarSystemTenant } from '@entities/topic'
 
@@ -210,6 +210,20 @@ export function ResourceTree({
       await loadTenants(profileId, true)
     } catch (err) {
       toast.error(t('Failed to remove tenant'), { description: String(err) })
+    }
+  }
+
+  const handleToggleTenantPin = async (profileId: string, tenant: string, isPinned: boolean) => {
+    try {
+      if (isPinned) {
+        await UnpinTenant(profileId, tenant)
+      } else {
+        await PinTenant(profileId, tenant)
+      }
+      await loadProfiles()
+      await loadTenants(profileId, true)
+    } catch (err) {
+      toast.error(t('Failed to update pin'), { description: String(err) })
     }
   }
 
@@ -417,6 +431,7 @@ export function ResourceTree({
                         const tenantExpanded = expandedTenants.has(tenantKey)
                         const tenantSelected =
                           profile.id === selectedProfileId && selectedTenant === tenant
+                        const isPinned = profile.pinnedTenants?.includes(tenant) ?? false
 
                         return (
                           <div key={tenantKey}>
@@ -432,6 +447,18 @@ export function ResourceTree({
                                 <Database className="h-3 w-3 text-muted-foreground" />
                                 <span className="min-w-0 flex-1 truncate font-medium">{tenant}</span>
                                 {loadingNamespaces[tenantKey] && <Loader2 className="h-3 w-3 animate-spin" />}
+                              </button>
+                              <button
+                                className={cn(
+                                  'rounded p-0.5 transition-colors',
+                                  isPinned
+                                    ? 'text-yellow-500 hover:text-yellow-600'
+                                    : 'text-muted-foreground/30 hover:text-yellow-500',
+                                )}
+                                onClick={() => void handleToggleTenantPin(profile.id, tenant, isPinned)}
+                                aria-label={t(isPinned ? 'Unpin tenant' : 'Pin tenant')}
+                              >
+                                <Star className={cn('h-3 w-3', isPinned && 'fill-current')} />
                               </button>
                               <button
                                 className="rounded p-0.5 text-muted-foreground hover:bg-accent/60"

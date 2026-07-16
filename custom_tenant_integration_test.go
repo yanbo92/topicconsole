@@ -45,7 +45,7 @@ func TestCustomTenantEndToEnd(t *testing.T) {
 
 	// 1. Super-user token lists live tenants; custom tenants are merged in.
 	live, err := pulsaradmin.NewClientWithToken(adminURL, superUserToken).ListTenants(ctx)
-	merged, mErr := mergeTenantList(live, err, custom)
+	merged, mErr := mergeTenantList(live, err, custom, nil)
 	if mErr != nil {
 		t.Fatalf("merge with super-user token: unexpected error %v", mErr)
 	}
@@ -59,7 +59,7 @@ func TestCustomTenantEndToEnd(t *testing.T) {
 	if badErr == nil {
 		t.Fatalf("expected ListTenants with rejected token to fail, got %v", bad)
 	}
-	degraded, dErr := mergeTenantList(bad, badErr, custom)
+	degraded, dErr := mergeTenantList(bad, badErr, custom, nil)
 	if dErr != nil {
 		t.Fatalf("expected degrade to custom tenants, got error %v", dErr)
 	}
@@ -69,7 +69,7 @@ func TestCustomTenantEndToEnd(t *testing.T) {
 
 	// 3. With no custom tenants, a rejected call surfaces the real error so
 	//    the UI can tell the user to add one.
-	if _, noFallback := mergeTenantList(bad, badErr, nil); noFallback == nil {
+	if _, noFallback := mergeTenantList(bad, badErr, nil, nil); noFallback == nil {
 		t.Fatalf("expected error when no custom tenants to fall back on")
 	}
 

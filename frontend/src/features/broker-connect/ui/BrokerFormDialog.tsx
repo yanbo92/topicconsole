@@ -192,6 +192,7 @@ export function BrokerFormDialog({ profile, open, onOpenChange }: Props) {
       activeCredentialID,
       topicGroups: profile?.topicGroups ?? [],
       pinnedTopics: profile?.pinnedTopics ?? [],
+      pinnedTenants: profile?.pinnedTenants ?? [],
       customTenants,
       customNamespaces,
       avroSchemas: nextAvroSchemas,

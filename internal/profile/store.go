@@ -165,6 +165,9 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	if p.PinnedTopics == nil {
 		p.PinnedTopics = []string{}
 	}
+	if p.PinnedTenants == nil {
+		p.PinnedTenants = []string{}
+	}
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
 	}
@@ -197,6 +200,9 @@ func (s *Store) Update(p Profile) error {
 	}
 	if p.PinnedTopics == nil {
 		p.PinnedTopics = []string{}
+	}
+	if p.PinnedTenants == nil {
+		p.PinnedTenants = []string{}
 	}
 	if p.CustomTenants == nil {
 		p.CustomTenants = []string{}
@@ -435,6 +441,51 @@ func (s *Store) UnpinTopic(profileID, topic string) error {
 			}
 			return nil
 		}
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// PinTenant adds a tenant to the profile's pinned list (if not already pinned)
+// so it sorts to the top of the sidebar tree.
+func (s *Store) PinTenant(profileID, tenant string) error {
+	tenant = strings.TrimSpace(tenant)
+	if tenant == "" {
+		return apperr.Required("tenant")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		for _, t := range s.data.Profiles[i].PinnedTenants {
+			if t == tenant {
+				return nil
+			}
+		}
+		s.data.Profiles[i].PinnedTenants = append(s.data.Profiles[i].PinnedTenants, tenant)
+		return s.save()
+	}
+	return apperr.NotFound("profile", profileID)
+}
+
+// UnpinTenant removes a tenant from the profile's pinned list.
+func (s *Store) UnpinTenant(profileID, tenant string) error {
+	tenant = strings.TrimSpace(tenant)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID != profileID {
+			continue
+		}
+		pinned := s.data.Profiles[i].PinnedTenants
+		for k, t := range pinned {
+			if t == tenant {
+				s.data.Profiles[i].PinnedTenants = append(pinned[:k], pinned[k+1:]...)
+				return s.save()
+			}
+		}
+		return nil
 	}
 	return apperr.NotFound("profile", profileID)
 }
