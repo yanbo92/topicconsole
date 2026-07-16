@@ -8,7 +8,7 @@
       "command": "wails dev",
       "cwd": "${workspaceFolder}",
       "env": {
-        "PATH": "${env:HOME}/.local/bin:${env:PATH}"
+        "PATH": "${env:HOME}/go/bin:${env:HOME}/.local/bin:${env:PATH}"
       }
     }
   ]
