@@ -1,6 +1,6 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
-        harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke \
+        harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
         pulsar-go-smoke pulsar-token-up pulsar-token-bootstrap \
         pulsar-token-smoke pulsar-token-go-smoke pulsar-token-down \
         pulsar-token-clean generate clean help
@@ -70,6 +70,9 @@ pulsar-bootstrap: ## Create local Pulsar tenant/namespace/topic
 
 pulsar-smoke: ## Produce and consume one message on local Pulsar
 	./scripts/pulsar-local.sh smoke
+
+pulsar-seed: ## Create persistent demo data for local Pulsar UI testing
+	./scripts/pulsar-local.sh seed
 
 pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
 	PULSARDESK_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1

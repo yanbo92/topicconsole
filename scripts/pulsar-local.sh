@@ -9,6 +9,7 @@ TENANT="${PULSAR_TENANT:-codex}"
 NAMESPACE="${PULSAR_NAMESPACE:-default}"
 TOPIC_NAME="${PULSAR_TOPIC:-smoke}"
 TOPIC="persistent://$TENANT/$NAMESPACE/$TOPIC_NAME"
+DEMO_TOPIC="persistent://public/default/pulsardesk-demo"
 
 compose() {
   docker compose -p pulsardesk -f "$COMPOSE_FILE" "$@"
@@ -99,6 +100,23 @@ smoke() {
   echo "Pulsar smoke OK: $payload"
 }
 
+seed() {
+  bootstrap
+
+  if exec_pulsar bin/pulsar-admin topics list public/default | grep -Fxq "$DEMO_TOPIC"; then
+    echo "Pulsar demo topic already exists: $DEMO_TOPIC"
+    return 0
+  fi
+
+  exec_pulsar bin/pulsar-admin topics create "$DEMO_TOPIC"
+  for sequence in 1 2 3; do
+    payload="{\"event\":\"pulsardesk-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
+    exec_pulsar bin/pulsar-client produce "$DEMO_TOPIC" -m "$payload" -n 1 >/dev/null
+  done
+
+  echo "Pulsar demo data ready: $DEMO_TOPIC"
+}
+
 case "${1:-}" in
   up)
     compose up -d
@@ -109,6 +127,9 @@ case "${1:-}" in
     ;;
   smoke)
     smoke
+    ;;
+  seed)
+    seed
     ;;
   logs)
     compose logs -f "$SERVICE"
@@ -127,6 +148,7 @@ Commands:
   up          Start local Pulsar standalone and wait until admin is ready
   bootstrap   Create tenant, namespace, and smoke topic
   smoke       Produce and consume one smoke message
+  seed        Create a persistent demo topic with sample messages
   logs        Follow Pulsar container logs
   down        Stop local Pulsar container
   clean       Stop local Pulsar and remove its Docker volume

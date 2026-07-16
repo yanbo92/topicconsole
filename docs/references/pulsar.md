@@ -16,6 +16,7 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Start local standalone: `make pulsar-up`
 - Create smoke resources: `make pulsar-bootstrap`
 - Produce and consume one smoke message on a temporary topic: `make pulsar-smoke`
+- Create persistent demo data for UI testing: `make pulsar-seed`
 - Run Go client smoke test against local standalone: `make pulsar-go-smoke`
 - Start token-auth local standalone: `make pulsar-token-up`
 - Produce and consume one smoke message with token auth: `make pulsar-token-smoke`
@@ -29,6 +30,10 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Create namespace: `bin/pulsar-admin namespaces create codex/default`
 - Create topic: `bin/pulsar-admin topics create persistent://codex/default/smoke`
 - List topics: `bin/pulsar-admin topics list codex/default`
+
+`make pulsar-seed` creates `persistent://public/default/pulsardesk-demo` with
+sample messages. It is idempotent and leaves the topic available for browsing
+in the desktop app.
 
 ## Admin REST API
 

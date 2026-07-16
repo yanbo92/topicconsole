@@ -30,5 +30,5 @@ This repo supports a browser-based smoke test path for Codex through Wails dev m
 - For harness-oriented self-checks after frontend, Wails API, or docs changes, prefer `make dev` plus the in-app browser on `http://localhost:34115/`.
 - For backend-only or non-visual changes, `make verify` is usually enough.
 - For Wails API changes, run `make generate` first, then re-run the browser smoke path.
-- For Pulsar-backed integration work, run `make pulsar-smoke` before testing the app UI against local Pulsar.
+- For Pulsar-backed UI work, run `make pulsar-seed` before testing the app against local Pulsar. Run `make pulsar-smoke` when the produce/consume path also needs verification.
 - For Go Pulsar client integration work, run `make pulsar-go-smoke`.
