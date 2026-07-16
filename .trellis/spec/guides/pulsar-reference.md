@@ -60,6 +60,12 @@ in the desktop app.
 - Message send: `producer.Send(ctx, &pulsar.ProducerMessage{Payload: []byte("hello")})`
 - Reader creation: `client.CreateReader(pulsar.ReaderOptions{Topic: topic, StartMessageID: pulsar.EarliestMessageID()})`
 
+## External References
+
+- Wails v2 docs: <https://wails.io>
+- Wails config schema used by `wails.json`: <https://wails.io/docs/reference/project-config>
+- Apache Pulsar Go client: <https://github.com/apache/pulsar-client-go>
+
 ## Source Links
 
 - Apache Pulsar Docker image: <https://hub.docker.com/r/apachepulsar/pulsar>

@@ -1,34 +1,52 @@
-# Thinking Guides
+# Guides
 
-> **Purpose**: Expand your thinking to catch things you might not have considered.
-
----
-
-## Why Thinking Guides?
-
-**Most bugs and tech debt come from "didn't think of that"**, not from lack of skill:
-
-- Didn't think about what happens at layer boundaries → cross-layer bugs
-- Didn't think about code patterns repeating → duplicated code everywhere
-- Didn't think about edge cases → runtime errors
-- Didn't think about future maintainers → unreadable code
-
-These guides help you **ask the right questions before coding**.
+> **Purpose**: Cross-cutting knowledge that steers implementation across packages and layers.
+> Start here, then follow links into the package specs (`../frontend/`, `../backend/`).
 
 ---
 
-## Available Guides
+## Suggested Read Order
 
-| Guide | Purpose | When to Use |
-|-------|---------|-------------|
-| [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md) | Identify patterns and reduce duplication | When you notice repeated patterns |
-| [Cross-Layer Thinking Guide](./cross-layer-thinking-guide.md) | Think through data flow across layers | Features spanning multiple layers |
+1. [Core Beliefs](./core-beliefs.md) — operating principles and architecture taste (the anchor)
+2. [Product Sense](./product-sense.md) — product principles that steer implementation choices
+3. [Core Experience](./core-experience.md) — core user flows and product guardrails
+4. [Security Guidelines](./security-guidelines.md) — secret handling and security-sensitive behavior
+5. [Reliability Guidelines](./reliability-guidelines.md) — runtime stability expectations and invariants
+6. Frontend package: [`../frontend/index.md`](../frontend/index.md) — frontend structure and editing rules
+7. [Self-test Guide](./self-test-guide.md) — browser-driven smoke test workflow
+8. [Quality Scorecard](./quality-scorecard.md) — honest maturity scorecard (living status)
+9. [Pulsar Reference](./pulsar-reference.md) — local Pulsar commands, REST API, Go client
+10. [Execution Plans](./execution-plans.md) — where durable multi-session work lives now
+11. Thinking guides: [Code Reuse](./code-reuse-thinking-guide.md) · [Cross-Layer](./cross-layer-thinking-guide.md)
 
 ---
 
-## Quick Reference: Thinking Triggers
+## All Guides
 
-### When to Think About Cross-Layer Issues
+| Guide | Purpose |
+|-------|---------|
+| [Core Beliefs](./core-beliefs.md) | Agent-facing operating principles and architecture taste |
+| [Product Sense](./product-sense.md) | Product principles that steer implementation choices |
+| [Core Experience](./core-experience.md) | Core user flows and product guardrails for the desktop client |
+| [Security Guidelines](./security-guidelines.md) | Secret handling and security-sensitive behavior |
+| [Reliability Guidelines](./reliability-guidelines.md) | Runtime stability expectations and current safeguards |
+| [Self-test Guide](./self-test-guide.md) | Browser-driven smoke test workflow through Wails dev mode |
+| [Quality Scorecard](./quality-scorecard.md) | Honest scorecard of harness and testing maturity |
+| [Pulsar Reference](./pulsar-reference.md) | External Pulsar facts: local standalone, commands, REST, Go client |
+| [Execution Plans](./execution-plans.md) | When durable multi-session work needs a plan, and where it lives |
+| [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md) | Identify patterns and reduce duplication |
+| [Cross-Layer Thinking Guide](./cross-layer-thinking-guide.md) | Think through data flow across layers |
+
+---
+
+## Thinking Guides
+
+**Most bugs and tech debt come from "didn't think of that"**, not from lack of skill. The two
+thinking guides below help you ask the right questions before coding.
+
+### Quick Reference: Thinking Triggers
+
+#### When to think about cross-layer issues
 
 - [ ] Feature touches 3+ layers (API, Service, Component, Database)
 - [ ] Data format changes between layers
@@ -39,7 +57,7 @@ These guides help you **ask the right questions before coding**.
 
 → Read [Cross-Layer Thinking Guide](./cross-layer-thinking-guide.md)
 
-### When to Think About Code Reuse
+#### When to think about code reuse
 
 - [ ] You're writing similar code to something that exists
 - [ ] You see the same pattern repeated 3+ times
@@ -51,28 +69,11 @@ These guides help you **ask the right questions before coding**.
 
 → Read [Code Reuse Thinking Guide](./code-reuse-thinking-guide.md)
 
-### When Verifying AI Cross-Review Results
-
-- [ ] Reviewer claims "user input can be malicious" → Check the actual data source (internal manifest? user config? external API?)
-- [ ] Reviewer flags "missing validation" → Is the data from a trusted internal source?
-- [ ] Reviewer says "behavior change" → Read the code comments — is it intentional design?
-- [ ] Reviewer identifies a "bug" in test → Mentally delete the feature being tested — does the test still pass? If yes → tautological test
-
-**Common AI reviewer false-positive patterns**:
-1. **Trust boundary confusion**: Treating internal data (bundled JSON manifests) as untrusted external input
-2. **Ignoring design comments**: Flagging intentional behavior documented in code comments as bugs
-3. **Variable misreading**: Not tracing a variable to its actual definition (e.g., Map keyed by path vs name)
-
-**Verification rule**: Every CRITICAL/WARNING finding must be verified against the actual code before prioritizing. Budget ~35% false-positive rate for AI reviews.
-
----
-
-## Pre-Modification Rule (CRITICAL)
+### Pre-Modification Rule (CRITICAL)
 
 > **Before changing ANY value, ALWAYS search first!**
 
 ```bash
-# Search for the value you're about to change
 grep -r "value_to_change" .
 ```
 
@@ -82,16 +83,8 @@ This single habit prevents most "forgot to update X" bugs.
 
 ## How to Use This Directory
 
-1. **Before coding**: Skim the relevant thinking guide
-2. **During coding**: If something feels repetitive or complex, check the guides
-3. **After bugs**: Add new insights to the relevant guide (learn from mistakes)
-
----
-
-## Contributing
-
-Found a new "didn't think of that" moment? Add it to the relevant guide.
-
----
+1. **Before coding**: skim the relevant guide from the read order above.
+2. **During coding**: if something feels repetitive or complex, check the thinking guides.
+3. **After bugs**: add new insights to the relevant guide (learn from mistakes).
 
 **Core Principle**: 30 minutes of thinking saves 3 hours of debugging.

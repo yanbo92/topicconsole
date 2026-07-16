@@ -31,7 +31,7 @@
 - Preserve the current alias scheme from `frontend/vite.config.ts` and `frontend/tsconfig.json`.
 - Treat `frontend/wailsjs/` as derived output. Fix the Go source of truth, then regenerate.
 - Keep Pulsar terms aligned with common Pulsar Chinese usage: topic = 主题, subscription = 订阅, tenant = 租户, namespace = 命名空间, producer = 生产者, consumer = 消费者.
-- For Codex browser smoke checks, use the documented Wails browser path in [SELF_TEST.md](SELF_TEST.md).
+- For Codex browser smoke checks, use the documented Wails browser path in the [Self-test guide](../guides/self-test-guide.md).
 
 ## Browser Smoke Mode
 
@@ -97,3 +97,7 @@
 - There is no dedicated frontend interaction test suite yet.
 - The app does not use a real route library today; view switching is local state.
 - Browser-driven smoke checks are repeatable through `make dev`, but they are still manual.
+
+## Related
+
+- [Avro Local Schema Settings UI](./avro-local-schema-ui.md) — V1 UI contract for editing local `.avsc` schema mappings in `Edit Config`.

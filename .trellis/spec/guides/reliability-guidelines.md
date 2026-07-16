@@ -25,7 +25,7 @@
 - Backend verification: `make check`
 - Full local verification: `make verify`
 - Harness structure verification: `make harness-check`
-- Browser smoke verification: follow [SELF_TEST.md](SELF_TEST.md) with `make dev`
+- Browser smoke verification: follow the [Self-test guide](./self-test-guide.md) with `make dev`
 
 ## Known Gaps
 

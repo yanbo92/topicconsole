@@ -62,7 +62,7 @@
 ## Common Change Routing
 
 - Add or change a Wails API method: `app.go`, related `internal/*`, then `make generate`.
-- Change profile storage or secret handling: `internal/profile/`, `internal/config/`, then update `docs/SECURITY.md`.
-- Change Pulsar runtime behavior: `internal/pulsar*`, `internal/stream/`, `internal/search/`, then update `docs/RELIABILITY.md`.
+- Change profile storage or secret handling: `internal/profile/`, `internal/config/`, then update `.trellis/spec/guides/security-guidelines.md`.
+- Change Pulsar runtime behavior: `internal/pulsar*`, `internal/stream/`, `internal/search/`, then update `.trellis/spec/guides/reliability-guidelines.md`.
 - Change settings workflows: `frontend/src/pages/settings/`, relevant `features/broker-connect/`, maybe `entities/profile/`.
 - Change stream UI behavior: `frontend/src/widgets/stream-pane/`, `entities/message/`, and session stores.

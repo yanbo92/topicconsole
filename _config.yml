@@ -19,7 +19,6 @@ exclude:
   - wails.json
   - node_modules/
   - vendor/
-  - docs/
   - .github/
   - .gitignore
   - CLAUDE.md
