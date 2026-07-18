@@ -38,6 +38,14 @@
 - `make dev` starts Wails dev mode and prints the browser-capable endpoint `http://localhost:34115/`.
 - Use that `34115` endpoint for Codex browser tests, not the raw Vite watcher port.
 - The `34115` endpoint is wired through Wails and can call bound Go methods from the browser session.
+
+## Connector Source Editor
+
+- Keep connector source management separate from the discovery run/import dialog and open it from Settings.
+- Load Monaco lazily and configure its editor worker from the locally installed package. Do not allow `@monaco-editor/react` to fall back to a CDN loader.
+- Treat backend validation as authoritative. Debounce requests, ignore stale revisions, and render returned diagnostics both as Monaco markers and readable text.
+- During save or restore, make the editor and navigation immutable so a completed mutation cannot overwrite newer unsaved text.
+- Require explicit confirmation before closing, switching files, or restoring defaults when the action would discard a dirty source.
 - Real native shell behavior still requires testing the desktop app itself.
 
 ## High-Value Files
