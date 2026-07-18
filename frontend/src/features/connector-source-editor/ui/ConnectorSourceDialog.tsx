@@ -120,7 +120,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
       setSource(next.source)
       setSavedSource(next.source)
     } catch (err) {
-      toast.error(t('Failed to read connector source'), { description: String(err) })
+      toast.error(t('Failed to read connector definition file'), { description: String(err) })
     } finally {
       if (revision === revisionRef.current) setLoadingSource(false)
     }
@@ -145,7 +145,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
         setValidatedRevision(-1)
       }
     } catch (err) {
-      toast.error(t('Failed to load connector sources'), { description: String(err) })
+      toast.error(t('Failed to load connector definitions'), { description: String(err) })
     } finally {
       setLoadingList(false)
     }
@@ -228,9 +228,9 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
       await SaveDiscoveryConnectorSource({ filename: selectedFilename, source })
       setSavedSource(source)
       await loadSources(selectedFilename)
-      toast.success(t('Connector source saved'))
+      toast.success(t('Connector definition saved'))
     } catch (err) {
-      toast.error(t('Failed to save connector source'), { description: String(err) })
+      toast.error(t('Failed to save connector definition'), { description: String(err) })
     } finally {
       setSaving(false)
     }
@@ -242,9 +242,9 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
     try {
       await RestoreDiscoveryConnectorSource(selectedInfo.filename)
       await loadSources(selectedInfo.filename)
-      toast.success(t('Connector source restored'))
+      toast.success(t('Connector definition restored'))
     } catch (err) {
-      toast.error(t('Failed to restore connector source'), { description: String(err) })
+      toast.error(t('Failed to restore connector definition'), { description: String(err) })
     } finally {
       setRestoring(false)
     }
@@ -257,16 +257,16 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
       <Dialog open={open} onOpenChange={(next) => { if (!next) requestClose() }}>
         <DialogContent className="flex h-[min(840px,94vh)] max-w-6xl flex-col gap-3 overflow-hidden p-4">
           <DialogHeader className="shrink-0 pr-8">
-            <DialogTitle className="text-base">{t('Discovery Connectors')}</DialogTitle>
+            <DialogTitle className="text-base">{t('Connector Definitions')}</DialogTitle>
             <DialogDescription className="text-xs">
-              {t('Edit the local HCL sources used to discover Pulsar environments.')}
+              {t('Edit the local HCL definitions used by discovery connectors.')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex min-h-0 flex-1 overflow-hidden rounded-md border border-border">
             <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-muted/20">
               <div className="border-b border-border px-3 py-2 text-xs font-medium">
-                {t('Source files')}
+                {t('Definition files')}
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto p-2">
                 {loadingList && sources.length === 0 ? (
@@ -275,7 +275,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
                     {t('Loading...')}
                   </div>
                 ) : sources.length === 0 ? (
-                  <p className="px-2 py-3 text-xs text-muted-foreground">{t('No connector sources found.')}</p>
+                  <p className="px-2 py-3 text-xs text-muted-foreground">{t('No connector definitions found.')}</p>
                 ) : sources.map((item) => (
                   <button
                     key={item.filename}
@@ -313,7 +313,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
               <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-3 py-2">
                 <div className="flex min-w-0 items-center gap-2">
                   <FileCode2 className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="truncate text-sm font-medium">{selectedFilename || t('No source selected')}</span>
+                  <span className="truncate text-sm font-medium">{selectedFilename || t('No definition selected')}</span>
                   {dirty && <Badge variant="outline" className="px-1.5 py-0 text-[10px]">{t('Unsaved')}</Badge>}
                 </div>
                 <span className="shrink-0 text-[10px] text-muted-foreground">HCL</span>
@@ -321,7 +321,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
 
               <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{t('Connectors are trusted configuration and can execute remote shell commands over SSH.')}</span>
+                <span>{t('Connector definitions can execute remote shell commands over SSH. Only use trusted definitions.')}</span>
               </div>
 
               <div className="relative min-h-0 flex-1 bg-[#fffffe] dark:bg-[#1e1e1e]">
@@ -350,7 +350,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
                   />
                 ) : (
                   <div className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                    {t('No source selected')}
+                    {t('No definition selected')}
                   </div>
                 )}
               </div>
@@ -365,9 +365,9 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
                       : validating
                         ? t('Validating...')
                         : validation?.valid
-                          ? t('Valid connector source')
+                          ? t('Valid connector definition')
                           : validation
-                            ? t('Connector source has errors')
+                            ? t('Connector definition has errors')
                             : ''}
                   </span>
                 </div>
@@ -409,7 +409,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
               disabled={!selectedInfo?.bundled || restoring || saving}
             >
               {restoring ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-              {t('Restore Default')}
+              {t('Restore Bundled')}
             </Button>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" size="sm" onClick={requestClose} disabled={mutating}>{t('Close')}</Button>
@@ -441,12 +441,12 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              {pendingAction?.type === 'restore' ? t('Restore connector default?') : t('Discard unsaved changes?')}
+              {pendingAction?.type === 'restore' ? t('Restore bundled version?') : t('Discard unsaved changes?')}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {pendingAction?.type === 'restore'
-                ? t('This replaces the selected connector source with the bundled version and reloads it immediately.')
-                : t('Your unsaved connector source changes will be lost.')}
+                ? t('This replaces the selected connector definition file with the bundled version and reloads it immediately.')
+                : t('Your unsaved connector definition changes will be lost.')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -456,7 +456,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
               disabled={restoring}
               onClick={() => void confirmPendingAction()}
             >
-              {pendingAction?.type === 'restore' ? t('Restore Default') : t('Discard')}
+              {pendingAction?.type === 'restore' ? t('Restore Bundled') : t('Discard')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

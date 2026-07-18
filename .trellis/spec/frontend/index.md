@@ -39,13 +39,16 @@
 - Use that `34115` endpoint for Codex browser tests, not the raw Vite watcher port.
 - The `34115` endpoint is wired through Wails and can call bound Go methods from the browser session.
 
-## Connector Source Editor
+## Connector Definition Editor
 
-- Keep connector source management separate from the discovery run/import dialog and open it from Settings.
+- Keep connector definition management separate from the discovery run/import dialog and open it from Settings.
+- Use these user-facing terms: `Discovery Connector` / `环境连接器`, `Connection Config` / `连接配置`, `Connector Definition` / `环境连接器定义`, and `Bundled Version` / `内置版本`. Internal `Profile` and `ConnectorSource` names remain implementation details.
+- Keep workflow actions concise: `Environment Import → Run → Save` / `环境导入 → 运行 → 保存` and `Environment Update → Rerun → Apply` / `环境更新 → 重新运行 → 应用`. Put complete object and mechanism names in the surrounding description instead of every button.
+- Translate known connector input identifiers and backend status/diff values only at render time. Preserve raw contract values for logic, and show unknown custom input identifiers unchanged.
 - Load Monaco lazily and configure its editor worker from the locally installed package. Do not allow `@monaco-editor/react` to fall back to a CDN loader.
 - Treat backend validation as authoritative. Debounce requests, ignore stale revisions, and render returned diagnostics both as Monaco markers and readable text.
 - During save or restore, make the editor and navigation immutable so a completed mutation cannot overwrite newer unsaved text.
-- Require explicit confirmation before closing, switching files, or restoring defaults when the action would discard a dirty source.
+- Require explicit confirmation before closing, switching files, or restoring the bundled version when the action would discard a dirty definition.
 - Real native shell behavior still requires testing the desktop app itself.
 
 ## High-Value Files
