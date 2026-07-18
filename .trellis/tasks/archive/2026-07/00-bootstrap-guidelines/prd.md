@@ -19,10 +19,13 @@ the rest conversationally.
 
 ---
 
-## Status (update the checkboxes as you complete each item)
+## Resolution
 
-- [ ] Fill backend guidelines
-- [ ] Add code examples
+- [x] Reviewed the generated bootstrap scope against the current repository.
+- [x] Moved the remaining backend guideline and real-code-example work into
+      `07-17-spec-distillation`.
+- [x] Retired this generated task as a duplicate; it was superseded, not implemented
+      independently.
 
 ---
 
