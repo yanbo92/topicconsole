@@ -13,15 +13,22 @@ Created by the docs→.trellis migration (`.trellis/tasks/07-17-docs-to-trellis-
 task relocated all `docs/` content into `.trellis/` verbatim. Relocation is complete; this task
 does the **distillation** that relocation deliberately did not.
 
-## Current gaps (from the migration's design assessment)
+On 2026-07-19 this task also absorbed the remaining scope of the generated
+`00-bootstrap-guidelines` task. Backend guideline bootstrapping and spec distillation are one
+deliverable; they should not be tracked twice.
 
-1. **frontend** — `spec/frontend/index.md` is a monolithic file (Directory Roles / Editing Rules /
-   Read-Only Display Mode / Discovery Model / Shell Navigation / High-Value Files all in one).
-   Violates 低耦合. It is also mostly descriptive; the normative parts lack good/bad code examples.
-2. **backend** — `spec/backend/` has 5 placeholder files, all "To fill": `directory-structure`,
-   `database-guidelines`, `error-handling`, `quality-guidelines`, `logging-guidelines`. No real
-   patterns from `internal/*` are captured yet. This is the biggest gap.
-3. **guides** — cross-cutting guides are acceptable as-is; lower priority.
+## Current Gaps (revalidated 2026-07-19)
+
+1. **frontend** — `.trellis/spec/frontend/index.md` is still a monolithic file (Directory Roles /
+   Editing Rules / Read-Only Display Mode / Discovery Model / Shell Navigation / High-Value Files
+   all in one). Violates 低耦合. It is also mostly descriptive; the normative parts lack good/bad
+   code examples.
+2. **backend** — `.trellis/spec/backend/index.md` still marks 5 files "To fill":
+   `directory-structure`, `database-guidelines`, `error-handling`, `quality-guidelines`,
+   `logging-guidelines`. No real patterns from `internal/*` are captured yet. This is the biggest
+   gap.
+3. **guides** — cross-cutting guides are acceptable as-is and are outside this task unless a
+   link must change because a spec file moved.
 
 ## Requirements
 
