@@ -17,6 +17,15 @@ on:
           - darwin-arm64
           - linux-amd64
           - all
+      windows_package:
+        description: Windows package output (applies to windows-amd64 and all)
+        required: true
+        default: both
+        type: choice
+        options:
+          - exe
+          - installer
+          - both
 
 jobs:
   select-targets:
@@ -61,6 +70,8 @@ jobs:
 
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.platform }}
+    env:
+      WINDOWS_PACKAGE: ${{ inputs.windows_package || 'both' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -101,8 +112,14 @@ jobs:
         env:
           CGO_ENABLED: '1'
 
+      - name: Build (Windows — executable only)
+        if: runner.os == 'Windows' && env.WINDOWS_PACKAGE == 'exe'
+        run: wails build -platform ${{ matrix.platform }} -clean -ldflags "-X main.Version=${{ github.ref_name }}"
+        env:
+          CGO_ENABLED: '1'
+
       - name: Build (Windows — with NSIS installer)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.WINDOWS_PACKAGE != 'exe'
         run: wails build -platform ${{ matrix.platform }} -nsis -clean -ldflags "-X main.Version=${{ github.ref_name }}"
         env:
           CGO_ENABLED: '1'
@@ -137,14 +154,14 @@ jobs:
           path: ${{ matrix.artifact }}.zip
 
       - name: Upload artifact (Windows — exe)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.WINDOWS_PACKAGE != 'installer'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: build/bin/pulsardesk.exe
 
       - name: Upload artifact (Windows — installer)
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.WINDOWS_PACKAGE != 'exe'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}-installer
