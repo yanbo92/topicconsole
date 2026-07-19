@@ -48,7 +48,7 @@ The site must present PulsarDesk as a lightweight Apache Pulsar desktop client, 
 
 The first homepage includes:
 
-1. PulsarDesk name, category statement, status/version-stage badge, and primary download CTA.
+1. PulsarDesk name, category statement, and primary download CTA.
 2. A real PulsarDesk application image or screenshot; no broken or inherited kafkalet imagery.
 3. Three to five outcome-focused differentiators, including observer mode and the lightweight no-Docker/no-JVM model.
 4. A concise workflow section covering connect, inspect/observe, search or consume, and export/produce where appropriate.

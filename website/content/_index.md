@@ -10,94 +10,122 @@ locale: en_US
 {{< pulsardesk/hero-container
   image="images/pulsardesk-window.png"
   imageTitle="PulsarDesk browsing topics and inspecting Pulsar messages"
-  class="hero-layout"
+  class="hero-stage"
 >}}
 
-{{< hextra/hero-badge link="https://github.com/yanbo92/pulsardesk/releases" >}}
-  <span class="status-dot"></span>
-  <span>v0.1.x · early and actively developed</span>
-{{< /hextra/hero-badge >}}
+<div class="hero-kicker"><span class="status-dot"></span> Open-source Apache Pulsar desktop client</div>
 
 <div class="hero-copy">
 {{< hextra/hero-headline >}}
-  See what is happening in Apache Pulsar—without bringing a platform with you.
+  Your Pulsar topics<br />and messages,<br />finally within reach.
 {{< /hextra/hero-headline >}}
 </div>
 
 <div class="hero-subtitle">
 {{< hextra/hero-subtitle >}}
-  PulsarDesk is a lightweight desktop client for connecting directly to brokers, observing messages without a durable subscription, searching history, exporting data, and handling focused admin work.
+  Connect directly. Browse every namespace. Observe live traffic without creating a durable subscription—and get to the message that matters.
 {{< /hextra/hero-subtitle >}}
 </div>
 
-<div class="hero-actions">
-  {{< hextra/hero-button text="Download from Releases" link="https://github.com/yanbo92/pulsardesk/releases" >}}
-  <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk">View on GitHub</a>
+<div class="hero-actions centered-actions">
+  {{< hextra/hero-button text="Download PulsarDesk" link="https://github.com/yanbo92/pulsardesk/releases" >}}
+  <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk">View source on GitHub</a>
 </div>
 
-<p class="hero-note">macOS · Windows · Linux · AGPL-3.0</p>
+<p class="hero-note">Free · Open source · macOS · Windows · Linux · No companion server</p>
 
 {{< /pulsardesk/hero-container >}}
 
-<section class="section-block" aria-labelledby="why-pulsardesk">
-  <p class="eyebrow">Why PulsarDesk</p>
-  <h2 id="why-pulsardesk">A direct view into Pulsar, with less operational weight.</h2>
-  <p class="section-lede">Run a native desktop app, connect with your own Pulsar service and admin URLs, and stay close to the messages and resources you are debugging.</p>
+<div class="proof-strip" aria-label="PulsarDesk product principles">
+  <span><strong>Direct</strong> broker and admin connections</span>
+  <span><strong>Local</strong> credentials stay on your machine</span>
+  <span><strong>Lightweight</strong> no Docker or JVM required</span>
+</div>
+
+<section class="story-intro" aria-labelledby="product-story">
+  <p class="eyebrow">One focused workspace</p>
+  <h2 id="product-story">From “is anything arriving?” to the exact payload, without changing tools.</h2>
 </section>
 
-{{< hextra/feature-grid cols="2" >}}
-  {{< hextra/feature-card
-    title="Observe without a durable subscription"
-    subtitle="Reader-backed observer mode lets you inspect a topic without creating a durable subscription cursor."
-    icon="eye"
-  >}}
-  {{< hextra/feature-card
-    title="No Docker, JVM, or cloud account"
-    subtitle="A self-contained desktop application starts quickly and does not require a companion server."
-    icon="lightning-bolt"
-  >}}
-  {{< hextra/feature-card
-    title="Connect directly"
-    subtitle="Use Pulsar service and admin endpoints, discover tenants and namespaces live, and keep credentials local."
-    icon="link"
-  >}}
-  {{< hextra/feature-card
-    title="Inspect, search, export, administer"
-    subtitle="Stream and filter messages, search from the beginning, export JSON or CSV, produce test messages, and perform focused topic operations."
-    icon="search"
-  >}}
-{{< /hextra/feature-grid >}}
-
-<section class="section-block workflow" aria-labelledby="workflow-heading">
-  <p class="eyebrow">A focused workflow</p>
-  <h2 id="workflow-heading">From connection to evidence in four steps.</h2>
-  <div class="workflow-grid">
-    <article><span>01</span><h3>Connect</h3><p>Add Pulsar service and admin URLs, choose credentials, and test before saving.</p></article>
-    <article><span>02</span><h3>Browse</h3><p>Discover tenants, namespaces, topics, subscriptions, and namespace activity.</p></article>
-    <article><span>03</span><h3>Observe or search</h3><p>Read live traffic without a durable cursor, or scan history with bounded filters.</p></article>
-    <article><span>04</span><h3>Inspect and act</h3><p>Open message details, export results, produce a test message, or run an explicit admin action.</p></article>
+<section class="story-row" aria-labelledby="browse-heading">
+  <div class="story-copy">
+    <span class="story-number">01</span>
+    <p class="eyebrow">Navigate the cluster</p>
+    <h2 id="browse-heading">See Pulsar the way it is organized.</h2>
+    <p>Connect with your service and admin URLs, then move through tenants, namespaces, topics, partitions, and subscriptions from one desktop workspace.</p>
+    <ul class="check-list">
+      <li>Test connections before saving</li>
+      <li>Discover resources from the live cluster</li>
+      <li>Keep multiple environments close at hand</li>
+    </ul>
+  </div>
+  <div class="product-panel cluster-panel" aria-hidden="true">
+    <div class="panel-toolbar"><i></i><i></i><i></i><span>production-pulsar</span></div>
+    <div class="cluster-tree">
+      <div><span>▾</span><strong>public</strong></div>
+      <div class="tree-child"><span>▾</span>default</div>
+      <div class="tree-child active"><span>●</span>persistent/orders</div>
+      <div class="tree-child"><span>●</span>persistent/payments</div>
+      <div><span>▸</span><strong>platform</strong></div>
+    </div>
   </div>
 </section>
 
-<section class="section-block trust-grid" aria-labelledby="built-for-desktop">
-  <div>
-    <p class="eyebrow">Built for the desktop</p>
-    <h2 id="built-for-desktop">One project, three operating systems.</h2>
-    <p>Download current builds for Apple Silicon and Intel macOS, Windows amd64, and Linux amd64 from GitHub Releases.</p>
-    <a href="https://github.com/yanbo92/pulsardesk/releases">See available downloads →</a>
+<section class="story-row reverse" aria-labelledby="observe-heading">
+  <div class="story-copy">
+    <span class="story-number">02</span>
+    <p class="eyebrow">Observe safely</p>
+    <h2 id="observe-heading">Watch live messages. Leave no durable cursor behind.</h2>
+    <p>Reader-backed observer mode gives you a low-impact path for incident checks and development: inspect new traffic without creating a durable subscription.</p>
+    <div class="callout"><strong>Observer mode</strong><span>Designed for looking first, before you decide to consume or administer.</span></div>
   </div>
+  <div class="product-panel stream-panel" aria-hidden="true">
+    <div class="panel-toolbar"><i></i><i></i><i></i><span>orders · live</span></div>
+    <div class="stream-status"><span class="live-dot"></span> Observing</div>
+    <div class="message-row"><b>12:42:08.314</b><code>order.created</code><span>1.2 KB</span></div>
+    <div class="message-row selected"><b>12:42:08.126</b><code>payment.authorized</code><span>864 B</span></div>
+    <div class="message-row"><b>12:42:07.982</b><code>inventory.reserved</code><span>932 B</span></div>
+    <pre>{ "orderId": "PD-1042", "status": "authorized" }</pre>
+  </div>
+</section>
+
+<section class="story-row" aria-labelledby="search-heading">
+  <div class="story-copy">
+    <span class="story-number">03</span>
+    <p class="eyebrow">Find the evidence</p>
+    <h2 id="search-heading">Search history, inspect details, export what you found.</h2>
+    <p>Scan from the beginning with bounded filters, open message metadata and payloads side by side, then export results as JSON or CSV for the next step in your investigation.</p>
+    <ul class="check-list">
+      <li>Filter by keys, properties, and payload text</li>
+      <li>Inspect metadata and content together</li>
+      <li>Produce test messages and run explicit admin actions</li>
+    </ul>
+  </div>
+  <div class="product-panel search-panel" aria-hidden="true">
+    <div class="search-box"><span>⌕</span> orderId = PD-1042 <kbd>Search</kbd></div>
+    <div class="result-count">3 messages found</div>
+    <div class="result-card"><strong>order.created</strong><span>key: PD-1042</span><small>12:40:11</small></div>
+    <div class="result-card"><strong>payment.authorized</strong><span>key: PD-1042</span><small>12:41:02</small></div>
+    <div class="result-card"><strong>order.completed</strong><span>key: PD-1042</span><small>12:42:08</small></div>
+  </div>
+</section>
+
+<section class="boundary-section" aria-labelledby="boundary-heading">
   <div>
-    <p class="eyebrow">Open source</p>
-    <h2>Inspect the tool you use to inspect your streams.</h2>
-    <p>PulsarDesk is licensed under AGPL-3.0. Source, issues, release history, and contribution paths stay public on GitHub.</p>
-    <a href="https://github.com/yanbo92/pulsardesk/blob/main/LICENSE">Read the license →</a>
+    <p class="eyebrow">A desktop tool, not another platform</p>
+    <h2 id="boundary-heading">Your connection goes from your machine to your Pulsar environment.</h2>
+  </div>
+  <div class="boundary-points">
+    <article><strong>01</strong><h3>Bring your endpoints</h3><p>Use the Pulsar service and admin URLs you already operate.</p></article>
+    <article><strong>02</strong><h3>Keep credentials local</h3><p>No hosted control plane or PulsarDesk account sits in the middle.</p></article>
+    <article><strong>03</strong><h3>Start in read mode</h3><p>Observe first; producing and administration remain explicit actions.</p></article>
   </div>
 </section>
 
 <section class="final-cta" aria-labelledby="download-heading">
-  <p class="eyebrow">Ready when your topic is not</p>
-  <h2 id="download-heading">Download PulsarDesk and start with the safe read path.</h2>
-  <p>Early software, actively developed. Try it with your Pulsar environment and tell us where the workflow gets in your way.</p>
+  <p class="eyebrow">Early, open, and actively developed</p>
+  <h2 id="download-heading">Put a clear window on your Pulsar cluster.</h2>
+  <p>Download current builds for Apple Silicon and Intel macOS, Windows amd64, and Linux amd64. Source and issue tracking stay public under AGPL-3.0.</p>
   <div class="hero-actions centered-actions">
     {{< hextra/hero-button text="Open GitHub Releases" link="https://github.com/yanbo92/pulsardesk/releases" >}}
     <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk/issues">Feedback and issues</a>

@@ -65,17 +65,16 @@ Use Hextra's `layout: hextra-home` with its hero and feature shortcodes. Avoid r
 
 The homepage content order is:
 
-1. Status badge: early `v0.1.x` project.
-2. Hero: PulsarDesk name, one-sentence Apache Pulsar desktop-client definition, download CTA, GitHub CTA.
-3. Real product image showing the current application.
-4. Differentiator grid:
+1. Hero: PulsarDesk name, one-sentence Apache Pulsar desktop-client definition, download CTA, GitHub CTA.
+2. Real product image showing the current application.
+3. Differentiator grid:
    - observer mode without a durable subscription;
    - lightweight native desktop package with no Docker/JVM/cloud requirement;
    - direct broker/admin connectivity;
    - real-time inspection, search, export, and focused administration.
-5. Short workflow: connect, browse, observe/consume, inspect/export.
-6. Platform and open-source section.
-7. Final download CTA and project links.
+4. Short workflow: connect, browse, observe/consume, inspect/export.
+5. Platform and open-source section.
+6. Final download CTA and project links.
 
 Copy is derived from the current English and Chinese README files. Do not import stale details from the legacy Jekyll page.
 
@@ -225,3 +224,17 @@ Migration order:
 | Screenshot leaks sensitive data | Use local non-sensitive fixtures and inspect the final raster asset before committing. |
 | SEO schema becomes stale or misleading | Omit volatile release fields and validate structured data against visible content. |
 | Website tooling disrupts desktop contributors | Keep website targets and workflow isolated; do not add Hugo to the desktop build path. |
+
+## 12. Homepage v2 direction
+
+The second visual/content iteration keeps the Hugo, Hextra, localization, SEO, media, and deployment boundaries above. It changes only the homepage presentation.
+
+Live competitor review is recorded in `research/competitor-homepages-v2.md`. The adopted structure is:
+
+1. category-first centered hero with one download CTA and a dominant real product image;
+2. compact proof strip for direct connection, local credentials, and lightweight operation;
+3. three alternating scenario narratives: cluster navigation, observer mode, and historical search/export;
+4. a dark product-boundary section explaining that PulsarDesk is a local desktop tool rather than a hosted control plane;
+5. a concise cross-platform/open-source download close.
+
+The interface-like panels in the narrative sections are decorative HTML/CSS illustrations. They use no fabricated performance metrics or customer data and are hidden from accessibility APIs; the adjacent text carries every product claim.

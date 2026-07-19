@@ -10,94 +10,122 @@ locale: zh_CN
 {{< pulsardesk/hero-container
   image="images/pulsardesk-window.png"
   imageTitle="PulsarDesk 浏览主题并检查 Pulsar 消息"
-  class="hero-layout"
+  class="hero-stage"
 >}}
 
-{{< hextra/hero-badge link="https://github.com/yanbo92/pulsardesk/releases" >}}
-  <span class="status-dot"></span>
-  <span>v0.1.x · 早期阶段，持续开发中</span>
-{{< /hextra/hero-badge >}}
+<div class="hero-kicker"><span class="status-dot"></span> 开源 Apache Pulsar 桌面客户端</div>
 
 <div class="hero-copy">
 {{< hextra/hero-headline >}}
-  看清 Apache Pulsar，<br />不必先搬来<br />一整套平台。
+  让 Pulsar 主题与消息，<br />真正触手可及。
 {{< /hextra/hero-headline >}}
 </div>
 
 <div class="hero-subtitle">
 {{< hextra/hero-subtitle >}}
-  PulsarDesk 是一款轻量桌面客户端：直连 broker，以不创建持久订阅的方式观察消息，搜索历史、导出数据，并完成聚焦的管理操作。
+  直接连接，浏览每个命名空间；不创建持久订阅地观察实时流量，更快找到真正重要的那条消息。
 {{< /hextra/hero-subtitle >}}
 </div>
 
-<div class="hero-actions">
-  {{< hextra/hero-button text="从 Releases 下载" link="https://github.com/yanbo92/pulsardesk/releases" >}}
-  <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk">前往 GitHub</a>
+<div class="hero-actions centered-actions">
+  {{< hextra/hero-button text="下载 PulsarDesk" link="https://github.com/yanbo92/pulsardesk/releases" >}}
+  <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk">在 GitHub 查看源码</a>
 </div>
 
-<p class="hero-note">macOS · Windows · Linux · AGPL-3.0</p>
+<p class="hero-note">免费 · 开源 · macOS · Windows · Linux · 无需配套服务</p>
 
 {{< /pulsardesk/hero-container >}}
 
-<section class="section-block" aria-labelledby="why-pulsardesk">
-  <p class="eyebrow">为什么选择 PulsarDesk</p>
-  <h2 id="why-pulsardesk">更少的运行负担，更直接地看清 Pulsar。</h2>
-  <p class="section-lede">打开原生桌面应用，使用自己的 Pulsar service 和 admin URL 直连，把注意力留给正在排查的消息与资源。</p>
+<div class="proof-strip" aria-label="PulsarDesk 产品原则">
+  <span><strong>直接</strong>连接 broker 与 admin 端点</span>
+  <span><strong>本地</strong>凭据保留在你的机器上</span>
+  <span><strong>轻量</strong>到无需 Docker 或 JVM</span>
+</div>
+
+<section class="story-intro" aria-labelledby="product-story">
+  <p class="eyebrow">一个聚焦的工作空间</p>
+  <h2 id="product-story">从“消息到了吗”到看清完整载荷，不用在工具之间来回切换。</h2>
 </section>
 
-{{< hextra/feature-grid cols="2" >}}
-  {{< hextra/feature-card
-    title="观察而不创建持久订阅"
-    subtitle="基于 Reader 的观察者模式可以检查主题，而不创建持久订阅游标。"
-    icon="eye"
-  >}}
-  {{< hextra/feature-card
-    title="无需 Docker、JVM 或云账号"
-    subtitle="自包含的桌面应用快速启动，不要求额外运行配套服务。"
-    icon="lightning-bolt"
-  >}}
-  {{< hextra/feature-card
-    title="直接连接"
-    subtitle="使用 Pulsar service 与 admin 端点，实时发现租户和命名空间，并把凭据留在本地。"
-    icon="link"
-  >}}
-  {{< hextra/feature-card
-    title="检查、搜索、导出与管理"
-    subtitle="流式读取并过滤消息，从头搜索，导出 JSON 或 CSV，生产测试消息，并执行聚焦的主题操作。"
-    icon="search"
-  >}}
-{{< /hextra/feature-grid >}}
-
-<section class="section-block workflow" aria-labelledby="workflow-heading">
-  <p class="eyebrow">聚焦的工作流</p>
-  <h2 id="workflow-heading">四步从连接走到证据。</h2>
-  <div class="workflow-grid">
-    <article><span>01</span><h3>连接</h3><p>填写 Pulsar service 与 admin URL，选择凭据，并在保存前测试连接。</p></article>
-    <article><span>02</span><h3>浏览</h3><p>实时发现租户、命名空间、主题、订阅与命名空间活动。</p></article>
-    <article><span>03</span><h3>观察或搜索</h3><p>不创建持久游标地读取实时流量，或使用有上限的过滤条件扫描历史。</p></article>
-    <article><span>04</span><h3>检查并行动</h3><p>查看消息详情、导出结果、生产测试消息，或执行明确的管理操作。</p></article>
+<section class="story-row" aria-labelledby="browse-heading">
+  <div class="story-copy">
+    <span class="story-number">01</span>
+    <p class="eyebrow">浏览集群</p>
+    <h2 id="browse-heading">按照 Pulsar 原本的组织方式看清它。</h2>
+    <p>使用 service 与 admin URL 连接，在一个桌面工作空间内浏览租户、命名空间、主题、分区和订阅。</p>
+    <ul class="check-list">
+      <li>保存前测试连接</li>
+      <li>从实时集群发现资源</li>
+      <li>随时切换多个环境</li>
+    </ul>
+  </div>
+  <div class="product-panel cluster-panel" aria-hidden="true">
+    <div class="panel-toolbar"><i></i><i></i><i></i><span>production-pulsar</span></div>
+    <div class="cluster-tree">
+      <div><span>▾</span><strong>public</strong></div>
+      <div class="tree-child"><span>▾</span>default</div>
+      <div class="tree-child active"><span>●</span>persistent/orders</div>
+      <div class="tree-child"><span>●</span>persistent/payments</div>
+      <div><span>▸</span><strong>platform</strong></div>
+    </div>
   </div>
 </section>
 
-<section class="section-block trust-grid" aria-labelledby="built-for-desktop">
-  <div>
-    <p class="eyebrow">为桌面而生</p>
-    <h2 id="built-for-desktop">一个项目，三个操作系统。</h2>
-    <p>从 GitHub Releases 下载 Apple Silicon 与 Intel macOS、Windows amd64 和 Linux amd64 的当前构建。</p>
-    <a href="https://github.com/yanbo92/pulsardesk/releases">查看可用下载 →</a>
+<section class="story-row reverse" aria-labelledby="observe-heading">
+  <div class="story-copy">
+    <span class="story-number">02</span>
+    <p class="eyebrow">安全观察</p>
+    <h2 id="observe-heading">实时查看消息，不留下持久游标。</h2>
+    <p>基于 Reader 的观察者模式为故障排查和开发提供低影响入口：检查新流量，而不创建持久订阅。</p>
+    <div class="callout"><strong>观察者模式</strong><span>先看清现状，再决定是否消费、生产或管理。</span></div>
   </div>
+  <div class="product-panel stream-panel" aria-hidden="true">
+    <div class="panel-toolbar"><i></i><i></i><i></i><span>orders · live</span></div>
+    <div class="stream-status"><span class="live-dot"></span> 正在观察</div>
+    <div class="message-row"><b>12:42:08.314</b><code>order.created</code><span>1.2 KB</span></div>
+    <div class="message-row selected"><b>12:42:08.126</b><code>payment.authorized</code><span>864 B</span></div>
+    <div class="message-row"><b>12:42:07.982</b><code>inventory.reserved</code><span>932 B</span></div>
+    <pre>{ "orderId": "PD-1042", "status": "authorized" }</pre>
+  </div>
+</section>
+
+<section class="story-row" aria-labelledby="search-heading">
+  <div class="story-copy">
+    <span class="story-number">03</span>
+    <p class="eyebrow">找到证据</p>
+    <h2 id="search-heading">搜索历史、检查详情、导出结果。</h2>
+    <p>使用有上限的过滤条件从头扫描，将消息元数据和载荷并排查看，再把结果导出为 JSON 或 CSV，继续你的排查工作。</p>
+    <ul class="check-list">
+      <li>按 key、属性和载荷文本过滤</li>
+      <li>同时查看元数据与内容</li>
+      <li>生产测试消息并执行明确的管理操作</li>
+    </ul>
+  </div>
+  <div class="product-panel search-panel" aria-hidden="true">
+    <div class="search-box"><span>⌕</span> orderId = PD-1042 <kbd>搜索</kbd></div>
+    <div class="result-count">找到 3 条消息</div>
+    <div class="result-card"><strong>order.created</strong><span>key: PD-1042</span><small>12:40:11</small></div>
+    <div class="result-card"><strong>payment.authorized</strong><span>key: PD-1042</span><small>12:41:02</small></div>
+    <div class="result-card"><strong>order.completed</strong><span>key: PD-1042</span><small>12:42:08</small></div>
+  </div>
+</section>
+
+<section class="boundary-section" aria-labelledby="boundary-heading">
   <div>
-    <p class="eyebrow">开放源代码</p>
-    <h2>检查流数据的工具，本身也经得起检查。</h2>
-    <p>PulsarDesk 采用 AGPL-3.0 许可证。源码、问题、发布历史与贡献入口都在 GitHub。</p>
-    <a href="https://github.com/yanbo92/pulsardesk/blob/main/LICENSE">阅读许可证 →</a>
+    <p class="eyebrow">桌面工具，不是另一套平台</p>
+    <h2 id="boundary-heading">连接从你的机器，直接抵达你的 Pulsar 环境。</h2>
+  </div>
+  <div class="boundary-points">
+    <article><strong>01</strong><h3>使用现有端点</h3><p>连接你已经在运行的 Pulsar service 与 admin URL。</p></article>
+    <article><strong>02</strong><h3>凭据留在本地</h3><p>中间没有托管控制平面，也不需要 PulsarDesk 账号。</p></article>
+    <article><strong>03</strong><h3>从只读开始</h3><p>先观察；生产消息和管理操作始终需要明确执行。</p></article>
   </div>
 </section>
 
 <section class="final-cta" aria-labelledby="download-heading">
-  <p class="eyebrow">主题没准备好时，它已经准备好了</p>
-  <h2 id="download-heading">下载 PulsarDesk，从安全的只读路径开始。</h2>
-  <p>这是仍在积极开发的早期软件。用你的 Pulsar 环境试试看，并告诉我们哪里阻碍了工作流。</p>
+  <p class="eyebrow">早期、开放、持续开发</p>
+  <h2 id="download-heading">为你的 Pulsar 集群打开一扇清晰的窗口。</h2>
+  <p>下载 Apple Silicon 与 Intel macOS、Windows amd64 和 Linux amd64 当前构建。源码与问题跟踪在 AGPL-3.0 下保持公开。</p>
   <div class="hero-actions centered-actions">
     {{< hextra/hero-button text="打开 GitHub Releases" link="https://github.com/yanbo92/pulsardesk/releases" >}}
     <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk/issues">反馈与问题</a>

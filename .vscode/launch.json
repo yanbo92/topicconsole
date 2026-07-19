@@ -15,7 +15,7 @@
       "name": "Website",
       "type": "node-terminal",
       "request": "launch",
-      "command": "hugo server --buildDrafts --disableFastRender",
+      "command": "hugo server --buildDrafts --disableFastRender --openBrowser",
       "cwd": "${workspaceFolder}/website"
     }
   ]

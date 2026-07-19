@@ -198,3 +198,26 @@ Before marking the task complete:
 - [ ] Keep preview deployments non-indexable.
 - [ ] Validate the deployed artifact's canonical, `hreflang`, sitemap, robots, RSS, OG/Twitter, and JSON-LD URLs.
 - [ ] Replace the placeholder `baseURL` and update repository homepage metadata only after the production URL is verified.
+
+## 11. Homepage v2 — competitor-informed iteration
+
+- [x] Review live Conduktor, Redpanda Console, Offset Explorer, MongoDB Compass, and TablePlus homepages.
+- [x] Record adopted and rejected patterns in `research/competitor-homepages-v2.md`.
+- [x] Replace the card-heavy first iteration with a category-first hero and dominant product image.
+- [x] Reframe features as three paired English/Chinese workflow stories.
+- [x] Add an explicit local/direct product-boundary section without unsupported security claims.
+- [x] Keep SEO templates, URLs, Hugo dependencies, and deployment boundaries unchanged.
+- [x] Run generated-output validation and desktop verification.
+- [x] Inspect desktop and mobile rendering in a browser, including overflow and console output.
+
+## 12. Current checkpoint — detail polish remains
+
+The homepage v2 structure and bilingual content are implemented as a reviewable checkpoint, but the website task remains `in_progress`. Do not archive it or treat the current visual treatment as final.
+
+- [x] Refine the bilingual hero headline and supporting product facts.
+- [x] Remove the version-stage label from the hero and its generated-output assertion.
+- [x] Make the VS Code `Website` launch configuration open the Hugo preview automatically.
+- [ ] Continue visual, spacing, and copy-detail review across desktop and mobile layouts.
+- [ ] Raise dark-mode secondary-text contrast to at least the normal-text accessibility target.
+- [ ] Repeat browser overflow, theme, navigation, and console checks after the final polish pass.
+- [ ] Complete the deferred Vercel activation work in section 10 after the public URL is confirmed.

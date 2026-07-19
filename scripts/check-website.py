@@ -99,8 +99,6 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
             fail(f"{path}: stale marker found: {marker}")
     if RELEASES_URL not in text:
         fail(f"{path}: releases CTA is missing")
-    if "v0.1.x" not in text:
-        fail(f"{path}: status badge is missing")
     if any("/blog/" in item.get("href", "") for item in parser.links):
         fail(f"{path}: empty blog navigation must not be exposed")
 
