@@ -53,7 +53,7 @@ locale: zh_CN
     <span class="story-number">01</span>
     <p class="eyebrow">浏览集群</p>
     <h2 id="browse-heading">按照 Pulsar 原本的组织方式看清它。</h2>
-    <p>使用 service 与 admin URL 连接，在一个桌面工作空间内浏览租户、命名空间、主题、分区和订阅。</p>
+    <p>使用 service 与 admin URL 连接，在一个桌面工作空间内浏览租户、命名空间、主题和订阅，并快速查看主题的分区数量。</p>
     <ul class="check-list">
       <li>保存前测试连接</li>
       <li>从实时集群发现资源</li>
@@ -97,13 +97,13 @@ locale: zh_CN
     <h2 id="search-heading">搜索历史、检查详情、导出结果。</h2>
     <p>使用有上限的过滤条件从头扫描，将消息元数据和载荷并排查看，再把结果导出为 JSON 或 CSV，继续你的排查工作。</p>
     <ul class="check-list">
-      <li>按 key、属性和载荷文本过滤</li>
+      <li>按消息 key、载荷文本、JSONPath / JMESPath 与发布时间过滤</li>
       <li>同时查看元数据与内容</li>
       <li>生产测试消息并执行明确的管理操作</li>
     </ul>
   </div>
   <div class="product-panel search-panel" aria-hidden="true">
-    <div class="search-box"><span>⌕</span> orderId = PD-1042 <kbd>搜索</kbd></div>
+    <div class="search-box"><span>⌕</span> orderId == 'PD-1042' <kbd>搜索</kbd></div>
     <div class="result-count">找到 3 条消息</div>
     <div class="result-card"><strong>order.created</strong><span>key: PD-1042</span><small>12:40:11</small></div>
     <div class="result-card"><strong>payment.authorized</strong><span>key: PD-1042</span><small>12:41:02</small></div>

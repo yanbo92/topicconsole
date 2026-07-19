@@ -53,7 +53,7 @@ locale: en_US
     <span class="story-number">01</span>
     <p class="eyebrow">Navigate the cluster</p>
     <h2 id="browse-heading">See Pulsar the way it is organized.</h2>
-    <p>Connect with your service and admin URLs, then move through tenants, namespaces, topics, partitions, and subscriptions from one desktop workspace.</p>
+    <p>Connect with your service and admin URLs, then move through tenants, namespaces, topics, and subscriptions from one desktop workspace, with partition counts visible at a glance.</p>
     <ul class="check-list">
       <li>Test connections before saving</li>
       <li>Discover resources from the live cluster</li>
@@ -97,13 +97,13 @@ locale: en_US
     <h2 id="search-heading">Search history, inspect details, export what you found.</h2>
     <p>Scan from the beginning with bounded filters, open message metadata and payloads side by side, then export results as JSON or CSV for the next step in your investigation.</p>
     <ul class="check-list">
-      <li>Filter by keys, properties, and payload text</li>
+      <li>Filter by message key, payload text, JSONPath or JMESPath, and publish time</li>
       <li>Inspect metadata and content together</li>
       <li>Produce test messages and run explicit admin actions</li>
     </ul>
   </div>
   <div class="product-panel search-panel" aria-hidden="true">
-    <div class="search-box"><span>⌕</span> orderId = PD-1042 <kbd>Search</kbd></div>
+    <div class="search-box"><span>⌕</span> orderId == 'PD-1042' <kbd>Search</kbd></div>
     <div class="result-count">3 messages found</div>
     <div class="result-card"><strong>order.created</strong><span>key: PD-1042</span><small>12:40:11</small></div>
     <div class="result-card"><strong>payment.authorized</strong><span>key: PD-1042</span><small>12:41:02</small></div>
