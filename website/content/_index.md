@@ -3,12 +3,12 @@ title: Lightweight Apache Pulsar desktop client
 description: Inspect, search, and manage Apache Pulsar from a lightweight cross-platform desktop app with observer mode and direct broker connectivity.
 layout: hextra-home
 images:
-  - images/pulsardesk-social-card.png
+  - images/pulsardesk-social-card.en.png
 locale: en_US
 ---
 
 {{< pulsardesk/hero-container
-  image="images/pulsardesk-window.png"
+  image="images/pulsardesk-window.en.png"
   imageTitle="PulsarDesk browsing topics and inspecting Pulsar messages"
   class="hero-stage"
 >}}

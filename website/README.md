@@ -35,8 +35,8 @@ Generated output is written to `website/public/` and is not committed.
 
 ## Media
 
-- `assets/images/pulsardesk-window.png` is the private build source for Hugo-generated responsive WebP homepage images.
-- `assets/images/pulsardesk-social-card.svg` is the editable source for the committed 1200×630 `static/images/pulsardesk-social-card.png`. Regenerate the PNG whenever the SVG changes; `make website-check` validates its format and dimensions.
+- `assets/images/pulsardesk-window.en.png` and `assets/images/pulsardesk-window.zh-cn.png` are the private build sources for localized, responsive, lossless PNG homepage images.
+- `assets/images/pulsardesk-social-card.en.svg` and `assets/images/pulsardesk-social-card.zh-cn.svg` are the editable sources for the committed 1200×630 PNG files under `static/images/`. Regenerate the matching PNG whenever an SVG changes; `make website-check` validates both languages, formats, and dimensions.
 
 ## Hosting
 

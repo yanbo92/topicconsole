@@ -56,6 +56,7 @@ Expected:
 - [x] Create paired English and Chinese `_index` content using `layout: hextra-home`.
 - [x] Implement hero badge, headline, subtitle, Releases CTA, and GitHub CTA.
 - [x] Add real application imagery and project icon assets.
+- [x] Provide language-matched application screenshots and social cards for English and Chinese.
 - [x] Add differentiator cards and workflow/platform/open-source sections.
 - [x] Add final CTA and project links.
 - [x] Add narrowly scoped `website/assets/css/custom.css`; do not fork Hextra's stylesheet.
@@ -99,6 +100,7 @@ Rollback point: SEO partials can be removed independently while Hextra's baselin
 
 - [x] Add `scripts/check-website.py` using only Python standard-library parsers.
 - [x] Validate both generated homepages, JSON-LD, canonical URLs, `hreflang`, social metadata, RSS discovery, robots, sitemap, and absence of inherited kafkalet URLs.
+- [x] Reject shared or mismatched English/Chinese product screenshots and social cards.
 - [x] Add Makefile targets `website-dev`, `website-build`, and `website-check`.
 - [x] Keep existing desktop `verify` semantics unchanged.
 

@@ -81,7 +81,7 @@ params:
   description: A lightweight cross-platform Apache Pulsar desktop client.
   defaultLanguage: en
   images:
-    - images/pulsardesk-social-card.png
+    - images/pulsardesk-social-card.en.png
   externalLinkDecoration: true
   navbar:
     displayTitle: false

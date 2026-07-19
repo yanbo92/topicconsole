@@ -3,12 +3,12 @@ title: 轻量 Apache Pulsar 桌面客户端
 description: 通过轻量跨平台桌面应用直连 Apache Pulsar，使用观察者模式检查消息、搜索历史并完成聚焦的管理操作。
 layout: hextra-home
 images:
-  - images/pulsardesk-social-card.png
+  - images/pulsardesk-social-card.zh-cn.png
 locale: zh_CN
 ---
 
 {{< pulsardesk/hero-container
-  image="images/pulsardesk-window.png"
+  image="images/pulsardesk-window.zh-cn.png"
   imageTitle="PulsarDesk 浏览主题并检查 Pulsar 消息"
   class="hero-stage"
 >}}

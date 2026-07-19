@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">PulsarDesk social card</title>
-  <desc id="desc">PulsarDesk branding with its Apache Pulsar desktop client positioning.</desc>
+  <title id="title">PulsarDesk 社交分享卡片</title>
+  <desc id="desc">PulsarDesk 品牌与 Apache Pulsar 桌面客户端定位。</desc>
   <defs>
     <linearGradient id="background" x1="80" y1="40" x2="1120" y2="590" gradientUnits="userSpaceOnUse">
       <stop stop-color="#07111f"/>
@@ -32,17 +32,17 @@
   </g>
 
   <text x="330" y="170" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="82" font-weight="760" letter-spacing="-3">PulsarDesk</text>
-  <text x="330" y="230" fill="#9fd6ff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="650" letter-spacing="1.2">APACHE PULSAR DESKTOP CLIENT</text>
+  <text x="330" y="230" fill="#9fd6ff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="30" font-weight="650" letter-spacing="1.2">APACHE PULSAR 桌面客户端</text>
 
-  <text x="76" y="390" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="54" font-weight="720" letter-spacing="-1.8">Observe, inspect, and search Pulsar</text>
-  <text x="76" y="452" fill="#c7e7ff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="520">without Docker, a JVM, or a cloud account.</text>
+  <text x="76" y="390" fill="#ffffff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="54" font-weight="720" letter-spacing="-1.8">观察、检查和搜索 Pulsar</text>
+  <text x="76" y="452" fill="#c7e7ff" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="36" font-weight="520">无需 Docker、JVM 或云账号</text>
 
   <g transform="translate(76 520)" font-family="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif" font-size="24" font-weight="650">
-    <rect width="170" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
-    <text x="85" y="35" fill="#ffffff" text-anchor="middle">Observer mode</text>
-    <rect x="190" width="212" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
-    <text x="296" y="35" fill="#ffffff" text-anchor="middle">Direct connection</text>
-    <rect x="422" width="260" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
-    <text x="552" y="35" fill="#ffffff" text-anchor="middle">macOS · Windows · Linux</text>
+    <rect width="210" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
+    <text x="105" y="35" fill="#ffffff" text-anchor="middle">观察者模式</text>
+    <rect x="230" width="240" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
+    <text x="350" y="35" fill="#ffffff" text-anchor="middle">直接连接</text>
+    <rect x="490" width="300" height="54" rx="27" fill="#ffffff" fill-opacity="0.12" stroke="#ffffff" stroke-opacity="0.2"/>
+    <text x="640" y="35" fill="#ffffff" text-anchor="middle">macOS · Windows · Linux</text>
   </g>
 </svg>

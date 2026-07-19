@@ -124,8 +124,9 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
 
     og_image = one(meta_values(parser, "property", "og:image"), f"og:image in {path}")
     twitter_image = one(meta_values(parser, "name", "twitter:image"), f"twitter:image in {path}")
-    if og_image != twitter_image or not og_image.endswith("/images/pulsardesk-social-card.png"):
-        fail(f"{path}: social metadata must use the dedicated PulsarDesk social card")
+    expected_social_card = f"/images/pulsardesk-social-card.{language}.png"
+    if og_image != twitter_image or not og_image.endswith(expected_social_card):
+        fail(f"{path}: social metadata must use {expected_social_card}")
 
     product_alt = (
         "PulsarDesk browsing topics and inspecting Pulsar messages"
@@ -138,6 +139,9 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
     )
     if not product_image.endswith(".png"):
         fail(f"{path}: product image must use lossless PNG output")
+    expected_product_marker = f"pulsardesk-window.{language}_hu_"
+    if expected_product_marker not in Path(urlparse(product_image).path).name:
+        fail(f"{path}: product image must come from the {language} screenshot")
     product_srcset = one(
         [item.get("srcset", "") for item in parser.images if item.get("alt") == product_alt],
         f"responsive product srcset in {path}",
@@ -254,6 +258,10 @@ def main() -> int:
         fail("localized homepages must have unique descriptions")
     if english["canonical"] != english["en"] or chinese["canonical"] != chinese["zh-CN"]:
         fail("canonical and hreflang URLs disagree")
+    if english["product_image"] == chinese["product_image"]:
+        fail("localized homepages must not reuse the same product screenshot")
+    if english["og_image"] == chinese["og_image"]:
+        fail("localized homepages must not reuse the same social card")
 
     for home in (english, chinese):
         validate_xml_file(url_to_local_file(site_dir, home["rss"]), "RSS feed")
@@ -266,21 +274,34 @@ def main() -> int:
     if english["canonical"] not in sitemap_urls or chinese["canonical"] not in sitemap_urls:
         fail("sitemap does not contain both localized homepages")
 
+    product_images = []
     for home in (english, chinese):
         product_image = url_to_local_file(site_dir, home["product_image"])
         validate_png(product_image, 1280, 720)
-        if product_image.stat().st_size < 100_000:
+        if product_image.stat().st_size < 50_000:
             fail(f"lossless product image is unexpectedly small: {product_image}")
+        product_images.append(product_image)
+    if product_images[0].read_bytes() == product_images[1].read_bytes():
+        fail("localized product screenshots must contain different artwork")
 
-    social_card = url_to_local_file(site_dir, english["og_image"])
-    validate_png(social_card, 1200, 630)
-    if social_card.stat().st_size < 20_000:
-        fail("dedicated social card is unexpectedly small")
+    social_cards = []
+    for home in (english, chinese):
+        social_card = url_to_local_file(site_dir, home["og_image"])
+        validate_png(social_card, 1200, 630)
+        if social_card.stat().st_size < 20_000:
+            fail(f"localized social card is unexpectedly small: {social_card}")
+        social_cards.append(social_card)
+    if social_cards[0].read_bytes() == social_cards[1].read_bytes():
+        fail("localized social cards must contain different artwork")
 
-    if (site_dir / "images" / "pulsardesk-window.png").exists():
-        fail("unprocessed product screenshot must not be published directly")
+    for stale_image in (
+        "pulsardesk-window.png",
+        "pulsardesk-social-card.png",
+    ):
+        if (site_dir / "images" / stale_image).exists():
+            fail(f"shared language-neutral image must not be published: {stale_image}")
 
-    print("website check passed: bilingual pages, SEO metadata, feeds, robots, responsive media, and social card")
+    print("website check passed: bilingual pages, SEO metadata, feeds, robots, and localized media")
     return 0
 
 

@@ -43,6 +43,7 @@ The site must present PulsarDesk as a lightweight Apache Pulsar desktop client, 
 - Simplified Chinese homepage is available at `/zh-cn/`.
 - Both pages contain equivalent product intent and link to one another through Hextra's language switcher.
 - Site navigation, footer labels, page titles, descriptions, and key CTAs are localized.
+- Each homepage uses a product screenshot and social card whose visible interface copy matches that page's language.
 
 ### R3. Product homepage structure
 
@@ -80,7 +81,7 @@ Generated production output includes and validates:
 ### R6. Performance, accessibility, and privacy
 
 - Production output is static and minified.
-- Images use responsive dimensions and optimized formats where practical.
+- Images use responsive dimensions and optimized formats where practical, with separate English and Chinese source media.
 - The homepage is usable on mobile and desktop and supports light/dark mode.
 - Heading hierarchy, link text, image alternatives, focus behavior, and color contrast are checked.
 - No analytics, cookie banner, external font dependency, or tracking script is added in the first implementation.
@@ -112,6 +113,7 @@ Generated production output includes and validates:
 - [x] `/index.html` and `/zh-cn/index.html` are generated with localized content and working language links.
 - [x] Both homepages contain the required product sections and a GitHub Releases download CTA.
 - [x] The homepage uses current PulsarDesk branding and real application imagery.
+- [x] English and Chinese homepages use language-matched application screenshots and social cards.
 - [x] Generated English and Chinese pages contain correct canonical, Open Graph, Twitter, reciprocal `hreflang`, `x-default`, RSS discovery, and `SoftwareApplication` JSON-LD output.
 - [x] `robots.txt`, sitemap XML, and RSS XML are generated and parse successfully.
 - [x] No empty blog navigation is exposed.
