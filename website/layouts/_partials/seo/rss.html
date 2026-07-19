@@ -1,0 +1,3 @@
+{{- with .Site.Home.OutputFormats.Get "RSS" -}}
+  <link rel="alternate" type="{{ .MediaType.Type }}" title="{{ site.Title }} RSS" href="{{ .Permalink }}" />
+{{- end -}}

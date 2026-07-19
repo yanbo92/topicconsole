@@ -1,0 +1,11 @@
+{{- if hugo.IsMultilingual -}}
+  {{- $defaultPage := . -}}
+  {{- $defaultLang := site.Params.defaultLanguage -}}
+  {{- range .AllTranslations -}}
+    <link rel="alternate" hreflang="{{ .Language.Locale | default .Language.Lang }}" href="{{ .Permalink }}" />
+    {{- if eq .Language.Lang $defaultLang -}}
+      {{- $defaultPage = . -}}
+    {{- end -}}
+  {{- end -}}
+  <link rel="alternate" hreflang="x-default" href="{{ $defaultPage.Permalink }}" />
+{{- end -}}

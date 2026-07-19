@@ -1,0 +1,16 @@
+{
+  "name": "PulsarDesk",
+  "short_name": "PulsarDesk",
+  "description": "A lightweight Apache Pulsar desktop client.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1686f4",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

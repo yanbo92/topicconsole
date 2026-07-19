@@ -1,0 +1,39 @@
+{{- if .IsHome -}}
+  {{- $description := .Description | default .Site.Params.description -}}
+  {{- $homeURL := .Permalink -}}
+  {{- $project := .Site.Params.project -}}
+  {{- $website := dict
+    "@type" "WebSite"
+    "@id" (printf "%s#website" $homeURL)
+    "url" $homeURL
+    "name" $project.name
+    "description" $description
+    "inLanguage" .Language.Locale
+  -}}
+  {{- $offer := dict
+    "@type" "Offer"
+    "price" "0"
+    "priceCurrency" "USD"
+    "url" $project.releasesURL
+  -}}
+  {{- $application := dict
+    "@type" "SoftwareApplication"
+    "@id" (printf "%s#software" $homeURL)
+    "name" $project.name
+    "description" $description
+    "url" $homeURL
+    "downloadUrl" $project.releasesURL
+    "softwareHelp" $project.issuesURL
+    "license" $project.licenseURL
+    "applicationCategory" "DeveloperApplication"
+    "operatingSystem" (slice "macOS" "Windows" "Linux")
+    "isAccessibleForFree" true
+    "offers" $offer
+    "sameAs" (slice $project.githubURL)
+  -}}
+  {{- $schema := dict
+    "@context" "https://schema.org"
+    "@graph" (slice $website $application)
+  -}}
+  <script type="application/ld+json">{{ $schema | jsonify | safeJS }}</script>
+{{- end -}}

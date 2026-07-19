@@ -86,28 +86,7 @@ brokers — no Docker, no JVM, no cloud account.
 
 ## Screenshots
 
-> Screenshots live under [`screenshots/`](./screenshots/). If the folder is empty
-> in your checkout, the images below won't render — they're kept out of the repo
-> by default. Drop your captures there to enable them.
-
-<table>
-  <tr>
-    <td width="50%" align="center"><b>Observe a topic — choose your start position</b></td>
-    <td width="50%" align="center"><b>Produce a message</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/Screenshot-1.png" alt="Observe topic dialog" /></td>
-    <td><img src="screenshots/Screenshot-3.png" alt="Produce message dialog" /></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><b>Inspect every message in detail</b></td>
-    <td width="50%" align="center"><b>Manage brokers</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/Screenshot-4.png" alt="Message detail view" /></td>
-    <td><img src="screenshots/Screenshot-2.png" alt="Settings page" /></td>
-  </tr>
-</table>
+![PulsarDesk observing messages from a local demo topic](website/assets/images/pulsardesk-window.png)
 
 ## Installation
 

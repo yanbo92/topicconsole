@@ -1,12 +1,15 @@
 .PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
         test vet check lint frontend-lint frontend-build frontend-install \
-        harness-check verify pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
+        harness-check verify website-dev website-build website-check \
+        pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
         pulsar-go-smoke pulsar-token-up pulsar-token-bootstrap \
         pulsar-token-smoke pulsar-token-go-smoke pulsar-token-down \
         pulsar-token-clean generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
 LDFLAGS := -X main.Version=$(VERSION)
+HUGO ?= hugo
+WEBSITE_BASE_URL ?= https://example.test/pulsardesk/
 
 # ── Dev ────────────────────────────────────────────────────────────────────────
 
@@ -59,6 +62,17 @@ harness-check: ## Validate harness docs structure
 	./scripts/check-harness.sh
 
 verify: harness-check check frontend-lint frontend-build ## Run full local verification
+
+# ── Website ───────────────────────────────────────────────────────────────────
+
+website-dev: ## Start the Hugo website development server
+	cd website && $(HUGO) server --buildDrafts --disableFastRender
+
+website-build: ## Build the production website
+	cd website && $(HUGO) --gc --minify --cleanDestinationDir --baseURL "$(WEBSITE_BASE_URL)"
+
+website-check: website-build ## Build and validate website output and SEO
+	python3 scripts/check-website.py --site-dir website/public
 
 # ── Pulsar local integration ──────────────────────────────────────────────────
 

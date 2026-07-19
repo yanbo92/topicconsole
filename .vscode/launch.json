@@ -10,6 +10,13 @@
       "env": {
         "PATH": "${env:HOME}/go/bin:${env:HOME}/.local/bin:${env:PATH}"
       }
+    },
+    {
+      "name": "Website",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "hugo server --buildDrafts --disableFastRender",
+      "cwd": "${workspaceFolder}/website"
     }
   ]
 }

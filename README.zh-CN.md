@@ -86,27 +86,7 @@
 
 ## 界面截图
 
-> 截图存放在 [`screenshots/`](./screenshots/) 下。如果你的检出目录里该文件夹为空，
-> 下面的图片将无法显示——默认它们不会进仓库。把你的截图放进去即可启用。
-
-<table>
-  <tr>
-    <td width="50%" align="center"><b>观察 topic——选择起始位置</b></td>
-    <td width="50%" align="center"><b>生产一条消息</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/Screenshot-1.png" alt="观察 topic 对话框" /></td>
-    <td><img src="screenshots/Screenshot-3.png" alt="生产消息对话框" /></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><b>逐条消息详细查看</b></td>
-    <td width="50%" align="center"><b>管理 broker</b></td>
-  </tr>
-  <tr>
-    <td><img src="screenshots/Screenshot-4.png" alt="消息详情视图" /></td>
-    <td><img src="screenshots/Screenshot-2.png" alt="设置页面" /></td>
-  </tr>
-</table>
+![PulsarDesk 从本地演示主题观察消息](website/assets/images/pulsardesk-window.png)
 
 ## 安装
 

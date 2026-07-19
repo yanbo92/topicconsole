@@ -1,0 +1,29 @@
+{{- $class := .Get "class" -}}
+{{- $imagePath := .Get "image" -}}
+{{- $imageTitle := .Get "imageTitle" -}}
+{{- $source := resources.Get $imagePath -}}
+{{- if not $source -}}
+  {{- errorf "PulsarDesk hero image not found: %s" $imagePath -}}
+{{- end -}}
+{{- $large := $source.Resize "1280x webp q82" -}}
+{{- $small := $source.Resize "720x webp q80" -}}
+
+<div class="{{ $class }} hextra-feature-grid hx:grid hx:sm:max-lg:grid-cols-2 hx:max-sm:grid-cols-1 hx:gap-4 hx:w-full not-prose">
+  <div class="hx:w-full">
+    {{ .Inner }}
+  </div>
+  <div class="hero-media hextra-feature-card hx:mx-auto hx:overflow-hidden hx:rounded-3xl hx:border hx:border-gray-200 hx:dark:border-neutral-800">
+    <picture>
+      <source media="(max-width: 767px)" srcset="{{ $small.RelPermalink }}" type="image/webp" />
+      <img
+        class="product-shot"
+        src="{{ $large.RelPermalink }}"
+        width="{{ $large.Width }}"
+        height="{{ $large.Height }}"
+        alt="{{ $imageTitle }}"
+        decoding="async"
+        fetchpriority="high"
+      />
+    </picture>
+  </div>
+</div>

@@ -1,0 +1,116 @@
+baseURL: https://example.invalid/
+title: PulsarDesk
+enableRobotsTXT: true
+enableGitInfo: false
+hasCJKLanguage: true
+defaultContentLanguage: en
+defaultContentLanguageInSubdir: false
+enableInlineShortcodes: true
+disableKinds: [taxonomy, term]
+
+module:
+  hugoVersion:
+    extended: true
+    min: "0.164.0"
+  imports:
+    - path: github.com/imfing/hextra
+
+outputs:
+  home: [html, rss]
+  section: [html, rss]
+  page: [html]
+
+markup:
+  goldmark:
+    renderer:
+      unsafe: true
+
+languages:
+  en:
+    label: English
+    locale: en
+    weight: 1
+    title: PulsarDesk · Apache Pulsar Desktop Client
+    params:
+      description: Inspect, search, and manage Apache Pulsar from a lightweight cross-platform desktop app.
+    menu:
+      main:
+        - name: Download
+          url: https://github.com/yanbo92/pulsardesk/releases
+          weight: 1
+        - name: GitHub
+          url: https://github.com/yanbo92/pulsardesk
+          weight: 2
+          params:
+            icon: github
+        - name: Language
+          weight: 3
+          params:
+            type: language-switch
+        - name: Theme
+          weight: 4
+          params:
+            type: theme-toggle
+  zh-cn:
+    label: 简体中文
+    locale: zh-CN
+    weight: 2
+    title: PulsarDesk · Apache Pulsar 桌面客户端
+    params:
+      description: 用轻量跨平台桌面应用检查、搜索并管理 Apache Pulsar。
+    menu:
+      main:
+        - name: 下载
+          url: https://github.com/yanbo92/pulsardesk/releases
+          weight: 1
+        - name: GitHub
+          url: https://github.com/yanbo92/pulsardesk
+          weight: 2
+          params:
+            icon: github
+        - name: 语言
+          weight: 3
+          params:
+            type: language-switch
+        - name: 主题
+          weight: 4
+          params:
+            type: theme-toggle
+
+params:
+  description: A lightweight cross-platform Apache Pulsar desktop client.
+  defaultLanguage: en
+  images:
+    - images/pulsardesk-social-card.png
+  externalLinkDecoration: true
+  navbar:
+    displayTitle: false
+    displayLogo: true
+    logo:
+      path: images/logo.svg
+      dark: images/logo-dark.svg
+      width: 152
+      height: 32
+    width: wide
+  theme:
+    default: system
+    displayToggle: true
+  footer:
+    enable: true
+    displayCopyright: true
+    displayPoweredBy: false
+    width: wide
+  search:
+    enable: false
+  page:
+    width: wide
+  project:
+    name: PulsarDesk
+    githubURL: https://github.com/yanbo92/pulsardesk
+    releasesURL: https://github.com/yanbo92/pulsardesk/releases
+    issuesURL: https://github.com/yanbo92/pulsardesk/issues
+    licenseURL: https://github.com/yanbo92/pulsardesk/blob/main/LICENSE
+
+sitemap:
+  changeFreq: weekly
+  priority: 0.8
