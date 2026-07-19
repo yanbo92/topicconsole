@@ -217,6 +217,7 @@ The homepage v2 structure and bilingual content are implemented as a reviewable 
 - [x] Refine the bilingual hero headline and supporting product facts.
 - [x] Remove the version-stage label from the hero and its generated-output assertion.
 - [x] Make the VS Code `Website` launch configuration open the Hugo preview automatically.
+- [x] Remove lossy and transformed hero-image rendering; use lossless responsive PNG output near its native size.
 - [ ] Continue visual, spacing, and copy-detail review across desktop and mobile layouts.
 - [ ] Raise dark-mode secondary-text contrast to at least the normal-text accessibility target.
 - [ ] Repeat browser overflow, theme, navigation, and console checks after the final polish pass.

@@ -5,8 +5,8 @@
 {{- if not $source -}}
   {{- errorf "PulsarDesk hero image not found: %s" $imagePath -}}
 {{- end -}}
-{{- $large := $source.Resize "1280x webp q82" -}}
-{{- $small := $source.Resize "720x webp q80" -}}
+{{- $large := $source.Resize "1280x png" -}}
+{{- $small := $source.Resize "720x png" -}}
 
 <div class="{{ $class }} hx:w-full not-prose">
   <div class="hero-content hx:w-full">
@@ -14,10 +14,11 @@
   </div>
   <div class="hero-media hx:mx-auto hx:overflow-hidden">
     <picture>
-      <source media="(max-width: 767px)" srcset="{{ $small.RelPermalink }}" type="image/webp" />
       <img
         class="product-shot"
         src="{{ $large.RelPermalink }}"
+        srcset="{{ $small.RelPermalink }} 720w, {{ $large.RelPermalink }} 1280w"
+        sizes="(max-width: 640px) calc(100vw - 3rem), 74rem"
         width="{{ $large.Width }}"
         height="{{ $large.Height }}"
         alt="{{ $imageTitle }}"

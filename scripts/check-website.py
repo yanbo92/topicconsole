@@ -136,14 +136,18 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
         [item.get("src", "") for item in parser.images if item.get("alt") == product_alt],
         f"responsive product image in {path}",
     )
-    if not product_image.endswith(".webp"):
-        fail(f"{path}: product image must be generated as WebP")
-    responsive_sources = [
-        item for item in parser.sources
-        if item.get("type") == "image/webp" and item.get("media") == "(max-width: 767px)"
-    ]
-    if len(responsive_sources) != 1 or not responsive_sources[0].get("srcset", "").endswith(".webp"):
-        fail(f"{path}: mobile WebP source is missing")
+    if not product_image.endswith(".png"):
+        fail(f"{path}: product image must use lossless PNG output")
+    product_srcset = one(
+        [item.get("srcset", "") for item in parser.images if item.get("alt") == product_alt],
+        f"responsive product srcset in {path}",
+    )
+    candidates = [candidate.strip().split() for candidate in product_srcset.split(",")]
+    if (
+        [candidate[-1] for candidate in candidates] != ["720w", "1280w"]
+        or any(len(candidate) != 2 or not candidate[0].endswith(".png") for candidate in candidates)
+    ):
+        fail(f"{path}: lossless product image srcset is incomplete")
 
     alternates = {
         item.get("hreflang", ""): item.get("href", "")
@@ -264,9 +268,9 @@ def main() -> int:
 
     for home in (english, chinese):
         product_image = url_to_local_file(site_dir, home["product_image"])
-        product_data = product_image.read_bytes()
-        if len(product_data) < 10_000 or product_data[:4] != b"RIFF" or product_data[8:12] != b"WEBP":
-            fail(f"processed WebP product image is missing or invalid: {product_image}")
+        validate_png(product_image, 1280, 720)
+        if product_image.stat().st_size < 100_000:
+            fail(f"lossless product image is unexpectedly small: {product_image}")
 
     social_card = url_to_local_file(site_dir, english["og_image"])
     validate_png(social_card, 1200, 630)

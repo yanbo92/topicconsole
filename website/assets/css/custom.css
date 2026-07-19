@@ -48,7 +48,7 @@
 .dark .secondary-button { border-color: #454b57; color: #eaecf0; }
 .dark .secondary-button:hover { background: #181b22; }
 
-.hero-media { position: relative; max-width: 74rem; margin-top: clamp(2.5rem, 6vw, 5rem); padding: .55rem; border: 1px solid rgb(16 24 40 / 12%); border-radius: 1.45rem; background: rgb(255 255 255 / 76%); box-shadow: 0 3rem 7rem rgb(16 24 40 / 18%); transform: perspective(1400px) rotateX(1.2deg); }
+.hero-media { position: relative; max-width: 74rem; margin-top: clamp(2.5rem, 6vw, 5rem); padding: .55rem; border: 1px solid rgb(16 24 40 / 12%); border-radius: 1.45rem; background: rgb(255 255 255 / 76%); box-shadow: 0 3rem 7rem rgb(16 24 40 / 18%); }
 .dark .hero-media { border-color: rgb(255 255 255 / 12%); background: rgb(16 24 40 / 72%); box-shadow: 0 3rem 7rem rgb(0 0 0 / 52%); }
 .hero-media picture, .product-shot { display: block; width: 100%; }
 .product-shot { height: auto; border-radius: 1rem; }
