@@ -11,6 +11,9 @@
 - Static client tokens are stored as named credentials with `auth.mode: "TOKEN"` and `token` in `.pulsardesk.json`.
 - A named credential may use the same token for admin APIs, no admin auth, or a separate static admin bearer token stored as `adminToken` in `.pulsardesk.json`.
 - Discovery connectors may read Pulsar tokens from remote environments and save them through the same plaintext profile and credential fields after user confirmation.
+- Discovery connectors may also run direct local commands after explicit user
+  action. Local execution must not invoke a host shell implicitly, and connector
+  loading, validation, and editing must never execute commands.
 - OAuth2 token exchange and mTLS are deferred product decisions; do not expose them as supported flows until they have dedicated implementation and validation.
 
 ## Sensitive Data Rules
@@ -25,5 +28,7 @@
 
 - Keep destructive broker operations explicit in the UI.
 - Avoid logging secrets or interpolating them into user-facing errors.
+- Mark token-producing discovery steps sensitive so successful stdout is absent
+  from progress events and copied run logs.
 - Preserve secure defaults when adding auth or TLS options.
 - Update this file when secret storage, export behavior, or auth flows change.

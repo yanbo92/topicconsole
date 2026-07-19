@@ -32,3 +32,7 @@ This repo supports a browser-based smoke test path for Codex through Wails dev m
 - For Wails API changes, run `make generate` first, then re-run the browser smoke path.
 - For Pulsar-backed UI work, run `make pulsar-seed` before testing the app against local Pulsar. Run `make pulsar-smoke` when the produce/consume path also needs verification.
 - For Go Pulsar client integration work, run `make pulsar-go-smoke`.
+- For the bundled Docker discovery connector, run `make pulsar-token-seed`,
+  enter container `pulsar`, and use
+  `make pulsar-token-go-smoke` to verify port/token discovery and authenticated
+  access together.

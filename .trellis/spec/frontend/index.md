@@ -45,11 +45,16 @@
 - Use these user-facing terms: `Discovery Connector` / `环境连接器`, `Connection Config` / `连接配置`, `Connector Definition` / `环境连接器定义`, and `Bundled Version` / `内置版本`. Internal `Profile` and `ConnectorSource` names remain implementation details.
 - Keep workflow actions concise: `Environment Import → Run → Save` / `环境导入 → 运行 → 保存` and `Environment Update → Rerun → Apply` / `环境更新 → 重新运行 → 应用`. Put complete object and mechanism names in the surrounding description instead of every button.
 - Translate known connector input identifiers and backend status/diff values only at render time. Preserve raw contract values for logic, and show unknown custom input identifiers unchanged.
+- Use `ConnectorInfo.runtime` to show SSH authentication fields only for `ssh`
+  connectors. A `local` connector must not request or persist SSH credentials.
 - Load Monaco lazily and configure its editor worker from the locally installed package. Do not allow `@monaco-editor/react` to fall back to a CDN loader.
 - Treat backend validation as authoritative. Debounce requests, ignore stale revisions, and render returned diagnostics both as Monaco markers and readable text.
 - During save or restore, make the editor and navigation immutable so a completed mutation cannot overwrite newer unsaved text.
 - Require explicit confirmation before closing, switching files, or restoring the bundled version when the action would discard a dirty definition.
 - Real native shell behavior still requires testing the desktop app itself.
+- Connector definitions may execute direct local commands as well as remote SSH
+  shell commands. Keep the editor warning runtime-neutral and tell users to use
+  only trusted definitions.
 
 ## High-Value Files
 

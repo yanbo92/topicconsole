@@ -19,6 +19,7 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Create persistent demo data for UI testing: `make pulsar-seed`
 - Run Go client smoke test against local standalone: `make pulsar-go-smoke`
 - Start token-auth local standalone: `make pulsar-token-up`
+- Create persistent token-auth demo data: `make pulsar-token-seed`
 - Produce and consume one smoke message with token auth: `make pulsar-token-smoke`
 - Run Go client smoke test against token-auth local standalone: `make pulsar-token-go-smoke`
 - Stop container: `make pulsar-down`
@@ -34,6 +35,13 @@ These notes pin the external Pulsar facts used by the migration plan.
 `make pulsar-seed` creates `persistent://public/default/pulsardesk-demo` with
 sample messages. It is idempotent and leaves the topic available for browsing
 in the desktop app.
+
+`make pulsar-token-seed` creates the same persistent demo topic and message
+shape in the token-auth standalone. Its default container is
+`pulsar`, with broker port `16650`, admin port `18082`, and the
+generated admin token mounted at `/pulsar/tokens/admin-token` inside the
+container. The bundled `docker-pulsar.hcl` connector discovers those ports and
+the token through Docker commands.
 
 ## Admin REST API
 

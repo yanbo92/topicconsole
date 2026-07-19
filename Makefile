@@ -3,7 +3,7 @@
         harness-check verify website-dev website-build website-check \
         pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
         pulsar-go-smoke pulsar-token-up pulsar-token-bootstrap \
-        pulsar-token-smoke pulsar-token-go-smoke pulsar-token-down \
+        pulsar-token-smoke pulsar-token-seed pulsar-token-go-smoke pulsar-token-down \
         pulsar-token-clean generate clean help
 
 VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
@@ -100,12 +100,15 @@ pulsar-token-bootstrap: ## Create local token-auth Pulsar tenant/namespace/topic
 pulsar-token-smoke: ## Produce and consume one message on token-auth local Pulsar
 	./scripts/pulsar-token-local.sh smoke
 
-pulsar-token-go-smoke: pulsar-token-bootstrap ## Run Go integration smoke test against token-auth local Pulsar
+pulsar-token-seed: ## Create persistent demo data for token-auth local Pulsar UI testing
+	./scripts/pulsar-token-local.sh seed
+
+pulsar-token-go-smoke: pulsar-token-seed ## Run Go integration smoke test against token-auth local Pulsar
 	PULSARDESK_PULSAR_INTEGRATION=1 \
 	PULSARDESK_PULSAR_URL=$${PULSARDESK_PULSAR_URL:-pulsar://localhost:16650} \
 	PULSARDESK_PULSAR_ADMIN_URL=$${PULSARDESK_PULSAR_ADMIN_URL:-http://localhost:18082} \
 	PULSARDESK_PULSAR_TOKEN="$$(./scripts/pulsar-token-local.sh token)" \
-	go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
+	go test ./internal/discovery ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-down: ## Stop local Pulsar standalone
 	./scripts/pulsar-local.sh down

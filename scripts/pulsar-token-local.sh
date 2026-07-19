@@ -9,6 +9,7 @@ TENANT="${PULSAR_TENANT:-codex}"
 NAMESPACE="${PULSAR_NAMESPACE:-default}"
 TOPIC_NAME="${PULSAR_TOPIC:-smoke}"
 TOPIC="persistent://$TENANT/$NAMESPACE/$TOPIC_NAME"
+DEMO_TOPIC="persistent://public/default/pulsardesk-demo"
 TOKEN_DIR="${PULSAR_TOKEN_DIR:-/tmp/pulsardesk-pulsar-token}"
 TOKEN_FILE="$TOKEN_DIR/admin-token"
 SECRET_FILE="$TOKEN_DIR/secret.key"
@@ -122,6 +123,23 @@ smoke() {
   echo "Token-auth Pulsar smoke OK: $payload"
 }
 
+seed() {
+  bootstrap
+
+  if exec_pulsar bin/pulsar-admin topics list public/default | grep -Fxq "$DEMO_TOPIC"; then
+    echo "Token-auth Pulsar demo topic already exists: $DEMO_TOPIC"
+    return 0
+  fi
+
+  exec_pulsar bin/pulsar-admin topics create "$DEMO_TOPIC"
+  for sequence in 1 2 3; do
+    payload="{\"event\":\"pulsardesk-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
+    exec_pulsar bin/pulsar-client produce "$DEMO_TOPIC" -m "$payload" -n 1 >/dev/null
+  done
+
+  echo "Token-auth Pulsar demo data ready: $DEMO_TOPIC"
+}
+
 case "${1:-}" in
   up)
     generate_token
@@ -133,6 +151,9 @@ case "${1:-}" in
     ;;
   smoke)
     smoke
+    ;;
+  seed)
+    seed
     ;;
   token)
     generate_token
@@ -159,6 +180,7 @@ Commands:
   up          Start token-auth Pulsar standalone and wait until admin is ready
   bootstrap   Create tenant, namespace, and smoke topic
   smoke       Produce and consume one smoke message with token auth
+  seed        Create a persistent demo topic with sample messages
   token       Print the generated admin token for Go integration tests
   logs        Follow Pulsar container logs
   down        Stop token-auth Pulsar container

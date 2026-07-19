@@ -1,7 +1,7 @@
 services:
   pulsar:
     image: ${PULSAR_IMAGE:-apachepulsar/pulsar:4.1.0}
-    container_name: ${PULSAR_TOKEN_CONTAINER_NAME:-pulsardesk-pulsar-token}
+    container_name: ${PULSAR_TOKEN_CONTAINER_NAME:-pulsar}
     environment:
       PULSAR_MEM: "-Xms512m -Xmx512m -XX:MaxDirectMemorySize=256m"
       PULSAR_PREFIX_authenticationEnabled: "true"

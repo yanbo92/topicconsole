@@ -321,7 +321,7 @@ export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
 
               <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{t('Connector definitions can execute remote shell commands over SSH. Only use trusted definitions.')}</span>
+                <span>{t('Connector definitions can execute local commands or remote shell commands over SSH. Only use trusted definitions.')}</span>
               </div>
 
               <div className="relative min-h-0 flex-1 bg-[#fffffe] dark:bg-[#1e1e1e]">
