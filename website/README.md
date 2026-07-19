@@ -35,7 +35,7 @@ Generated output is written to `website/public/` and is not committed.
 
 ## Media
 
-- `assets/images/pulsardesk-window.en.png` and `assets/images/pulsardesk-window.zh-cn.png` are the private build sources for localized, responsive, lossless PNG homepage images.
+- `assets/images/pulsardesk-window.{en,zh-cn}.png` and their `.dark.png` counterparts are 2560×1440 high-DPI build sources for localized, theme-aware, responsive PNG homepage images.
 - `assets/images/pulsardesk-social-card.en.svg` and `assets/images/pulsardesk-social-card.zh-cn.svg` are the editable sources for the committed 1200×630 PNG files under `static/images/`. Regenerate the matching PNG whenever an SVG changes; `make website-check` validates both languages, formats, and dimensions.
 
 ## Hosting

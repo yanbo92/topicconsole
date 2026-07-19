@@ -9,6 +9,7 @@ locale: zh_CN
 
 {{< pulsardesk/hero-container
   image="images/pulsardesk-window.zh-cn.png"
+  darkImage="images/pulsardesk-window.zh-cn.dark.png"
   imageTitle="PulsarDesk 浏览主题并检查 Pulsar 消息"
   class="hero-stage"
 >}}

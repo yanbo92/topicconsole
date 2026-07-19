@@ -1,12 +1,21 @@
 {{- $class := .Get "class" -}}
 {{- $imagePath := .Get "image" -}}
+{{- $darkImagePath := .Get "darkImage" -}}
 {{- $imageTitle := .Get "imageTitle" -}}
-{{- $source := resources.Get $imagePath -}}
-{{- if not $source -}}
+{{- $lightSource := resources.Get $imagePath -}}
+{{- if not $lightSource -}}
   {{- errorf "PulsarDesk hero image not found: %s" $imagePath -}}
 {{- end -}}
-{{- $large := $source.Resize "1280x png" -}}
-{{- $small := $source.Resize "720x png" -}}
+{{- $darkSource := resources.Get $darkImagePath -}}
+{{- if not $darkSource -}}
+  {{- errorf "PulsarDesk dark hero image not found: %s" $darkImagePath -}}
+{{- end -}}
+{{- $lightLarge := $lightSource.Resize "2560x png" -}}
+{{- $lightMedium := $lightSource.Resize "1280x png" -}}
+{{- $lightSmall := $lightSource.Resize "720x png" -}}
+{{- $darkLarge := $darkSource.Resize "2560x png" -}}
+{{- $darkMedium := $darkSource.Resize "1280x png" -}}
+{{- $darkSmall := $darkSource.Resize "720x png" -}}
 
 <div class="{{ $class }} hx:w-full not-prose">
   <div class="hero-content hx:w-full">
@@ -16,15 +25,38 @@
     <picture>
       <img
         class="product-shot"
-        src="{{ $large.RelPermalink }}"
-        srcset="{{ $small.RelPermalink }} 720w, {{ $large.RelPermalink }} 1280w"
+        src="{{ $lightMedium.RelPermalink }}"
+        srcset="{{ $lightSmall.RelPermalink }} 720w, {{ $lightMedium.RelPermalink }} 1280w, {{ $lightLarge.RelPermalink }} 2560w"
+        data-light-src="{{ $lightMedium.RelPermalink }}"
+        data-light-srcset="{{ $lightSmall.RelPermalink }} 720w, {{ $lightMedium.RelPermalink }} 1280w, {{ $lightLarge.RelPermalink }} 2560w"
+        data-dark-src="{{ $darkMedium.RelPermalink }}"
+        data-dark-srcset="{{ $darkSmall.RelPermalink }} 720w, {{ $darkMedium.RelPermalink }} 1280w, {{ $darkLarge.RelPermalink }} 2560w"
+        data-product-theme="light"
         sizes="(max-width: 640px) calc(100vw - 3rem), 74rem"
-        width="{{ $large.Width }}"
-        height="{{ $large.Height }}"
+        width="{{ $lightMedium.Width }}"
+        height="{{ $lightMedium.Height }}"
         alt="{{ $imageTitle }}"
         decoding="async"
         fetchpriority="high"
       />
+      <script>
+        (() => {
+          const image = document.currentScript.previousElementSibling;
+          const root = document.documentElement;
+          const applyThemeImage = () => {
+            const theme = root.classList.contains("dark") ? "dark" : "light";
+            if (image.dataset.productTheme === theme) return;
+            image.src = image.dataset[`${theme}Src`];
+            image.srcset = image.dataset[`${theme}Srcset`];
+            image.dataset.productTheme = theme;
+          };
+          applyThemeImage();
+          new MutationObserver(applyThemeImage).observe(root, {
+            attributes: true,
+            attributeFilter: ["class"],
+          });
+        })();
+      </script>
     </picture>
   </div>
 </div>

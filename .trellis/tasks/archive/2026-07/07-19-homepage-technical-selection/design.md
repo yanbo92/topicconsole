@@ -182,18 +182,9 @@ Do not add a deployment workflow or hosting-provider configuration in the first 
 - Hosting selection, credentials, deployment triggers, and public-domain configuration remain external decisions.
 - The website build never builds or uploads Wails application binaries.
 
-### Planned Vercel setup
+### Deployment handoff
 
-The user-selected hosting direction is Vercel, with `https://pulsardesk.vercel.app/` as the provisional production URL.
-
-Keep these settings outside the repository until the Vercel project name and URL are confirmed:
-
-- Root Directory: `website`
-- Build Command: `hugo --gc --minify --baseURL https://pulsardesk.vercel.app/`
-- Output Directory: `public`
-- Environment variable: `HUGO_VERSION=0.164.0`
-
-Do not add `vercel.json` initially; use Vercel project settings. Keep `website/hugo.yaml` on `https://example.invalid/` until the production URL is confirmed. Preview deployments must be protected from indexing or built with an explicit `noindex` policy so preview URLs do not compete with the production canonical URL.
+Vercel configuration and production rollout are intentionally separate from website coding. `.trellis/tasks/07-20-website-deployment` owns the project settings, final domain, preview indexing policy, live SEO verification, and repository metadata update. This task keeps the source host-neutral and ends after local build and browser validation.
 
 ## 9. Legacy migration
 

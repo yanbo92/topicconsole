@@ -3,7 +3,7 @@
   "name": "homepage-technical-selection",
   "title": "PulsarDesk homepage",
   "description": "Implement a bilingual Hugo + Hextra product homepage with project-owned SEO partials and host-neutral static output.",
-  "status": "in_progress",
+  "status": "completed",
   "dev_type": null,
   "scope": "website/, homepage content/assets, SEO partials, host-neutral build workflow, legacy Jekyll replacement",
   "package": null,
@@ -11,7 +11,7 @@
   "creator": "yanbo92",
   "assignee": "yanbo92",
   "createdAt": "2026-07-19",
-  "completedAt": null,
+  "completedAt": "2026-07-20",
   "branch": null,
   "base_branch": "main",
   "worktree_path": null,
@@ -21,6 +21,6 @@
   "children": [],
   "parent": null,
   "relatedFiles": [],
-  "notes": "Planned hosting direction: Vercel. Candidate production URL: https://pulsardesk.vercel.app/. Keep the repository free of provider deployment config until the Vercel project and final domain are confirmed.",
+  "notes": "Website coding and local validation are complete. Vercel activation, production URL confirmation, and live SEO validation moved to .trellis/tasks/07-20-website-deployment.",
   "meta": {}
 }

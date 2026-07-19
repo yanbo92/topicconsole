@@ -91,6 +91,17 @@ def parse_html(path: Path) -> tuple[HeadParser, str]:
     return parser, text
 
 
+def product_srcset_urls(srcset: str, path: Path, label: str) -> list[str]:
+    candidates = [candidate.strip().split() for candidate in srcset.split(",")]
+    if (
+        len(candidates) != 3
+        or any(len(candidate) != 2 or not candidate[0].endswith(".png") for candidate in candidates)
+        or [candidate[1] for candidate in candidates] != ["720w", "1280w", "2560w"]
+    ):
+        fail(f"{path}: {label} product image srcset is incomplete")
+    return [candidate[0] for candidate in candidates]
+
+
 def validate_home(path: Path, language: str) -> dict[str, str]:
     parser, text = parse_html(path)
     lowered = text.lower()
@@ -139,19 +150,36 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
     )
     if not product_image.endswith(".png"):
         fail(f"{path}: product image must use lossless PNG output")
-    expected_product_marker = f"pulsardesk-window.{language}_hu_"
-    if expected_product_marker not in Path(urlparse(product_image).path).name:
+    expected_light_marker = f"pulsardesk-window.{language}_hu_"
+    if expected_light_marker not in Path(urlparse(product_image).path).name:
         fail(f"{path}: product image must come from the {language} screenshot")
     product_srcset = one(
         [item.get("srcset", "") for item in parser.images if item.get("alt") == product_alt],
         f"responsive product srcset in {path}",
     )
-    candidates = [candidate.strip().split() for candidate in product_srcset.split(",")]
-    if (
-        [candidate[-1] for candidate in candidates] != ["720w", "1280w"]
-        or any(len(candidate) != 2 or not candidate[0].endswith(".png") for candidate in candidates)
-    ):
-        fail(f"{path}: lossless product image srcset is incomplete")
+    product_urls = product_srcset_urls(product_srcset, path, "light")
+    product_dark_image = one(
+        [item.get("data-dark-src", "") for item in parser.images if item.get("alt") == product_alt],
+        f"dark product image in {path}",
+    )
+    expected_dark_marker = f"pulsardesk-window.{language}.dark_hu_"
+    if expected_dark_marker not in Path(urlparse(product_dark_image).path).name:
+        fail(f"{path}: dark product image must come from the {language} screenshot")
+    product_dark_srcset = one(
+        [item.get("data-dark-srcset", "") for item in parser.images if item.get("alt") == product_alt],
+        f"dark product srcset in {path}",
+    )
+    product_dark_urls = product_srcset_urls(product_dark_srcset, path, "dark")
+    product_light_image = one(
+        [item.get("data-light-src", "") for item in parser.images if item.get("alt") == product_alt],
+        f"light product image in {path}",
+    )
+    product_light_srcset = one(
+        [item.get("data-light-srcset", "") for item in parser.images if item.get("alt") == product_alt],
+        f"light product srcset in {path}",
+    )
+    if product_light_image != product_image or product_light_srcset != product_srcset:
+        fail(f"{path}: light product fallback and theme-switching source disagree")
 
     alternates = {
         item.get("hreflang", ""): item.get("href", "")
@@ -199,6 +227,9 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
         "rss": rss,
         "og_image": og_image,
         "product_image": product_image,
+        "product_large_image": product_urls[-1],
+        "product_dark_image": product_dark_image,
+        "product_large_dark_image": product_dark_urls[-1],
         "en": alternates["en"],
         "zh-CN": alternates["zh-CN"],
     }
@@ -244,6 +275,27 @@ def validate_png(path: Path, width: int, height: int) -> None:
         fail(f"{path}: expected {width}x{height}, got {actual_width}x{actual_height}")
 
 
+def validate_localized_product_images(
+    site_dir: Path,
+    homes: tuple[dict[str, str], dict[str, str]],
+    key: str,
+    width: int,
+    height: int,
+    minimum_size: int,
+    label: str,
+) -> list[Path]:
+    images = []
+    for home in homes:
+        image = url_to_local_file(site_dir, home[key])
+        validate_png(image, width, height)
+        if image.stat().st_size < minimum_size:
+            fail(f"{label} is unexpectedly small: {image}")
+        images.append(image)
+    if images[0].read_bytes() == images[1].read_bytes():
+        fail(f"localized {label}s must contain different artwork")
+    return images
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--site-dir", type=Path, required=True)
@@ -260,6 +312,8 @@ def main() -> int:
         fail("canonical and hreflang URLs disagree")
     if english["product_image"] == chinese["product_image"]:
         fail("localized homepages must not reuse the same product screenshot")
+    if english["product_dark_image"] == chinese["product_dark_image"]:
+        fail("localized homepages must not reuse the same dark product screenshot")
     if english["og_image"] == chinese["og_image"]:
         fail("localized homepages must not reuse the same social card")
 
@@ -274,15 +328,24 @@ def main() -> int:
     if english["canonical"] not in sitemap_urls or chinese["canonical"] not in sitemap_urls:
         fail("sitemap does not contain both localized homepages")
 
-    product_images = []
-    for home in (english, chinese):
-        product_image = url_to_local_file(site_dir, home["product_image"])
-        validate_png(product_image, 1280, 720)
-        if product_image.stat().st_size < 50_000:
-            fail(f"lossless product image is unexpectedly small: {product_image}")
-        product_images.append(product_image)
-    if product_images[0].read_bytes() == product_images[1].read_bytes():
-        fail("localized product screenshots must contain different artwork")
+    homes = (english, chinese)
+    light_product_images = validate_localized_product_images(
+        site_dir, homes, "product_image", 1280, 720, 50_000, "light product screenshot"
+    )
+    dark_product_images = validate_localized_product_images(
+        site_dir, homes, "product_dark_image", 1280, 720, 50_000, "dark product screenshot"
+    )
+    light_large_product_images = validate_localized_product_images(
+        site_dir, homes, "product_large_image", 2560, 1440, 100_000, "high-DPI light product screenshot"
+    )
+    dark_large_product_images = validate_localized_product_images(
+        site_dir, homes, "product_large_dark_image", 2560, 1440, 100_000, "high-DPI dark product screenshot"
+    )
+    for language, index in (("English", 0), ("Chinese", 1)):
+        if light_product_images[index].read_bytes() == dark_product_images[index].read_bytes():
+            fail(f"{language} light and dark product screenshots must contain different artwork")
+        if light_large_product_images[index].read_bytes() == dark_large_product_images[index].read_bytes():
+            fail(f"{language} high-DPI light and dark product screenshots must contain different artwork")
 
     social_cards = []
     for home in (english, chinese):

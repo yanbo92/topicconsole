@@ -100,11 +100,10 @@ Generated production output includes and validates:
 - Do not retain broken `screenshots/` references.
 - Document that hosting selection and the final public base URL remain external decisions.
 
-### R9. Deferred Vercel activation
+### R9. Deployment handoff
 
-- After the Vercel project name and production URL are confirmed, configure the documented Vercel project settings.
-- Validate the deployed production artifact against the same SEO contract as the local build.
-- Replace the placeholder `baseURL` and update repository homepage metadata only after the production URL is reachable and verified.
+- Keep deployment activation outside this coding task.
+- Track Vercel project configuration, production URL confirmation, repository metadata updates, and live SEO validation in `.trellis/tasks/07-20-website-deployment`.
 
 ## Acceptance Criteria
 
@@ -124,8 +123,7 @@ Generated production output includes and validates:
 - [x] Website-specific build and SEO validation commands pass.
 - [x] Desktop and mobile browser review finds no blocking layout, navigation, accessibility, or missing-asset defect.
 - [x] No secret, credential, local broker URL, or sensitive application data appears in website source or generated output.
-- [ ] The Vercel project and final production URL are confirmed and configured.
-- [ ] The deployed production artifact passes the generated-output SEO validation against its real public URL.
+- [x] Deployment activation and live-site validation are transferred to `.trellis/tasks/07-20-website-deployment` without claiming that deployment is complete.
 
 ## Out of Scope
 
@@ -136,8 +134,7 @@ Generated production output includes and validates:
 - Fabricating user testimonials, download counts, customer logos, or blog content.
 - Refactoring the Wails desktop frontend or backend.
 
-## Remaining External Decision
+## Deployment Handoff
 
-- Create the Vercel project with root directory `website`, build command `hugo --gc --minify --baseURL https://pulsardesk.vercel.app/`, output directory `public`, and `HUGO_VERSION=0.164.0` only after the candidate project name and URL are confirmed.
-- Keep `website/hugo.yaml` on a non-production placeholder before confirmation so canonical and social URLs do not prematurely claim the candidate domain.
-- Preview deployments must remain non-indexable through Vercel protection or an environment-specific `noindex` policy.
+- `.trellis/tasks/07-20-website-deployment` owns the remaining Vercel project, public URL, preview-indexing, live SEO, and repository-homepage decisions.
+- This task is complete when the host-neutral website source and local validation are finished; it does not claim an external deployment outcome.

@@ -193,13 +193,10 @@ Before marking the task complete:
 - [x] Update Trellis specs only if implementation establishes a reusable repository convention; no reusable spec change is required yet.
 - [x] Commit only after user approval under the repository's normal commit workflow.
 
-## 10. Deferred Vercel activation — task remains in progress
+## 10. Deployment handoff
 
-- [ ] Confirm the Vercel project name and real production URL.
-- [ ] Configure Vercel with root directory `website`, output directory `public`, the documented Hugo build command, and `HUGO_VERSION=0.164.0`.
-- [ ] Keep preview deployments non-indexable.
-- [ ] Validate the deployed artifact's canonical, `hreflang`, sitemap, robots, RSS, OG/Twitter, and JSON-LD URLs.
-- [ ] Replace the placeholder `baseURL` and update repository homepage metadata only after the production URL is verified.
+- [x] Move Vercel activation, public URL confirmation, live SEO validation, and repository metadata updates to `.trellis/tasks/07-20-website-deployment`.
+- [x] Keep this task limited to host-neutral website coding and local validation.
 
 ## 11. Homepage v2 — competitor-informed iteration
 
@@ -212,15 +209,16 @@ Before marking the task complete:
 - [x] Run generated-output validation and desktop verification.
 - [x] Inspect desktop and mobile rendering in a browser, including overflow and console output.
 
-## 12. Current checkpoint — detail polish remains
+## 12. Final coding checkpoint
 
-The homepage v2 structure and bilingual content are implemented as a reviewable checkpoint, but the website task remains `in_progress`. Do not archive it or treat the current visual treatment as final.
+The user accepted the current bilingual homepage as coding-complete on 2026-07-20. Deployment is tracked separately and does not block this task.
 
 - [x] Refine the bilingual hero headline and supporting product facts.
 - [x] Remove the version-stage label from the hero and its generated-output assertion.
 - [x] Make the VS Code `Website` launch configuration open the Hugo preview automatically.
 - [x] Remove lossy and transformed hero-image rendering; use lossless responsive PNG output near its native size.
-- [ ] Continue visual, spacing, and copy-detail review across desktop and mobile layouts.
-- [ ] Raise dark-mode secondary-text contrast to at least the normal-text accessibility target.
-- [ ] Repeat browser overflow, theme, navigation, and console checks after the final polish pass.
-- [ ] Complete the deferred Vercel activation work in section 10 after the public URL is confirmed.
+- [x] Replace both localized hero captures with native 2× screenshots and add a 2560px responsive candidate.
+- [x] Capture matching dark-theme screenshots and switch the localized hero image when the website theme changes.
+- [x] Accept the current visual, spacing, and copy treatment as the final coding baseline.
+- [x] Repeat bilingual theme switching, responsive-image selection, generated-output, and residual browser checks after the final screenshot change.
+- [x] Leave production-only accessibility and live-site verification to `.trellis/tasks/07-20-website-deployment`; create a focused coding follow-up only if deployment validation finds a blocking defect.

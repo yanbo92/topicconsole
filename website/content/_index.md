@@ -9,6 +9,7 @@ locale: en_US
 
 {{< pulsardesk/hero-container
   image="images/pulsardesk-window.en.png"
+  darkImage="images/pulsardesk-window.en.dark.png"
   imageTitle="PulsarDesk browsing topics and inspecting Pulsar messages"
   class="hero-stage"
 >}}
