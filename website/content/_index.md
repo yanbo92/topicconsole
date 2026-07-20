@@ -18,7 +18,7 @@ locale: en_US
 
 <div class="hero-copy">
 {{< hextra/hero-headline >}}
-  Your Pulsar topics<br />and messages,<br />finally within reach.
+  Your Pulsar topics<br />and messages<br />finally within reach
 {{< /hextra/hero-headline >}}
 </div>
 
