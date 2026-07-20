@@ -18,7 +18,7 @@ locale: zh_CN
 
 <div class="hero-copy">
 {{< hextra/hero-headline >}}
-  让 Pulsar 主题与消息，<br />真正触手可及。
+  让 Pulsar <span class="hero-phrase">主题与消息</span><br />真正触手可及
 {{< /hextra/hero-headline >}}
 </div>
 
