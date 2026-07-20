@@ -35,3 +35,4 @@ website/.hugo_build.lock
 # Environment / secrets
 .env
 .env.*
+.vercel

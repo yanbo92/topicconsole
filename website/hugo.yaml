@@ -1,4 +1,4 @@
-baseURL: https://example.invalid/
+baseURL: https://pulsardesk.vercel.app/
 title: PulsarDesk
 enableRobotsTXT: true
 enableGitInfo: false
