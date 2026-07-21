@@ -29,6 +29,11 @@ The `Build` workflow has two entry points:
 - `both` runs Wails with `-nsis` and uploads both artifacts.
 - Non-Windows matrix jobs ignore `windows_package`.
 - Release file globs use the same artifact names as the upload steps.
+- Every third-party `uses:` reference is pinned to a full commit SHA with the
+  reviewed release version retained as an inline comment.
+- The Go version configured by `actions/setup-go` matches the repository's
+  `go.mod` baseline, and the installed Wails CLI version matches the Wails
+  module dependency. Release builds must not use `wails@latest`.
 
 ## 4. Validation & Error Matrix
 
@@ -55,6 +60,7 @@ The `Build` workflow has two entry points:
 - A YAML parser must accept the workflow.
 - Assertions must cover the input choices and default, the two mutually
   exclusive Windows build commands, and both upload conditions.
+- Assertions must reject mutable action tags and floating Wails CLI versions.
 - `make verify` must pass before commit.
 - When GitHub Actions execution is available, verify all three manual Windows
   selections and one tag build through uploaded artifact names.

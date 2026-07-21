@@ -140,11 +140,11 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
 
 ## 从源码构建
 
-**前置要求：** Go 1.24+、Node.js 18+，以及 Wails CLI。
+**前置要求：** Go 1.25+、Node.js 18+，以及 Wails CLI。
 
 ```bash
 # 1. 安装 Wails CLI
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 ```
 
 各平台前置依赖：

@@ -141,11 +141,11 @@ freely — and keep in mind that anyone with read access to the file can read yo
 
 ## Building from Source
 
-**Prerequisites:** Go 1.24+, Node.js 18+, and the Wails CLI.
+**Prerequisites:** Go 1.25+, Node.js 18+, and the Wails CLI.
 
 ```bash
 # 1. Install the Wails CLI
-go install github.com/wailsapp/wails/v2/cmd/wails@latest
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 ```
 
 Platform prerequisites:
