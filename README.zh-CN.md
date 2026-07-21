@@ -86,7 +86,7 @@
 
 ## 界面截图
 
-![PulsarDesk 从本地演示主题观察消息](website/assets/images/pulsardesk-window.png)
+![PulsarDesk 从本地演示主题观察消息](website/assets/images/pulsardesk-window.zh-cn.png)
 
 ## 安装
 
@@ -96,7 +96,7 @@
 |---|---|---|
 | macOS（Apple Silicon） | `pulsardesk-darwin-arm64.zip` | 将 `PulsarDesk.app` 拖入**应用程序** |
 | macOS（Intel） | `pulsardesk-darwin-amd64.zip` | 将 `PulsarDesk.app` 拖入**应用程序** |
-| Windows | `pulsardesk-windows-amd64-installer.exe` | 需要 WebView2（Windows 11 已预装） |
+| Windows | `pulsardesk-amd64-installer.exe` | 需要 WebView2（Windows 11 已预装） |
 | Linux | `pulsardesk-linux-amd64.tar.gz` | 见下方 Linux 说明 |
 
 **macOS 首次启动：** 若被 Gatekeeper 拦截，右键点击应用 → _打开_。

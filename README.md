@@ -86,7 +86,7 @@ brokers — no Docker, no JVM, no cloud account.
 
 ## Screenshots
 
-![PulsarDesk observing messages from a local demo topic](website/assets/images/pulsardesk-window.png)
+![PulsarDesk observing messages from a local demo topic](website/assets/images/pulsardesk-window.en.png)
 
 ## Installation
 
@@ -96,7 +96,7 @@ Download the latest build from the [Releases](https://github.com/yanbo92/pulsard
 |---|---|---|
 | macOS (Apple Silicon) | `pulsardesk-darwin-arm64.zip` | Drag `PulsarDesk.app` to **Applications** |
 | macOS (Intel) | `pulsardesk-darwin-amd64.zip` | Drag `PulsarDesk.app` to **Applications** |
-| Windows | `pulsardesk-windows-amd64-installer.exe` | Requires WebView2 (pre-installed on Windows 11) |
+| Windows | `pulsardesk-amd64-installer.exe` | Requires WebView2 (pre-installed on Windows 11) |
 | Linux | `pulsardesk-linux-amd64.tar.gz` | See Linux notes below |
 
 **macOS — first launch:** right-click the app → _Open_ if blocked by Gatekeeper.
