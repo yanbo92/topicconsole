@@ -1,0 +1,40 @@
+{
+  "id": "wails-2-13-pinning",
+  "name": "wails-2-13-pinning",
+  "title": "Upgrade and pin Wails build toolchain",
+  "description": "Upgrade Wails and Go, then pin the release toolchain to reviewed immutable versions",
+  "status": "completed",
+  "dev_type": "build",
+  "scope": "go.mod, go.sum, .github/workflows/build.yml, README.md, README.zh-CN.md, frontend/wailsjs generated output, .trellis/spec/ci/github-actions.md",
+  "package": "ci",
+  "priority": "P2",
+  "creator": "yanbo92",
+  "assignee": "yanbo92",
+  "createdAt": "2026-07-22",
+  "completedAt": "2026-07-22",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "9e9cb31",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [
+    "go.mod",
+    "go.sum",
+    ".github/workflows/build.yml",
+    "README.md",
+    "README.zh-CN.md",
+    "frontend/wailsjs/go/models.ts",
+    "frontend/wailsjs/runtime/runtime.d.ts",
+    "frontend/wailsjs/runtime/runtime.js",
+    ".trellis/spec/ci/github-actions.md"
+  ],
+  "notes": "Implementation and validation completed on 2026-07-22. Local Wails v2.13.0 replaced the existing ~/.local/bin/wails binary; the temporary duplicate under ~/go/bin was removed. Work committed as 9e9cb31.",
+  "meta": {
+    "implementation_complete": true,
+    "validation_complete": true,
+    "awaiting_commit": false
+  }
+}
