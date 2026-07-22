@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/discovery-connectors.md","reason":"Defines HCL connector runtimes, direct local execution, sensitive output handling, and refresh behavior."}
+{"file":".trellis/spec/frontend/index.md","reason":"Defines runtime-driven discovery UI behavior and trusted connector warnings."}
+{"file":".trellis/spec/guides/pulsar-reference.md","reason":"Defines the local token-auth Pulsar seed harness and Docker connector defaults."}
+{"file":".trellis/spec/guides/security-guidelines.md","reason":"Defines local command execution and token redaction requirements."}

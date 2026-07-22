@@ -1,0 +1,1699 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/broker"
+	"pulsardesk/internal/config"
+	"pulsardesk/internal/discovery"
+	"pulsardesk/internal/profile"
+	"pulsardesk/internal/pulsaradmin"
+	"pulsardesk/internal/pulsarauth"
+	"pulsardesk/internal/pulsarconn"
+	"pulsardesk/internal/pulsarmeta"
+	"pulsardesk/internal/pulsarproduce"
+	"pulsardesk/internal/pulsartopic"
+	"pulsardesk/internal/schema"
+	"pulsardesk/internal/search"
+	"pulsardesk/internal/stream"
+	"pulsardesk/internal/updater"
+)
+
+// App is the Wails-bound struct. All public methods become frontend RPCs.
+// Keep methods thin — delegate to internal/ packages.
+type App struct {
+	ctx          context.Context
+	version      string
+	profileStore *profile.Store
+	streamMgr    *stream.Manager
+	searchMgr    *search.Manager
+	metaScanMgr  *pulsarmeta.ScanManager
+	metaCache    *broker.MetaCache
+	avroCodec    *schema.Codec
+	discoveryMgr *discovery.Manager
+}
+
+type resolvedProfileAuth struct {
+	profile     profile.Profile
+	clientToken string
+	adminToken  string
+}
+
+func NewApp(version string) *App {
+	return &App{version: version}
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+
+	store, err := profile.NewStore()
+	if err != nil {
+		slog.Error("failed to init profile store", "err", err)
+		return
+	}
+	a.profileStore = store
+
+	emit := func(name string, data any) {
+		runtime.EventsEmit(ctx, name, data)
+	}
+	a.streamMgr = stream.NewManager(ctx, emit)
+	a.searchMgr = search.NewManager(ctx, emit)
+	a.metaScanMgr = pulsarmeta.NewScanManager(ctx, emit)
+
+	a.metaCache = broker.NewMetaCache()
+	a.avroCodec = schema.NewCodec()
+	discoveryMgr, err := discovery.NewManager(store, a.avroCodec, emit)
+	if err != nil {
+		slog.Warn("failed to init discovery manager", "err", err)
+	} else {
+		a.discoveryMgr = discoveryMgr
+	}
+
+	go func() {
+		time.Sleep(3 * time.Second)
+		rel, err := updater.CheckLatest(a.version)
+		if err != nil {
+			slog.Warn("update check failed", "err", err)
+			return
+		}
+		if rel != nil {
+			runtime.EventsEmit(ctx, "app:update-available", rel)
+		}
+	}()
+}
+
+func (a *App) shutdown(_ context.Context) {
+	a.searchMgr.StopAll()
+	a.metaScanMgr.StopAll()
+}
+
+// ── App info & updates ────────────────────────────────────────────────────────
+
+// GetAppVersion returns the current application version.
+func (a *App) GetAppVersion() string {
+	return a.version
+}
+
+// CheckForUpdates checks GitHub for a newer release.
+// Returns the release info if an update is available, nil otherwise.
+func (a *App) CheckForUpdates() (*updater.Release, error) {
+	return updater.CheckLatest(a.version)
+}
+
+// OpenURL opens the given URL in the user's default browser.
+func (a *App) OpenURL(url string) {
+	runtime.BrowserOpenURL(a.ctx, url)
+}
+
+// ── Profile management ────────────────────────────────────────────────────────
+
+func (a *App) ListProfiles() ([]profile.Profile, error) {
+	return a.profileStore.List(), nil
+}
+
+func (a *App) GetActiveProfile() (*profile.Profile, error) {
+	return a.profileStore.ActiveProfile()
+}
+
+func (a *App) CreateProfile(p profile.Profile) (profile.Profile, error) {
+	if err := copyProfileCerts(&p); err != nil {
+		return profile.Profile{}, fmt.Errorf("copy certs: %w", err)
+	}
+	return a.profileStore.Create(p)
+}
+
+func (a *App) DeleteProfile(id string) error {
+	return a.profileStore.Delete(id)
+}
+
+func (a *App) ReorderProfiles(ids []string) error {
+	return a.profileStore.Reorder(ids)
+}
+
+// ListDiscoveryConnectors returns locally available discovery connectors.
+func (a *App) ListDiscoveryConnectors() ([]discovery.ConnectorInfo, error) {
+	if a.discoveryMgr == nil {
+		return nil, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.ListConnectors(), nil
+}
+
+// ListDiscoveryConnectorSources returns all editable on-disk HCL sources,
+// including malformed files that are not part of the active connector set.
+func (a *App) ListDiscoveryConnectorSources() ([]discovery.ConnectorSourceInfo, error) {
+	if a.discoveryMgr == nil {
+		return nil, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.ListConnectorSources()
+}
+
+// ReadDiscoveryConnectorSource reads one safely confined connector source.
+func (a *App) ReadDiscoveryConnectorSource(filename string) (discovery.ConnectorSource, error) {
+	if a.discoveryMgr == nil {
+		return discovery.ConnectorSource{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.ReadConnectorSource(filename)
+}
+
+// ValidateDiscoveryConnectorSource validates editor text without mutating disk
+// or the manager's active connector set.
+func (a *App) ValidateDiscoveryConnectorSource(req discovery.ValidateConnectorSourceRequest) discovery.ConnectorValidation {
+	if a.discoveryMgr == nil {
+		return discovery.ConnectorValidation{Diagnostics: []discovery.ConnectorDiagnostic{{
+			Severity: "error",
+			Summary:  "Discovery unavailable",
+			Detail:   "Discovery manager is not available.",
+		}}}
+	}
+	return a.discoveryMgr.ValidateConnectorSource(req)
+}
+
+// SaveDiscoveryConnectorSource atomically saves a valid source and hot reloads
+// the active connector set.
+func (a *App) SaveDiscoveryConnectorSource(req discovery.SaveConnectorSourceRequest) (discovery.ConnectorSourceInfo, error) {
+	if a.discoveryMgr == nil {
+		return discovery.ConnectorSourceInfo{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.SaveConnectorSource(req)
+}
+
+// RestoreDiscoveryConnectorSource restores an embedded connector source and
+// hot reloads the active connector set.
+func (a *App) RestoreDiscoveryConnectorSource(filename string) (discovery.ConnectorSourceInfo, error) {
+	if a.discoveryMgr == nil {
+		return discovery.ConnectorSourceInfo{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.RestoreConnectorSource(filename)
+}
+
+// RunDiscoveryConnector runs a discovery connector and returns a redacted preview.
+func (a *App) RunDiscoveryConnector(req discovery.RunConnectorRequest) (discovery.Preview, error) {
+	if a.discoveryMgr == nil {
+		return discovery.Preview{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.Run(req)
+}
+
+// SaveDiscoveryPreview persists a previously generated discovery preview.
+func (a *App) SaveDiscoveryPreview(previewID string) (profile.Profile, error) {
+	if a.discoveryMgr == nil {
+		return profile.Profile{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.Save(previewID)
+}
+
+// RunDiscoveryRefresh reruns a profile's source connector and returns a redacted diff.
+func (a *App) RunDiscoveryRefresh(req discovery.RefreshRequest) (discovery.RefreshPreview, error) {
+	if a.discoveryMgr == nil {
+		return discovery.RefreshPreview{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.RunRefresh(req)
+}
+
+// ApplyDiscoveryRefresh applies a previously generated discovery refresh diff.
+func (a *App) ApplyDiscoveryRefresh(refreshID string) (profile.Profile, error) {
+	if a.discoveryMgr == nil {
+		return profile.Profile{}, apperr.Validation("discovery", "discovery manager is not available")
+	}
+	return a.discoveryMgr.ApplyRefresh(refreshID)
+}
+
+// ── Export/Import structures ──────────────────────────────────────────────────
+
+type exportSettings struct {
+	Connections []exportProfile `json:"connections"`
+}
+
+type exportProfile struct {
+	ID                 string                      `json:"id"`
+	Name               string                      `json:"name"`
+	Pulsar             profile.PulsarConfig        `json:"pulsar"`
+	Auth               profile.AuthConfig          `json:"auth"`
+	TLS                profile.TLSConfig           `json:"tls"`
+	ActiveCredentialID string                      `json:"activeCredentialID,omitempty"`
+	Token              string                      `json:"token,omitempty"`
+	Credentials        []exportCredential          `json:"credentials,omitempty"`
+	TopicGroups        []profile.TopicGroup        `json:"topicGroups,omitempty"`
+	PinnedTopics       []string                    `json:"pinnedTopics,omitempty"`
+	PinnedTenants      []string                    `json:"pinnedTenants,omitempty"`
+	CustomTenants      []string                    `json:"customTenants,omitempty"`
+	CustomNamespaces   []string                    `json:"customNamespaces,omitempty"`
+	AvroSchemas        []profile.AvroSchemaMapping `json:"avroSchemas,omitempty"`
+	Discovery          *profile.DiscoveryMetadata  `json:"discovery,omitempty"`
+	CACertPEM          string                      `json:"caCertPEM,omitempty"`
+	ClientCertPEM      string                      `json:"clientCertPEM,omitempty"`
+	ClientKeyPEM       string                      `json:"clientKeyPEM,omitempty"`
+}
+
+type exportCredential struct {
+	ID            string             `json:"id"`
+	Name          string             `json:"name"`
+	Auth          profile.AuthConfig `json:"auth"`
+	AdminAuthMode string             `json:"adminAuthMode,omitempty"`
+	AdminAuth     profile.AuthConfig `json:"adminAuth,omitempty"`
+	Token         string             `json:"token,omitempty"`
+	AdminToken    string             `json:"adminToken,omitempty"`
+}
+
+type avroSchemaResolvedEvent struct {
+	Action     string `json:"action"`
+	Topic      string `json:"topic"`
+	SchemaPath string `json:"schemaPath"`
+}
+
+// ExportSettings saves all profiles to a user-chosen JSON file.
+// When includeSecrets is false, tokens and saved discovery SSH auth are omitted.
+func (a *App) ExportSettings(includeSecrets bool) error {
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		DefaultFilename: "pulsardesk-backup.json",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "JSON Files", Pattern: "*.json"},
+		},
+	})
+	if err != nil || path == "" {
+		return err
+	}
+
+	profiles := a.profileStore.List()
+	export := exportSettings{Connections: make([]exportProfile, 0, len(profiles))}
+
+	for _, p := range profiles {
+		ep := exportProfile{
+			ID:                 p.ID,
+			Name:               p.Name,
+			Pulsar:             p.Pulsar,
+			Auth:               p.Auth,
+			TLS:                p.TLS,
+			ActiveCredentialID: p.ActiveCredentialID,
+			TopicGroups:        p.TopicGroups,
+			PinnedTopics:       p.PinnedTopics,
+			PinnedTenants:      p.PinnedTenants,
+			CustomTenants:      p.CustomTenants,
+			CustomNamespaces:   p.CustomNamespaces,
+			AvroSchemas:        p.AvroSchemas,
+			Discovery:          discoveryMetadataForExport(p.Discovery, includeSecrets),
+		}
+		ep.TLS.CACertPath = ""
+		ep.TLS.ClientCertPath = ""
+		ep.TLS.ClientKeyPath = ""
+		if includeSecrets {
+			ep.Token = p.Token
+			if p.TLS.CACertPath != "" {
+				if pem, err := os.ReadFile(p.TLS.CACertPath); err == nil {
+					ep.CACertPEM = string(pem)
+				} else {
+					slog.Warn("export: read CA cert", "path", p.TLS.CACertPath, "err", err)
+				}
+			}
+			if p.TLS.ClientCertPath != "" {
+				if pem, err := os.ReadFile(p.TLS.ClientCertPath); err == nil {
+					ep.ClientCertPEM = string(pem)
+				} else {
+					slog.Warn("export: read client cert", "path", p.TLS.ClientCertPath, "err", err)
+				}
+			}
+			if p.TLS.ClientKeyPath != "" {
+				if pem, err := os.ReadFile(p.TLS.ClientKeyPath); err == nil {
+					ep.ClientKeyPEM = string(pem)
+				} else {
+					slog.Warn("export: read client key", "path", p.TLS.ClientKeyPath, "err", err)
+				}
+			}
+		}
+		for _, cred := range p.Credentials {
+			ec := exportCredential{
+				ID:            cred.ID,
+				Name:          cred.Name,
+				Auth:          cred.Auth,
+				AdminAuthMode: cred.AdminAuthMode,
+				AdminAuth:     cred.AdminAuth,
+			}
+			if includeSecrets {
+				ec.Token = cred.Token
+				ec.AdminToken = cred.AdminToken
+			}
+			ep.Credentials = append(ep.Credentials, ec)
+		}
+		export.Connections = append(export.Connections, ep)
+	}
+
+	data, err := json.MarshalIndent(export, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshal: %w", err)
+	}
+	return os.WriteFile(path, data, 0o600)
+}
+
+func discoveryMetadataForExport(in *profile.DiscoveryMetadata, includeSecrets bool) *profile.DiscoveryMetadata {
+	if in == nil {
+		return nil
+	}
+	out := *in
+	if in.Inputs != nil {
+		out.Inputs = make(map[string]string, len(in.Inputs))
+		for k, v := range in.Inputs {
+			out.Inputs[k] = v
+		}
+	}
+	if !includeSecrets {
+		out.SSH = nil
+	}
+	return &out
+}
+
+// ImportSettings reads profiles from a user-chosen JSON file and merges them
+// (adds profiles not already present by ID), restoring exported secrets.
+// SelectCertificateFile opens a native file dialog for selecting certificate/key files.
+func (a *App) SelectCertificateFile() (string, error) {
+	return runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select Certificate File",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Certificates (*.pem, *.crt, *.cert, *.key)", Pattern: "*.pem;*.crt;*.cert;*.key"},
+			{DisplayName: "All Files", Pattern: "*"},
+		},
+	})
+}
+
+// PickAvroSchemaFile opens a native file dialog for selecting local Avro schemas.
+func (a *App) PickAvroSchemaFile() (string, error) {
+	selectedPath, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select Avro Schema",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "Avro Schemas (*.avsc, *.avro)", Pattern: "*.avsc;*.avro"},
+			{DisplayName: "All Files", Pattern: "*"},
+		},
+	})
+	if err != nil || strings.TrimSpace(selectedPath) == "" {
+		return selectedPath, err
+	}
+
+	configPath, _ := a.profileConfigPath()
+	executablePath, _ := os.Executable()
+	return relativeAvroSchemaPickerPath(selectedPath, configPath, executablePath), nil
+}
+
+// ValidateAvroSchemaMapping validates one local Avro schema mapping before it is saved.
+func (a *App) ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath string) error {
+	profileID = strings.TrimSpace(profileID)
+	if a.profileStore != nil && profileID != "" {
+		if _, err := a.profileStore.Get(profileID); err != nil {
+			return err
+		}
+	}
+	if err := validateAvroSchemaTopicPattern(topicPattern); err != nil {
+		return apperr.Validation("topic pattern", err.Error())
+	}
+
+	schemaPath = strings.TrimSpace(schemaPath)
+	if schemaPath == "" {
+		return apperr.Required("schema path")
+	}
+	resolvedPath, err := a.resolveLocalAvroSchemaPath(schemaPath)
+	if err != nil {
+		return apperr.Validation("avro schema", err.Error())
+	}
+
+	codec := a.avroCodec
+	if codec == nil {
+		codec = schema.NewCodec()
+	}
+	if err := codec.Validate(resolvedPath); err != nil {
+		return apperr.Validation("avro schema", err.Error())
+	}
+	return nil
+}
+
+// Emits "profiles:imported" on success.
+func (a *App) ImportSettings() error {
+	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+		Filters: []runtime.FileFilter{
+			{DisplayName: "JSON Files", Pattern: "*.json"},
+		},
+	})
+	if err != nil || path == "" {
+		return err
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fmt.Errorf("read file: %w", err)
+	}
+
+	var imported exportSettings
+	if err := json.Unmarshal(data, &imported); err != nil {
+		return fmt.Errorf("parse settings: %w", err)
+	}
+
+	existing := a.profileStore.List()
+	existingIDs := make(map[string]bool, len(existing))
+	for _, p := range existing {
+		existingIDs[p.ID] = true
+	}
+
+	for _, ep := range imported.Connections {
+		if existingIDs[ep.ID] {
+			continue
+		}
+		newProfile := profile.Profile{
+			ID:                 ep.ID,
+			Name:               ep.Name,
+			Pulsar:             ep.Pulsar,
+			Auth:               ep.Auth,
+			Token:              ep.Token,
+			TLS:                ep.TLS,
+			ActiveCredentialID: ep.ActiveCredentialID,
+			TopicGroups:        ep.TopicGroups,
+			PinnedTopics:       ep.PinnedTopics,
+			PinnedTenants:      ep.PinnedTenants,
+			CustomTenants:      ep.CustomTenants,
+			CustomNamespaces:   ep.CustomNamespaces,
+			AvroSchemas:        ep.AvroSchemas,
+			Discovery:          ep.Discovery,
+		}
+		for _, ec := range ep.Credentials {
+			newProfile.Credentials = append(newProfile.Credentials, profile.NamedCredential{
+				ID:            ec.ID,
+				Name:          ec.Name,
+				Auth:          ec.Auth,
+				Token:         ec.Token,
+				AdminAuthMode: ec.AdminAuthMode,
+				AdminAuth:     ec.AdminAuth,
+				AdminToken:    ec.AdminToken,
+			})
+		}
+		if p, err := writeCertFile(newProfile.ID, "ca.pem", ep.CACertPEM); err == nil && p != "" {
+			newProfile.TLS.CACertPath = p
+		}
+		if p, err := writeCertFile(newProfile.ID, "client-cert.pem", ep.ClientCertPEM); err == nil && p != "" {
+			newProfile.TLS.ClientCertPath = p
+		}
+		if p, err := writeCertFile(newProfile.ID, "client-key.pem", ep.ClientKeyPEM); err == nil && p != "" {
+			newProfile.TLS.ClientKeyPath = p
+		}
+		if _, err := a.profileStore.Create(newProfile); err != nil {
+			slog.Warn("import profile failed", "id", ep.ID, "err", err)
+			continue
+		}
+	}
+	runtime.EventsEmit(a.ctx, "profiles:imported", nil)
+	return nil
+}
+
+// RenameProfile updates only the name of a profile.
+func (a *App) RenameProfile(id, name string) error {
+	if strings.TrimSpace(name) == "" {
+		return apperr.Required("name")
+	}
+	p, err := a.profileStore.Get(id)
+	if err != nil {
+		return err
+	}
+	p.Name = strings.TrimSpace(name)
+	return a.profileStore.Update(*p)
+}
+
+// SwitchProfile stops all active sessions and clears caches,
+// then switches the active profile.
+func (a *App) SwitchProfile(id string) error {
+	a.streamMgr.StopAll()
+	a.searchMgr.StopAll()
+	a.metaCache.InvalidateAll()
+
+	if err := a.profileStore.SetActive(id); err != nil {
+		return err
+	}
+	runtime.EventsEmit(a.ctx, "profile:switched", id)
+	return nil
+}
+
+// ── Profile connection management ─────────────────────────────────────────────
+
+// copyCertToAppData copies a certificate file into the app config directory.
+// Returns the new path, or empty string if srcPath is empty.
+func copyCertToAppData(profileID, filename, srcPath string) (string, error) {
+	if srcPath == "" {
+		return "", nil
+	}
+	dir, err := config.Dir()
+	if err != nil {
+		return srcPath, fmt.Errorf("config dir: %w", err)
+	}
+	if strings.HasPrefix(srcPath, dir) {
+		return srcPath, nil // already inside app data
+	}
+	certsDir := filepath.Join(dir, "certs", profileID)
+	if err := os.MkdirAll(certsDir, 0o755); err != nil {
+		return srcPath, fmt.Errorf("create certs dir: %w", err)
+	}
+	data, err := os.ReadFile(srcPath)
+	if err != nil {
+		return srcPath, fmt.Errorf("read cert %s: %w", srcPath, err)
+	}
+	dst := filepath.Join(certsDir, filename)
+	if err := os.WriteFile(dst, data, 0o600); err != nil {
+		return srcPath, fmt.Errorf("write cert %s: %w", dst, err)
+	}
+	return dst, nil
+}
+
+// writeCertFile writes PEM content directly to the app config directory.
+// Returns the new path, or empty string if content is empty.
+func writeCertFile(profileID, filename, pemContent string) (string, error) {
+	if pemContent == "" {
+		return "", nil
+	}
+	dir, err := config.Dir()
+	if err != nil {
+		return "", fmt.Errorf("config dir: %w", err)
+	}
+	certsDir := filepath.Join(dir, "certs", profileID)
+	if err := os.MkdirAll(certsDir, 0o755); err != nil {
+		return "", fmt.Errorf("create certs dir: %w", err)
+	}
+	dst := filepath.Join(certsDir, filename)
+	if err := os.WriteFile(dst, []byte(pemContent), 0o600); err != nil {
+		return "", fmt.Errorf("write cert %s: %w", dst, err)
+	}
+	return dst, nil
+}
+
+// copyProfileCerts copies TLS certificate files into app data if they are external.
+func copyProfileCerts(p *profile.Profile) error {
+	var err error
+	if p.TLS.CACertPath, err = copyCertToAppData(p.ID, "ca.pem", p.TLS.CACertPath); err != nil {
+		return err
+	}
+	if p.TLS.ClientCertPath, err = copyCertToAppData(p.ID, "client-cert.pem", p.TLS.ClientCertPath); err != nil {
+		return err
+	}
+	if p.TLS.ClientKeyPath, err = copyCertToAppData(p.ID, "client-key.pem", p.TLS.ClientKeyPath); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (a *App) UpdateProfile(p profile.Profile) error {
+	if err := copyProfileCerts(&p); err != nil {
+		return fmt.Errorf("copy certs: %w", err)
+	}
+	return a.profileStore.Update(p)
+}
+
+// AddProfileCredential adds a named credential to a profile.
+func (a *App) AddProfileCredential(profileID string, cred profile.NamedCredential) (profile.NamedCredential, error) {
+	return a.profileStore.AddCredential(profileID, cred)
+}
+
+// SetNamedCredentialPassword stores a named credential token in .pulsardesk.json.
+func (a *App) SetNamedCredentialPassword(profileID, credentialID, password string) error {
+	return a.profileStore.SetCredentialToken(profileID, credentialID, password)
+}
+
+// SetNamedCredentialAdminPassword stores a named credential admin token in .pulsardesk.json.
+func (a *App) SetNamedCredentialAdminPassword(profileID, credentialID, password string) error {
+	return a.profileStore.SetCredentialAdminToken(profileID, credentialID, password)
+}
+
+// DeleteProfileCredential removes a named credential from a profile.
+func (a *App) DeleteProfileCredential(profileID, credentialID string) error {
+	return a.profileStore.DeleteCredential(profileID, credentialID)
+}
+
+// SwitchProfileCredential stops all sessions for a profile, clears caches,
+// sets the active credential, and emits an event.
+func (a *App) SwitchProfileCredential(profileID, credentialID string) error {
+	a.streamMgr.StopProfile(profileID)
+	a.searchMgr.StopProfile(profileID)
+	a.metaCache.InvalidateBroker(profileID)
+	if err := a.profileStore.SetActiveCredential(profileID, credentialID); err != nil {
+		return err
+	}
+	runtime.EventsEmit(a.ctx, "profile:credential-switched", map[string]string{
+		"profileID":    profileID,
+		"credentialID": credentialID,
+	})
+	return nil
+}
+
+// ClearActiveProfileCredential resets the profile to use its default auth settings.
+func (a *App) ClearActiveProfileCredential(profileID string) error {
+	a.streamMgr.StopProfile(profileID)
+	a.searchMgr.StopProfile(profileID)
+	a.metaCache.InvalidateBroker(profileID)
+	return a.profileStore.ClearActiveCredential(profileID)
+}
+
+// adminReachable verifies the admin endpoint responds. Any HTTP response —
+// including 401/403, e.g. a non-super-user token — counts as reachable: the
+// service is up and the auth pipeline is wired. Only a transport-level
+// failure (timeout/refused) is reported as an error.
+func adminReachable(ctx context.Context, adminURL, adminToken string) error {
+	_, err := pulsaradmin.NewClientWithToken(adminURL, adminToken).ListTenants(ctx)
+	if err == nil || pulsaradmin.IsHTTPError(err) {
+		return nil
+	}
+	return fmt.Errorf("reach Pulsar admin endpoint: %w", err)
+}
+
+// TestConnectionDirect tests a Pulsar connection using inline parameters,
+// without requiring a saved broker. Useful for testing credentials before saving.
+func (a *App) TestConnectionDirect(
+	serviceURL string,
+	adminURL string,
+	tls profile.TLSConfig,
+	auth profile.AuthConfig,
+	token string,
+	adminAuthMode string,
+	adminAuth profile.AuthConfig,
+	adminTokenSecret string,
+) error {
+	p := profile.Profile{
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+			AdminURL:   adminURL,
+		},
+		Auth: auth,
+		TLS:  tls,
+	}
+	cfg := p.EffectivePulsarConfig()
+	clientToken, adminToken, err := credentialAuthTokens(profile.NamedCredential{
+		Auth:          auth,
+		AdminAuthMode: adminAuthMode,
+		AdminAuth:     adminAuth,
+	}, token, adminTokenSecret)
+	if err != nil {
+		return err
+	}
+	if err := pulsarconn.TestConnection(a.ctx, pulsarconn.Config{ServiceURL: cfg.ServiceURL, AuthToken: clientToken}); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return adminReachable(ctx, cfg.AdminURL, adminToken)
+}
+
+// TestProfileConnection verifies the saved Pulsar service and admin URLs are reachable.
+func (a *App) TestProfileConnection(profileID string) error {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	if err := pulsarconn.TestConnection(a.ctx, pulsarconn.Config{ServiceURL: cfg.ServiceURL, AuthToken: resolved.clientToken}); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return adminReachable(ctx, cfg.AdminURL, resolved.adminToken)
+}
+
+// TestProfileConnectionWithOverrides verifies connectivity using the profile's
+// saved active credential, but with the connection fields (service/admin URLs
+// and TLS) replaced by the values currently entered in the edit dialog. This
+// lets the user test unsaved edits before saving.
+func (a *App) TestProfileConnectionWithOverrides(
+	profileID string,
+	serviceURL string,
+	adminURL string,
+	tls profile.TLSConfig,
+) error {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	p := profile.Profile{
+		Pulsar: profile.PulsarConfig{
+			ServiceURL: serviceURL,
+			AdminURL:   adminURL,
+		},
+		TLS: tls,
+	}
+	cfg := p.EffectivePulsarConfig()
+	if err := pulsarconn.TestConnection(a.ctx, pulsarconn.Config{ServiceURL: cfg.ServiceURL, AuthToken: resolved.clientToken}); err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return adminReachable(ctx, cfg.AdminURL, resolved.adminToken)
+}
+
+// ── Pinned topics ─────────────────────────────────────────────────────────────
+
+// PinTopic adds a topic to the profile's pinned list.
+func (a *App) PinTopic(profileID, topic string) error {
+	return a.profileStore.PinTopic(profileID, topic)
+}
+
+// UnpinTopic removes a topic from the profile's pinned list.
+func (a *App) UnpinTopic(profileID, topic string) error {
+	return a.profileStore.UnpinTopic(profileID, topic)
+}
+
+// PinTenant adds a tenant to the profile's pinned list so it sorts to the top.
+func (a *App) PinTenant(profileID, tenant string) error {
+	return a.profileStore.PinTenant(profileID, tenant)
+}
+
+// UnpinTenant removes a tenant from the profile's pinned list.
+func (a *App) UnpinTenant(profileID, tenant string) error {
+	return a.profileStore.UnpinTenant(profileID, tenant)
+}
+
+// ── Topic groups ──────────────────────────────────────────────────────────────
+
+// SaveTopicGroup creates or updates a topic group for a profile.
+func (a *App) SaveTopicGroup(profileID string, g profile.TopicGroup) error {
+	return a.profileStore.SaveTopicGroup(profileID, g)
+}
+
+// DeleteTopicGroup removes a topic group from a profile.
+func (a *App) DeleteTopicGroup(profileID, groupID string) error {
+	return a.profileStore.DeleteTopicGroup(profileID, groupID)
+}
+
+// ── Broker metadata ───────────────────────────────────────────────────────────
+
+type TenantListResult struct {
+	Tenants []string `json:"tenants"`
+	Warning string   `json:"warning,omitempty"`
+}
+
+type NamespaceListResult struct {
+	Namespaces []broker.Namespace `json:"namespaces"`
+	Warning    string             `json:"warning,omitempty"`
+}
+
+// ListTenants fetches live tenant names from Pulsar Admin, merged with any
+// tenants the user added manually. When the admin API rejects the call for
+// this token (e.g. a non-super-user token can't list all tenants), the
+// manually-added tenants are returned alone so the tree is still usable.
+func (a *App) ListTenants(profileID string) (TenantListResult, error) {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return TenantListResult{}, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	tenants, err := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).ListTenants(ctx)
+	return buildTenantListResult(tenants, err, resolved.profile.CustomTenants, pinnedTenantSet(resolved.profile.PinnedTenants))
+}
+
+func buildTenantListResult(apiResult []string, apiErr error, custom []string, pinned map[string]bool) (TenantListResult, error) {
+	tenants, err := mergeTenantList(apiResult, apiErr, custom, pinned)
+	if apiErr != nil {
+		if err != nil {
+			tenants = []string{}
+		}
+		return TenantListResult{Tenants: tenants, Warning: apiErr.Error()}, nil
+	}
+	return TenantListResult{Tenants: tenants}, err
+}
+
+// mergeTenantList merges live tenants with a profile's manually-added custom
+// tenants. When the admin API is unavailable to this token (apiErr != nil),
+// custom tenants are served alone so a non-super-user can still browse the
+// tenants they added by hand. The API error is returned only when there are no
+// custom tenants to fall back on. Pinned tenants sort to the top.
+func mergeTenantList(apiResult []string, apiErr error, custom []string, pinned map[string]bool) ([]string, error) {
+	if apiErr != nil {
+		if len(custom) > 0 {
+			return dedupSortTenants(custom, pinned), nil
+		}
+		return nil, apiErr
+	}
+	merged := append([]string(nil), apiResult...)
+	merged = append(merged, custom...)
+	return dedupSortTenants(merged, pinned), nil
+}
+
+// dedupSortTenants trims and deduplicates tenant names, then sorts pinned
+// tenants ahead of the rest. Each group stays alphabetical. A pinned name that
+// is absent from the input is ignored, so pinning never injects a tenant the
+// user cannot see.
+func dedupSortTenants(in []string, pinned map[string]bool) []string {
+	seen := make(map[string]bool, len(in))
+	pinnedOut := make([]string, 0, len(in))
+	rest := make([]string, 0, len(in))
+	for _, t := range in {
+		t = strings.TrimSpace(t)
+		if t == "" || seen[t] {
+			continue
+		}
+		seen[t] = true
+		if pinned[t] {
+			pinnedOut = append(pinnedOut, t)
+		} else {
+			rest = append(rest, t)
+		}
+	}
+	sort.Strings(pinnedOut)
+	sort.Strings(rest)
+	return append(pinnedOut, rest...)
+}
+
+// pinnedTenantSet builds the lookup used to hoist pinned tenants to the top.
+func pinnedTenantSet(pinned []string) map[string]bool {
+	set := make(map[string]bool, len(pinned))
+	for _, t := range pinned {
+		t = strings.TrimSpace(t)
+		if t != "" {
+			set[t] = true
+		}
+	}
+	return set
+}
+
+// AddCustomTenant adds a user-entered tenant to a profile so it appears in the
+// tree even when the admin API rejects ListTenants for this token.
+func (a *App) AddCustomTenant(profileID, tenant string) error {
+	return a.profileStore.AddCustomTenant(profileID, tenant)
+}
+
+// RemoveCustomTenant removes a user-entered tenant from a profile.
+func (a *App) RemoveCustomTenant(profileID, tenant string) error {
+	return a.profileStore.RemoveCustomTenant(profileID, tenant)
+}
+
+// DeleteTenant deletes a tenant through Pulsar Admin.
+func (a *App) DeleteTenant(profileID, tenant string) error {
+	tenant = strings.TrimSpace(tenant)
+	if tenant == "" {
+		return apperr.Required("tenant")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	if err := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).DeleteTenant(ctx, tenant); err != nil {
+		return err
+	}
+	return a.profileStore.RemoveCustomTenant(profileID, tenant)
+}
+
+// ListNamespaces fetches live namespaces for a tenant and merges namespaces
+// the user added manually. Manual namespaces remain available when the Admin
+// token cannot list namespaces for the tenant.
+func (a *App) ListNamespaces(profileID, tenant string) (NamespaceListResult, error) {
+	tenant = strings.TrimSpace(tenant)
+	if tenant == "" {
+		return NamespaceListResult{}, apperr.Required("tenant")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return NamespaceListResult{}, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	fullNamespaces, err := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).ListNamespaces(ctx, tenant)
+	return buildNamespaceListResult(tenant, fullNamespaces, err, resolved.profile.CustomNamespaces)
+}
+
+func buildNamespaceListResult(tenant string, apiResult []string, apiErr error, custom []string) (NamespaceListResult, error) {
+	namespaces, err := mergeNamespaceList(tenant, apiResult, apiErr, custom)
+	if apiErr != nil {
+		if err != nil {
+			namespaces = []broker.Namespace{}
+		}
+		return NamespaceListResult{Namespaces: namespaces, Warning: apiErr.Error()}, nil
+	}
+	return NamespaceListResult{Namespaces: namespaces}, err
+}
+
+func mergeNamespaceList(tenant string, apiResult []string, apiErr error, custom []string) ([]broker.Namespace, error) {
+	fullNames := append([]string(nil), apiResult...)
+	for _, fullName := range custom {
+		nsTenant, _, err := pulsartopic.ParseNamespace(fullName)
+		if err == nil && nsTenant == tenant {
+			fullNames = append(fullNames, fullName)
+		}
+	}
+	if apiErr != nil && len(fullNames) == 0 {
+		return nil, apiErr
+	}
+
+	seen := make(map[string]bool, len(fullNames))
+	namespaces := make([]broker.Namespace, 0, len(fullNames))
+	for _, fullName := range fullNames {
+		nsTenant, name, err := pulsartopic.ParseNamespace(fullName)
+		if err != nil {
+			return nil, err
+		}
+		if nsTenant != tenant || seen[fullName] {
+			continue
+		}
+		seen[fullName] = true
+		namespaces = append(namespaces, broker.Namespace{Tenant: nsTenant, Name: name, FullName: fullName})
+	}
+	sort.Slice(namespaces, func(i, j int) bool { return namespaces[i].Name < namespaces[j].Name })
+	return namespaces, nil
+}
+
+// AddCustomNamespace adds a namespace to the tree without requiring list
+// permission from Pulsar Admin.
+func (a *App) AddCustomNamespace(profileID, tenant, namespace string) error {
+	return a.profileStore.AddCustomNamespace(profileID, tenant, namespace)
+}
+
+// RemoveCustomNamespace removes a manually-added namespace from the tree.
+func (a *App) RemoveCustomNamespace(profileID, tenant, namespace string) error {
+	return a.profileStore.RemoveCustomNamespace(profileID, tenant, namespace)
+}
+
+// DeleteNamespace deletes a namespace through Pulsar Admin.
+func (a *App) DeleteNamespace(profileID, tenant, namespace string) error {
+	tenant = strings.TrimSpace(tenant)
+	namespace = strings.TrimSpace(namespace)
+	if tenant == "" {
+		return apperr.Required("tenant")
+	}
+	if namespace == "" {
+		return apperr.Required("namespace")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	if err := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).DeleteNamespace(ctx, tenant, namespace); err != nil {
+		return err
+	}
+	a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+	return a.profileStore.RemoveCustomNamespace(profileID, tenant, namespace)
+}
+
+// ListTopics fetches topics from the selected Pulsar tenant/namespace.
+// Results are cached with a 30s TTL.
+func (a *App) ListTopics(profileID, tenant, namespace string) ([]broker.Topic, error) {
+	if cached, ok := a.metaCache.GetTopics(profileID, tenant, namespace); ok {
+		return cached, nil
+	}
+	if strings.TrimSpace(tenant) == "" {
+		return nil, apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return nil, apperr.Required("namespace")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return nil, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	topics, err := pulsarmeta.ListTopics(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace)
+	if err != nil {
+		return nil, err
+	}
+	a.metaCache.SetTopics(profileID, tenant, namespace, topics)
+	return topics, nil
+}
+
+// InvalidateTopicsCache clears the topics cache for a selected namespace.
+// Call before ListTopics to force a fresh fetch (e.g. on Refresh button).
+func (a *App) InvalidateTopicsCache(profileID, tenant, namespace string) {
+	a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+}
+
+// ListSubscriptions fetches Pulsar subscriptions for the selected tenant/namespace.
+func (a *App) ListSubscriptions(profileID, tenant, namespace string) ([]pulsarmeta.Subscription, error) {
+	if strings.TrimSpace(tenant) == "" {
+		return nil, apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return nil, apperr.Required("namespace")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return nil, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsarmeta.ListSubscriptions(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace)
+}
+
+// StartTopicScan discovers namespace topics immediately, then enriches
+// partition metadata with bounded concurrency through Wails events.
+func (a *App) StartTopicScan(profileID, tenant, namespace, requestID string) error {
+	if strings.TrimSpace(tenant) == "" {
+		return apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return apperr.Required("namespace")
+	}
+	if strings.TrimSpace(requestID) == "" {
+		return apperr.Required("request ID")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	return a.metaScanMgr.StartTopicScan(requestID, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace)
+}
+
+// StartSubscriptionScan scans topic stats with bounded concurrency and emits
+// subscription batches as each group of topics completes.
+func (a *App) StartSubscriptionScan(profileID, tenant, namespace, requestID string) error {
+	if strings.TrimSpace(tenant) == "" {
+		return apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return apperr.Required("namespace")
+	}
+	if strings.TrimSpace(requestID) == "" {
+		return apperr.Required("request ID")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	return a.metaScanMgr.StartSubscriptionScan(requestID, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace)
+}
+
+// StopMetadataScan cancels a topic or subscription metadata scan.
+func (a *App) StopMetadataScan(requestID string) {
+	a.metaScanMgr.Stop(requestID)
+}
+
+// ListTopicSubscriptions fetches Pulsar subscriptions for one exact topic.
+func (a *App) ListTopicSubscriptions(profileID, topic string) ([]pulsarmeta.Subscription, error) {
+	tenant, namespace, topicName, err := pulsartopic.ParseFullName(topic)
+	if err != nil {
+		return nil, apperr.Validation("topic", err.Error())
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return nil, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsarmeta.ListTopicSubscriptions(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace, topicName)
+}
+
+// SubscriptionExists reports whether a subscription exists on the exact topic.
+func (a *App) SubscriptionExists(profileID, topic, subscriptionName string) (bool, error) {
+	subscriptionName = strings.TrimSpace(subscriptionName)
+	if subscriptionName == "" {
+		return false, apperr.Required("subscription name")
+	}
+	tenant, namespace, topicName, err := pulsartopic.ParseFullName(topic)
+	if err != nil {
+		return false, apperr.Validation("topic", err.Error())
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return false, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsarmeta.SubscriptionExists(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace, topicName, subscriptionName)
+}
+
+// ClearSubscriptionBacklog skips all currently-backlogged messages for a topic subscription.
+func (a *App) ClearSubscriptionBacklog(profileID, topic, subscriptionName string) error {
+	subscriptionName = strings.TrimSpace(subscriptionName)
+	if subscriptionName == "" {
+		return apperr.Required("subscription name")
+	}
+	tenant, namespace, topicName, err := pulsartopic.ParseFullName(topic)
+	if err != nil {
+		return apperr.Validation("topic", err.Error())
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).ClearSubscriptionBacklog(ctx, tenant, namespace, topicName, subscriptionName)
+}
+
+// DeleteSubscription removes a durable subscription from a topic.
+func (a *App) DeleteSubscription(profileID, topic, subscriptionName string) error {
+	subscriptionName = strings.TrimSpace(subscriptionName)
+	if subscriptionName == "" {
+		return apperr.Required("subscription name")
+	}
+	tenant, namespace, topicName, err := pulsartopic.ParseFullName(topic)
+	if err != nil {
+		return apperr.Validation("topic", err.Error())
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken).DeleteSubscription(ctx, tenant, namespace, topicName, subscriptionName)
+}
+
+// ── Producer ──────────────────────────────────────────────────────────────────
+
+// ProduceMessage produces a single message to a Pulsar topic synchronously.
+func (a *App) ProduceMessage(profileID string, req broker.ProduceRequest) error {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(req.Topic); err != nil {
+		return apperr.Validation("topic", err.Error())
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	return pulsarproduce.ProduceMessage(a.ctx, cfg.ServiceURL, resolved.clientToken, req)
+}
+
+// StartObserverAtTimestamp starts an observer at the given Unix millisecond publish timestamp.
+func (a *App) StartObserverAtTimestamp(profileID, topic string, timestampMs int64, decodeOptions schema.DecodeOptions) (string, error) {
+	if timestampMs <= 0 {
+		return "", apperr.Positive("timestamp")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("observe", topic, schemaPath)
+	startTime := time.UnixMilli(timestampMs)
+	return a.streamMgr.StartObserver(resolved.profile, resolved.clientToken, topic, stream.ObserverOpts{
+		StartTime:     &startTime,
+		Codec:         a.avroCodec,
+		SchemaPath:    schemaPath,
+		DecodeOptions: &decodeOptions,
+	})
+}
+
+// ── Topic management ──────────────────────────────────────────────────────────
+
+// CreateTopic creates a new topic in the selected tenant/namespace.
+func (a *App) CreateTopic(profileID, tenant, namespace string, req broker.CreateTopicRequest) error {
+	if strings.TrimSpace(req.Name) == "" {
+		return apperr.Required("topic name")
+	}
+	if strings.TrimSpace(tenant) == "" {
+		return apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return apperr.Required("namespace")
+	}
+	if req.Partitions <= 0 {
+		return apperr.Positive("partitions")
+	}
+	if req.ReplicationFactor <= 0 {
+		return apperr.Positive("replication factor")
+	}
+	if req.ReplicationFactor > 1 {
+		return apperr.Validation("replication factor", "Pulsar topic replication is managed by namespace policies")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	admin := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken)
+	topicName := pulsartopic.ShortName(req.Name)
+	if req.Partitions > 1 {
+		if err := admin.CreatePartitionedTopic(ctx, tenant, namespace, topicName, req.Partitions); err != nil {
+			return err
+		}
+		a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+		return nil
+	}
+	if err := admin.CreateTopic(ctx, tenant, namespace, topicName); err != nil {
+		return err
+	}
+	a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+	return nil
+}
+
+// DeleteTopic deletes a fully-qualified topic from the given profile.
+func (a *App) DeleteTopic(profileID, topicName string) error {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return err
+	}
+	tenant, namespace, shortName, err := pulsartopic.ParseFullName(topicName)
+	if err != nil {
+		return apperr.Validation("topic", err.Error())
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	admin := pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken)
+	metadata, err := admin.GetPartitionedTopicMetadata(ctx, tenant, namespace, shortName)
+	if err != nil && !pulsaradmin.IsHTTPStatus(err, 404) {
+		return err
+	}
+	if err == nil && !metadata.Deleted && metadata.Partitions > 0 {
+		if err := admin.DeletePartitionedTopic(ctx, tenant, namespace, shortName); err != nil {
+			return err
+		}
+		a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+		return nil
+	}
+	if err := admin.DeleteTopic(ctx, tenant, namespace, shortName); err != nil {
+		return err
+	}
+	a.metaCache.InvalidateTopics(profileID, tenant, namespace)
+	return nil
+}
+
+// ── Stream sessions ───────────────────────────────────────────────────────────
+
+// StartObserver starts reading a topic without creating a durable subscription.
+// startPosition: "latest" (default) | "earliest"
+// Returns the session ID to subscribe to "stream:<sessionID>" events.
+func (a *App) StartObserver(profileID, topic, startPosition string, decodeOptions schema.DecodeOptions) (string, error) {
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("observe", topic, schemaPath)
+	return a.streamMgr.StartObserver(resolved.profile, resolved.clientToken, topic, stream.ObserverOpts{
+		StartPosition: startPosition,
+		Codec:         a.avroCodec,
+		SchemaPath:    schemaPath,
+		DecodeOptions: &decodeOptions,
+	})
+}
+
+// StartConsumer joins a Pulsar subscription and starts reading a topic.
+// startPosition: "latest" (default) | "earliest" — initial position for new subscriptions.
+// Returns the session ID to subscribe to "stream:<sessionID>" events.
+func (a *App) StartConsumer(profileID, topic, subscriptionName, startPosition string, decodeOptions schema.DecodeOptions) (string, error) {
+	if strings.TrimSpace(subscriptionName) == "" {
+		return "", apperr.Required("subscription name")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("consume", topic, schemaPath)
+	return a.streamMgr.StartConsumer(resolved.profile, resolved.clientToken, topic, stream.ConsumerOpts{
+		SubscriptionName: subscriptionName,
+		StartPosition:    startPosition,
+		Codec:            a.avroCodec,
+		SchemaPath:       schemaPath,
+		DecodeOptions:    &decodeOptions,
+	})
+}
+
+// StartConsumerAtTimestamp joins a Pulsar subscription and seeks it to the given Unix millisecond publish timestamp.
+func (a *App) StartConsumerAtTimestamp(profileID, topic, subscriptionName string, timestampMs int64, decodeOptions schema.DecodeOptions) (string, error) {
+	if strings.TrimSpace(subscriptionName) == "" {
+		return "", apperr.Required("subscription name")
+	}
+	if timestampMs <= 0 {
+		return "", apperr.Positive("timestamp")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("consume", topic, schemaPath)
+	startTime := time.UnixMilli(timestampMs)
+	return a.streamMgr.StartConsumer(resolved.profile, resolved.clientToken, topic, stream.ConsumerOpts{
+		SubscriptionName: subscriptionName,
+		StartTime:        &startTime,
+		Codec:            a.avroCodec,
+		SchemaPath:       schemaPath,
+		DecodeOptions:    &decodeOptions,
+	})
+}
+
+// CommitSession acknowledges all pending messages for a consumer session.
+func (a *App) CommitSession(sessionID string) error {
+	return a.streamMgr.CommitSession(a.ctx, sessionID)
+}
+
+// StopSession stops an active stream session.
+func (a *App) StopSession(sessionID string) error {
+	a.streamMgr.Stop(sessionID)
+	return nil
+}
+
+// ── Search sessions ───────────────────────────────────────────────────────────
+
+// StartSearch starts a topic search session. Returns the session ID.
+// Frontend subscribes to "search:match:<sessionID>" and "search:progress:<sessionID>".
+func (a *App) StartSearch(profileID string, req search.SearchRequest) (string, error) {
+	if strings.TrimSpace(req.Topic) == "" {
+		return "", apperr.Required("topic")
+	}
+	hasPattern := strings.TrimSpace(req.KeyPattern) != "" || strings.TrimSpace(req.ValuePattern) != ""
+	hasTimeBound := req.TimestampFrom != nil || req.TimestampTo != nil
+	if !hasPattern && !hasTimeBound {
+		return "", apperr.Validation("search", "at least one key pattern, value pattern, or timestamp bound is required")
+	}
+	if req.TimestampFrom != nil && req.TimestampTo != nil && *req.TimestampTo < *req.TimestampFrom {
+		return "", apperr.Validation("timestamp", "timestampTo must be greater than or equal to timestampFrom")
+	}
+	if req.MaxResults <= 0 {
+		req.MaxResults = 1000
+	}
+	if req.MaxScan <= 0 {
+		req.MaxScan = 1_000_000
+	}
+
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(req.Topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, req.Topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("search", req.Topic, schemaPath)
+	return a.searchMgr.StartSearch(resolved.profile, resolved.clientToken, req, a.avroCodec, schemaPath, nil)
+}
+
+func (a *App) resolveReadableAvroSchemaPath(p profile.Profile, topic string) (string, error) {
+	schemaPath := p.ResolveAvroSchemaPath(topic)
+	if schemaPath == "" {
+		return "", nil
+	}
+
+	resolvedPath, err := a.resolveLocalAvroSchemaPath(schemaPath)
+	if err != nil {
+		return "", apperr.Validation("avro schema", err.Error())
+	}
+
+	codec := a.avroCodec
+	if codec == nil {
+		codec = schema.NewCodec()
+	}
+	if err := codec.Validate(resolvedPath); err != nil {
+		return "", apperr.Validation("avro schema", err.Error())
+	}
+	return resolvedPath, nil
+}
+
+func (a *App) resolveLocalAvroSchemaPath(schemaPath string) (string, error) {
+	schemaPath = strings.TrimSpace(schemaPath)
+	if schemaPath == "" || filepath.IsAbs(schemaPath) {
+		return schemaPath, nil
+	}
+
+	configPath, err := a.profileConfigPath()
+	if err != nil {
+		return "", err
+	}
+	executablePath, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("resolve executable path: %w", err)
+	}
+	return resolveRelativeAvroSchemaPath(schemaPath, configPath, executablePath)
+}
+
+func (a *App) profileConfigPath() (string, error) {
+	if a.profileStore != nil {
+		return a.profileStore.Path(), nil
+	}
+	return config.ConnectionsFilePath()
+}
+
+func resolveRelativeAvroSchemaPath(schemaPath, configPath, executablePath string) (string, error) {
+	candidates := make([]string, 0, 2)
+	addCandidate := func(basePath string) {
+		if strings.TrimSpace(basePath) == "" {
+			return
+		}
+		candidate := filepath.Clean(filepath.Join(filepath.Dir(basePath), schemaPath))
+		for _, existing := range candidates {
+			if existing == candidate {
+				return
+			}
+		}
+		candidates = append(candidates, candidate)
+	}
+	addCandidate(configPath)
+	addCandidate(executablePath)
+
+	for _, candidate := range candidates {
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate, nil
+		} else if !os.IsNotExist(err) {
+			return candidate, nil
+		}
+	}
+
+	return "", fmt.Errorf("relative schema path %q not found; tried: %s", schemaPath, strings.Join(candidates, ", "))
+}
+
+func relativeAvroSchemaPickerPath(selectedPath, configPath, executablePath string) string {
+	selectedPath = filepath.Clean(strings.TrimSpace(selectedPath))
+	if selectedPath == "" || !filepath.IsAbs(selectedPath) {
+		return selectedPath
+	}
+
+	for _, basePath := range []string{configPath, executablePath} {
+		basePath = strings.TrimSpace(basePath)
+		if basePath == "" {
+			continue
+		}
+		baseDir := filepath.Dir(basePath)
+		rel, err := filepath.Rel(baseDir, selectedPath)
+		if err != nil || rel == "." || rel == "" {
+			continue
+		}
+		if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			continue
+		}
+		return rel
+	}
+
+	return selectedPath
+}
+
+func validateAvroSchemaTopicPattern(pattern string) error {
+	pattern = strings.TrimSpace(pattern)
+	if pattern == "" {
+		return fmt.Errorf("topic pattern is required")
+	}
+	if strings.Count(pattern, "*") == 0 {
+		_, _, _, err := pulsartopic.ParseFullName(pattern)
+		return err
+	}
+	if strings.Count(pattern, "*") != 1 {
+		return fmt.Errorf("only one wildcard is supported")
+	}
+
+	const tenantWildcard = "://*/"
+	if strings.Contains(pattern, tenantWildcard) {
+		candidate := strings.Replace(pattern, tenantWildcard, "://tenant/", 1)
+		tenant, _, topic, err := pulsartopic.ParseFullName(candidate)
+		if err != nil {
+			return err
+		}
+		if tenant != "tenant" || strings.TrimSpace(topic) == "*" {
+			return fmt.Errorf("tenant wildcard must match persistent://*/namespace/topic")
+		}
+		return nil
+	}
+
+	if strings.HasSuffix(pattern, "/*") {
+		candidate := strings.TrimSuffix(pattern, "/*") + "/topic"
+		tenant, _, _, err := pulsartopic.ParseFullName(candidate)
+		if err != nil {
+			return err
+		}
+		if tenant == "*" {
+			return fmt.Errorf("namespace wildcard must include a concrete tenant")
+		}
+		return nil
+	}
+
+	return fmt.Errorf("supported wildcards are persistent://tenant/namespace/* and persistent://*/namespace/topic")
+}
+
+func (a *App) notifyAvroSchemaResolved(action, topic, schemaPath string) {
+	if strings.TrimSpace(schemaPath) == "" || a.ctx == nil {
+		return
+	}
+	runtime.EventsEmit(a.ctx, "app:avro-schema-resolved", avroSchemaResolvedEvent{
+		Action:     action,
+		Topic:      topic,
+		SchemaPath: schemaPath,
+	})
+}
+
+// StopSearch stops an active search session.
+func (a *App) StopSearch(sessionID string) error {
+	a.searchMgr.Stop(sessionID)
+	return nil
+}
+
+// ── Cluster metrics ───────────────────────────────────────────────────────────
+
+// GetNamespaceTopicCount returns the topic count for the selected tenant/namespace.
+// It is a lightweight, list-only call that avoids fetching per-topic stats.
+func (a *App) GetNamespaceTopicCount(profileID, tenant, namespace string) (pulsarmeta.NamespaceTopicCount, error) {
+	if strings.TrimSpace(tenant) == "" {
+		return pulsarmeta.NamespaceTopicCount{}, apperr.Required("tenant")
+	}
+	if strings.TrimSpace(namespace) == "" {
+		return pulsarmeta.NamespaceTopicCount{}, apperr.Required("namespace")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return pulsarmeta.NamespaceTopicCount{}, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsarmeta.GetNamespaceTopicCount(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace)
+}
+
+// GetTopicStatsSummary returns producer, subscription, and consumer counts for
+// the selected topic.
+func (a *App) GetTopicStatsSummary(profileID, topic string) (pulsarmeta.TopicStatsSummary, error) {
+	tenant, namespace, topicName, err := pulsartopic.ParseFullName(topic)
+	if err != nil {
+		return pulsarmeta.TopicStatsSummary{}, apperr.Validation("topic", err.Error())
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return pulsarmeta.TopicStatsSummary{}, err
+	}
+	cfg := resolved.profile.EffectivePulsarConfig()
+	ctx, cancel := context.WithTimeout(a.ctx, 10*time.Second)
+	defer cancel()
+	return pulsarmeta.GetTopicStatsSummary(ctx, pulsaradmin.NewClientWithToken(cfg.AdminURL, resolved.adminToken), tenant, namespace, topicName)
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+// resolveProfileAuth returns a copy of the profile with auth overridden by the
+// active credential (if any) and resolved client/admin tokens.
+// 1. ActiveCredentialID set → use that credential's auth + token
+// 2. No active credential but credentials exist → auto-select first
+// 3. No credentials → use the profile-level auth/token fields
+func (a *App) resolveProfileAuth(profileID string) (resolvedProfileAuth, error) {
+	p, err := a.profileStore.Get(profileID)
+	if err != nil {
+		return resolvedProfileAuth{}, err
+	}
+	pc := *p // work on a copy
+
+	if pc.ActiveCredentialID != "" {
+		for _, c := range pc.Credentials {
+			if c.ID == pc.ActiveCredentialID {
+				pc.Auth = c.Auth
+				clientToken, adminToken, err := credentialAuthTokens(c, c.Token, c.AdminToken)
+				if err != nil {
+					return resolvedProfileAuth{}, err
+				}
+				return resolvedProfileAuth{profile: pc, clientToken: clientToken, adminToken: adminToken}, nil
+			}
+		}
+	}
+
+	if len(pc.Credentials) > 0 {
+		c := pc.Credentials[0]
+		pc.Auth = c.Auth
+		clientToken, adminToken, err := credentialAuthTokens(c, c.Token, c.AdminToken)
+		if err != nil {
+			return resolvedProfileAuth{}, err
+		}
+		return resolvedProfileAuth{profile: pc, clientToken: clientToken, adminToken: adminToken}, nil
+	}
+
+	// No named credentials — use the profile-level auth settings.
+	clientToken, err := pulsarauth.StaticToken(pc.Auth, pc.Token)
+	if err != nil {
+		return resolvedProfileAuth{}, err
+	}
+	return resolvedProfileAuth{profile: pc, clientToken: clientToken, adminToken: clientToken}, nil
+}
+
+func credentialAuthTokens(c profile.NamedCredential, clientSecret, adminSecret string) (string, string, error) {
+	clientToken, err := pulsarauth.StaticToken(c.Auth, clientSecret)
+	if err != nil {
+		return "", "", err
+	}
+
+	switch normalizedAdminAuthMode(c.AdminAuthMode) {
+	case profile.AdminAuthSame:
+		return clientToken, clientToken, nil
+	case profile.AdminAuthNone:
+		return clientToken, "", nil
+	case profile.AdminAuthToken:
+		adminAuth := c.AdminAuth
+		if strings.TrimSpace(adminAuth.Mode) == "" {
+			adminAuth.Mode = pulsarauth.StaticTokenMode
+		}
+		adminToken, err := pulsarauth.StaticToken(adminAuth, adminSecret)
+		if err != nil {
+			return "", "", err
+		}
+		return clientToken, adminToken, nil
+	default:
+		return "", "", apperr.Validation("admin auth", "unsupported admin auth mode")
+	}
+}
+
+func normalizedAdminAuthMode(mode string) string {
+	switch strings.ToUpper(strings.TrimSpace(mode)) {
+	case "", profile.AdminAuthSame:
+		return profile.AdminAuthSame
+	case profile.AdminAuthNone:
+		return profile.AdminAuthNone
+	case profile.AdminAuthToken:
+		return profile.AdminAuthToken
+	default:
+		return mode
+	}
+}

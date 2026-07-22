@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/discovery-connectors.md","reason":"Check parser, runner selection, scoped refresh, bounded output, and sensitive progress redaction."}
+{"file":".trellis/spec/frontend/index.md","reason":"Check local connectors hide SSH controls while SSH connectors retain existing behavior."}
+{"file":".trellis/spec/guides/pulsar-reference.md","reason":"Check the seeded container, discovered ports, token path, and authenticated smoke flow."}
+{"file":".trellis/spec/guides/self-test-guide.md","reason":"Check the documented token seed and discovery smoke commands match the verified workflow."}

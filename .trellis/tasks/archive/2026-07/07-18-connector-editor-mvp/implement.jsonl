@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/discovery-connectors.md","reason":"Preserve the current HCL2 language, disk precedence, validation, and expression boundaries."}
+{"file":".trellis/spec/frontend/index.md","reason":"Follow Settings ownership, Wails API imports, generated binding, and dialog layout conventions."}
+{"file":".trellis/spec/guides/security-guidelines.md","reason":"Keep connector source confined and avoid leaking stored or discovered secrets."}
+{"file":".trellis/spec/guides/reliability-guidelines.md","reason":"Keep reload state atomic and verification aligned with repository safeguards."}

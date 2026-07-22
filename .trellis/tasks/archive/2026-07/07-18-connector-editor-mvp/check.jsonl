@@ -1,0 +1,4 @@
+{"file":".trellis/spec/backend/discovery-connectors.md","reason":"Check loader precedence, HCL diagnostics, and runtime reload behavior against current connector rules."}
+{"file":".trellis/spec/frontend/index.md","reason":"Check Settings integration, Wails binding generation, and frontend ownership conventions."}
+{"file":".trellis/spec/guides/security-guidelines.md","reason":"Audit path confinement, trusted-source messaging, and secret handling."}
+{"file":".trellis/spec/guides/reliability-guidelines.md","reason":"Audit atomic state replacement and full verification evidence."}
