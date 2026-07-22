@@ -29,11 +29,11 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
-| 5 | 2026-07-22 | Upgrade and pin Wails toolchain | `5e0f1a7` | `main` |
-| 4 | 2026-07-20 | Add local Docker Pulsar discovery connector | `0248840` | `main` |
-| 3 | 2026-07-19 | Split Windows GitHub Actions package outputs | `08251e2` | `main` |
-| 2 | 2026-07-19 | Unify discovery connector terminology | `1b3e1c7` | `main` |
-| 1 | 2026-07-17 | Migrate docs/ into .trellis per Trellis philosophy | `55c2239`, `e77baa6` | `main` |
+| 5 | 2026-07-22 | Upgrade and pin Wails toolchain | `ca2f083` | `main` |
+| 4 | 2026-07-20 | Add local Docker Pulsar discovery connector | `d6c0197` | `main` |
+| 3 | 2026-07-19 | Split Windows GitHub Actions package outputs | `5abeedd` | `main` |
+| 2 | 2026-07-19 | Unify discovery connector terminology | `e2c68e9` | `main` |
+| 1 | 2026-07-17 | Migrate docs/ into .trellis per Trellis philosophy | `0b91b5a`, `6b8237b` | `main` |
 <!-- @@@/auto:session-history -->
 
 ---

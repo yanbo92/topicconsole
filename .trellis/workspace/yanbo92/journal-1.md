@@ -25,8 +25,8 @@ Relocated docs/ content into .trellis by nature: coding/layer guidelines to spec
 
 | Hash | Message |
 |------|---------|
-| `55c2239` | (see git log) |
-| `e77baa6` | (see git log) |
+| `0b91b5a` | (see git log) |
+| `6b8237b` | (see git log) |
 
 ### Testing
 
@@ -59,7 +59,7 @@ Unified environment connector, connection config, and connector definition termi
 
 | Hash | Message |
 |------|---------|
-| `1b3e1c7` | (see git log) |
+| `e2c68e9` | (see git log) |
 
 ### Testing
 
@@ -92,7 +92,7 @@ Added exe, installer, and both choices for Windows GitHub Actions builds; preser
 
 | Hash | Message |
 |------|---------|
-| `08251e2` | (see git log) |
+| `5abeedd` | (see git log) |
 
 ### Testing
 
@@ -125,7 +125,7 @@ Added a generic local Docker Pulsar connector, direct local command execution wi
 
 | Hash | Message |
 |------|---------|
-| `0248840` | (see git log) |
+| `d6c0197` | (see git log) |
 
 ### Testing
 
@@ -158,7 +158,7 @@ Upgraded Wails to v2.13.0 and Go to 1.25, pinned GitHub Actions to reviewed comm
 
 | Hash | Message |
 |------|---------|
-| `5e0f1a7` | (see git log) |
+| `ca2f083` | (see git log) |
 
 ### Testing
 
