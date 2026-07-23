@@ -29,6 +29,19 @@ repository. Original portions of code and documentation originating from
 kafkalet remain under the MIT License. The full text of the MIT License is
 reproduced below for completeness.
 
+This repository also includes project workflow scaffolding and generated files
+from Trellis:
+
+    @mindfoldhq/trellis 0.6.7
+    @mindfoldhq/trellis-core 0.6.7
+    Author: Mindfold LLC
+    https://github.com/mindfold-ai/trellis
+    Upstream tag: v0.6.7
+
+Both Trellis packages are licensed under the GNU Affero General Public License,
+version 3 only (AGPL-3.0-only). The full GNU Affero General Public License
+version 3 text is provided in the repository's LICENSE file.
+
 --------------------------------------------------------------------------------
 
 MIT License
