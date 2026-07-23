@@ -33,6 +33,7 @@ website/resources/_gen/
 website/.hugo_build.lock
 
 # Environment / secrets
+.pulsardesk.json
 .env
 .env.*
 .vercel
