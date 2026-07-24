@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 5
-- **Last Active**: 2026-07-22
+- **Total Sessions**: 6
+- **Last Active**: 2026-07-25
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~173 | Active |
+| `journal-1.md` | ~206 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 6 | 2026-07-25 | Encode mapped Avro values on produce | `d193bbf` | `main` |
 | 5 | 2026-07-22 | Upgrade and pin Wails toolchain | `ca2f083` | `main` |
 | 4 | 2026-07-20 | Add local Docker Pulsar discovery connector | `d6c0197` | `main` |
 | 3 | 2026-07-19 | Split Windows GitHub Actions package outputs | `5abeedd` | `main` |

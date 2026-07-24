@@ -171,3 +171,36 @@ Upgraded Wails to v2.13.0 and Go to 1.25, pinned GitHub Actions to reviewed comm
 ### Next Steps
 
 - None - task complete
+
+
+## Session 6: Encode mapped Avro values on produce
+
+**Date**: 2026-07-25
+**Task**: Encode mapped Avro values on produce
+**Branch**: `main`
+
+### Summary
+
+Added local-schema Avro JSON encoding for mapped ProduceMessage topics, preserved raw fallback and metadata, added validation/unit/App-to-Pulsar smoke coverage, updated specs/docs, and passed make verify plus make pulsar-go-smoke.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d193bbf` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
