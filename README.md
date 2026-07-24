@@ -107,10 +107,13 @@ attribute:
 xattr -cr /path/to/PulsarDesk.app
 ```
 
-**Linux dependencies:**
+**Linux runtime dependencies for the published build:**
+
+The Linux archive built by GitHub Actions uses Wails' `webkit2_41` build tag.
+On Debian/Ubuntu systems that provide WebKitGTK 4.1, install:
 
 ```bash
-sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
+sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 ```
 
 ## Quick Start
@@ -151,7 +154,7 @@ go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 Platform prerequisites:
 
 - **macOS:** `xcode-select --install`
-- **Linux:** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.0-dev libsecret-1-dev`
+- **Linux:** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.1-dev libsecret-1-dev`
 - **Windows:** WebView2 runtime (pre-installed on Windows 11)
 
 ```bash
@@ -162,6 +165,9 @@ cd pulsardesk
 make dev        # development with hot reload  (equivalent to: wails dev)
 make build      # production build for the current platform
 ```
+
+For a Linux build that matches the published Actions artifact, use
+`make build-linux` so the `webkit2_41` build tag is applied.
 
 Build other local platforms with the included Makefile targets:
 

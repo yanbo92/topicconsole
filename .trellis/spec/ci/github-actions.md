@@ -90,3 +90,12 @@ steps:
 
 The fallback makes the tag-build contract explicit and reusable across build
 and upload steps.
+
+## 8. Pull request verification workflow
+
+- `.github/workflows/verify.yml` runs on `pull_request` with
+  `contents: read` permissions only.
+- It uses the same pinned checkout, Go 1.25, and Node 20 actions as the release
+  workflow.
+- It installs `frontend/package-lock.json` dependencies with `npm ci` and runs
+  `make verify`.

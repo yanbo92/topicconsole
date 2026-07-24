@@ -106,10 +106,13 @@
 xattr -cr /path/to/PulsarDesk.app
 ```
 
-**Linux 依赖：**
+**发布版 Linux 运行时依赖：**
+
+GitHub Actions 构建的 Linux 压缩包使用 Wails 的 `webkit2_41` build tag。
+在提供 WebKitGTK 4.1 的 Debian/Ubuntu 系统上安装：
 
 ```bash
-sudo apt-get install libgtk-3-0 libwebkit2gtk-4.0-37 libsecret-1-0
+sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 ```
 
 ## 快速上手
@@ -150,7 +153,7 @@ go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 各平台前置依赖：
 
 - **macOS：** `xcode-select --install`
-- **Linux：** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.0-dev libsecret-1-dev`
+- **Linux：** `sudo apt-get install libgtk-3-dev libwebkit2gtk-4.1-dev libsecret-1-dev`
 - **Windows：** WebView2 运行时（Windows 11 已预装）
 
 ```bash
@@ -161,6 +164,9 @@ cd pulsardesk
 make dev        # 开发模式，带热重载（等价于：wails dev）
 make build      # 为当前平台做生产构建
 ```
+
+如果要构建与 Actions 发布产物一致的 Linux 版本，请使用
+`make build-linux`，它会应用 `webkit2_41` build tag。
 
 通过内置的 Makefile 目标构建其他本地平台：
 

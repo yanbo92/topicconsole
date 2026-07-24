@@ -34,7 +34,7 @@ build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
 	codesign --force --deep -s - build/bin/PulsarDesk.app
 
 build-linux: ## Build for Linux amd64
-	wails build -platform linux/amd64 -ldflags "$(LDFLAGS)"
+	wails build -platform linux/amd64 -tags webkit2_41 -ldflags "$(LDFLAGS)"
 
 # ── Test & Lint ────────────────────────────────────────────────────────────────
 
