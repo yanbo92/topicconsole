@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/broker"
 	"pulsardesk/internal/profile"
 	"pulsardesk/internal/schema"
 )
@@ -192,6 +195,117 @@ func TestValidateAvroSchemaMappingValidatesSchemaFile(t *testing.T) {
 	}
 	if err := app.ValidateAvroSchemaMapping("", "persistent://tenant/*", validSchemaPath); err == nil {
 		t.Fatalf("ValidateAvroSchemaMapping(invalid pattern) returned nil error")
+	}
+}
+
+func TestResolveProducePayloadEncodesMappedTopic(t *testing.T) {
+	schemaPath := writeAppTestSchema(t)
+	app := &App{avroCodec: schema.NewCodec()}
+	p := profile.Profile{
+		AvroSchemas: []profile.AvroSchemaMapping{
+			{TopicPattern: "persistent://*/default/events", SchemaPath: schemaPath},
+		},
+	}
+
+	payload, resolvedSchemaPath, err := app.resolveProducePayload(p, broker.ProduceRequest{
+		Topic: "persistent://tenant-a/default/events-partition-0",
+		Value: `{"id":42,"body":"encoded"}`,
+	})
+	if err != nil {
+		t.Fatalf("resolveProducePayload() error = %v", err)
+	}
+	if resolvedSchemaPath != filepath.Clean(schemaPath) {
+		t.Fatalf("resolved schema path = %q, want %q", resolvedSchemaPath, filepath.Clean(schemaPath))
+	}
+
+	decoded, ok, err := app.avroCodec.DecodeJSON(resolvedSchemaPath, payload)
+	if err != nil {
+		t.Fatalf("DecodeJSON() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("DecodeJSON() ok = false, want true")
+	}
+	if decoded != `{"body":"encoded","id":42}` {
+		t.Fatalf("decoded payload = %q", decoded)
+	}
+}
+
+func TestResolveProducePayloadKeepsUnmappedValueRaw(t *testing.T) {
+	app := &App{avroCodec: schema.NewCodec()}
+	payload, schemaPath, err := app.resolveProducePayload(profile.Profile{}, broker.ProduceRequest{
+		Topic: "persistent://tenant-a/default/events",
+		Value: "plain text",
+	})
+	if err != nil {
+		t.Fatalf("resolveProducePayload() error = %v", err)
+	}
+	if schemaPath != "" {
+		t.Fatalf("schema path = %q, want empty for unmapped topic", schemaPath)
+	}
+	if string(payload) != "plain text" {
+		t.Fatalf("payload = %q, want raw value", payload)
+	}
+}
+
+func TestResolveProducePayloadRejectsInvalidAvroValue(t *testing.T) {
+	schemaPath := writeAppTestSchema(t)
+	app := &App{avroCodec: schema.NewCodec()}
+	p := profile.Profile{
+		AvroSchemas: []profile.AvroSchemaMapping{
+			{TopicPattern: "persistent://tenant/default/events", SchemaPath: schemaPath},
+		},
+	}
+
+	_, _, err := app.resolveProducePayload(p, broker.ProduceRequest{
+		Topic: "persistent://tenant/default/events",
+		Value: `{"id":"wrong","body":"encoded"}`,
+	})
+	if err == nil {
+		t.Fatal("resolveProducePayload() error = nil, want validation error")
+	}
+	if !errors.Is(err, apperr.ErrValidation) {
+		t.Fatalf("resolveProducePayload() error = %v, want validation error", err)
+	}
+}
+
+func TestProduceMessageRejectsInvalidAvroBeforeConnecting(t *testing.T) {
+	root := t.TempDir()
+	home := filepath.Join(root, "home")
+	work := filepath.Join(root, "work")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatalf("MkdirAll(home) error = %v", err)
+	}
+	if err := os.MkdirAll(work, 0o755); err != nil {
+		t.Fatalf("MkdirAll(work) error = %v", err)
+	}
+	t.Setenv("HOME", home)
+	t.Chdir(work)
+
+	schemaPath := writeAppTestSchema(t)
+	store, err := profile.NewStore()
+	if err != nil {
+		t.Fatalf("profile.NewStore() error = %v", err)
+	}
+	if _, err := store.Create(profile.Profile{
+		ID:     "avro-produce",
+		Name:   "Avro Produce",
+		Pulsar: profile.PulsarConfig{ServiceURL: "pulsar://127.0.0.1:1"},
+		AvroSchemas: []profile.AvroSchemaMapping{
+			{TopicPattern: "persistent://tenant/default/events", SchemaPath: schemaPath},
+		},
+	}); err != nil {
+		t.Fatalf("store.Create() error = %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	app := &App{ctx: ctx, profileStore: store, avroCodec: schema.NewCodec()}
+	err = app.ProduceMessage("avro-produce", broker.ProduceRequest{
+		Topic: "persistent://tenant/default/events",
+		Value: `{"id":"wrong","body":"encoded"}`,
+	})
+	if !errors.Is(err, apperr.ErrValidation) {
+		t.Fatalf("ProduceMessage() error = %v, want validation error before broker connection", err)
 	}
 }
 

@@ -8,7 +8,8 @@ Success means:
 
 - A saved config can own zero or more Avro schema mappings.
 - Users can choose or edit the local schema path for each existing mapping from `Edit Config`.
-- Stream and search sessions keep using the existing local `.avsc` decode path with no Schema Registry dependency.
+- Stream and search sessions use the local `.avsc` decode path with no Schema Registry dependency.
+- Producing to a matching topic treats the value editor as JSON and encodes bare Avro binary with the same schema.
 - Raw message access still works when no mapping exists or when an individual payload cannot be decoded.
 
 ## Placement
@@ -37,6 +38,9 @@ Each row displays the existing persisted shape:
 - Exact topic: `persistent://tenant/ns/topic`
 - Namespace wildcard: `persistent://tenant/ns/*`
 - Tenant wildcard exact topic: `persistent://*/ns/topic`
+
+The same resolution order applies to observe, consume, search, and produce. A
+physical partition topic may fall back to a mapping for its logical topic.
 
 `non-persistent://` topics may use the same forms.
 
@@ -86,7 +90,7 @@ Backend validation is the source of truth:
 - Parse the file as Avro schema.
 - Return row-level errors that can be shown in the `Schemas` tab.
 
-Config save should fail if any mapping is invalid. Stream/search startup should continue to fail fast for bad mapped schema files, preserving the current runtime behavior.
+Config save should fail if any mapping is invalid. Stream/search startup and mapped production should fail fast for bad mapped schema files. For production, malformed JSON or a value that does not conform to the selected schema must fail before Pulsar receives a message; do not fall back to sending the raw value on an encode error.
 
 ## Backend API
 
@@ -101,13 +105,67 @@ ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath stri
 
 `ValidateAvroSchemaMapping` validates both pattern and file. It takes `profileID` so relative paths can be resolved against the same profile/config context used by runtime decode.
 
+## Scenario: Mapped production encoding
+
+### 1. Scope / Trigger
+
+- Trigger: the Produce dialog sends a value to a topic with a resolved local `.avsc` mapping.
+- The existing Wails RPC remains the boundary; no schema-registry request is added.
+
+### 2. Signatures
+
+- `ProduceMessage(profileID string, req broker.ProduceRequest) error`
+- Successful mapped production may emit `app:avro-schema-resolved` with `{action, topic, schemaPath}`.
+
+### 3. Contracts
+
+- `req.Value` is one JSON value only when a mapping is present.
+- The broker payload is bare Avro binary; key and headers are copied unchanged.
+- No mapping preserves the existing UTF-8 raw-value behavior.
+
+### 4. Validation & Error Matrix
+
+| Condition | Result |
+| --- | --- |
+| Missing or unreadable mapped schema | Validation error before broker connection |
+| Malformed or trailing JSON | Validation error; nothing is published |
+| Value does not match the schema | Validation error; nothing is published |
+| Unmapped topic | Send the original value bytes |
+
+### 5. Good / Base / Bad Cases
+
+- Good: a record with `int`, `long`, `float`, `double`, nullable numeric, or numeric logical fields encodes and round-trips.
+- Base: a mapped topic with valid JSON emits bare bytes and preserves metadata.
+- Bad: an encode failure must never fall back to publishing the raw JSON text.
+
+### 6. Tests Required
+
+- Codec tests assert numeric conversion, nullable/logical union selection, malformed/trailing input, and type mismatch.
+- App tests assert mapping precedence, raw fallback, and validation before transport.
+- Local-Pulsar smoke asserts payload bytes, decoded value, key, headers, and the resolution event.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```text
+schema match -> try Avro -> on error send req.Value as UTF-8
+```
+
+#### Correct
+
+```text
+schema match -> validate and encode -> publish only encoded bytes
+no schema   -> publish the original raw bytes
+```
+
 ## Non-Goals
 
 - No Confluent Schema Registry UI.
 - No Pulsar Schema integration.
-- No produce-side Avro encoding.
 - No multiple schema files per pattern.
 - No per-mapping wire-format selector.
+- No Confluent schema ID prefix on produced messages; mapped production emits bare Avro binary.
 - No schema field preview or schema diff view.
 - No hot reload of changed `.avsc` files.
 
@@ -116,5 +174,6 @@ ValidateAvroSchemaMapping(profileID string, topicPattern string, schemaPath stri
 - A user can choose or edit a schema path for an existing topic pattern from `Edit Config -> Schemas`.
 - Saved mappings round-trip through profile persistence and import/export.
 - A stream/search session for a matching topic decodes Avro payloads using the chosen schema.
+- Producing JSON to a matching topic emits bare Avro bytes that decode with the chosen schema; an unmapped topic keeps raw-string behavior.
 - Invalid schema paths or invalid Avro files are blocked before save with a visible row-level error.
 - Existing configs with no `avroSchemas` continue to behave unchanged.

@@ -82,7 +82,9 @@ pulsar-seed: ## Create persistent demo data for local Pulsar UI testing
 	./scripts/pulsar-local.sh seed
 
 pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
-	PULSARDESK_PULSAR_INTEGRATION=1 go test ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
+	PULSARDESK_PULSAR_INTEGRATION=1 \
+	PULSARDESK_PULSAR_ADMIN_URL=$${PULSARDESK_PULSAR_ADMIN_URL:-http://localhost:18081} \
+	go test . ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-token-up: ## Start local token-auth Pulsar standalone with Docker
 	./scripts/pulsar-token-local.sh up
@@ -101,7 +103,7 @@ pulsar-token-go-smoke: pulsar-token-seed ## Run Go integration smoke test agains
 	PULSARDESK_PULSAR_URL=$${PULSARDESK_PULSAR_URL:-pulsar://localhost:16650} \
 	PULSARDESK_PULSAR_ADMIN_URL=$${PULSARDESK_PULSAR_ADMIN_URL:-http://localhost:18082} \
 	PULSARDESK_PULSAR_TOKEN="$$(./scripts/pulsar-token-local.sh token)" \
-	go test ./internal/discovery ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
+	go test . ./internal/discovery ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-down: ## Stop local Pulsar standalone
 	./scripts/pulsar-local.sh down

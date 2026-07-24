@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -15,13 +17,15 @@ import (
 	"github.com/hamba/avro/v2"
 )
 
-// Codec decodes Avro binary payloads using local .avsc files.
+// Codec encodes and decodes Avro payloads using local .avsc files.
 type Codec struct {
 	mu      sync.Mutex
 	schemas map[string]*schemaEntry
+	encoder avro.API
 }
 
 type schemaEntry struct {
+	schema        avro.Schema
 	decodeSchemas []decodeSchema
 }
 
@@ -59,7 +63,22 @@ func IsDecodeMiss(err error) bool {
 }
 
 func NewCodec() *Codec {
-	return &Codec{schemas: make(map[string]*schemaEntry)}
+	encoder := avro.Config{}.Freeze()
+	encoder.RegisterTypeConverters(
+		jsonNumberConverter{typ: avro.Int},
+		jsonNumberConverter{typ: avro.Long},
+		jsonNumberConverter{typ: avro.Float},
+		jsonNumberConverter{typ: avro.Double},
+		jsonNumberConverter{typ: avro.Int, logical: avro.Date},
+		jsonNumberConverter{typ: avro.Int, logical: avro.TimeMillis},
+		jsonNumberConverter{typ: avro.Long, logical: avro.TimeMicros},
+		jsonNumberConverter{typ: avro.Long, logical: avro.TimestampMillis},
+		jsonNumberConverter{typ: avro.Long, logical: avro.TimestampMicros},
+		jsonNumberConverter{typ: avro.Long, logical: avro.LocalTimestampMillis},
+		jsonNumberConverter{typ: avro.Long, logical: avro.LocalTimestampMicros},
+		jsonNumberUnionConverter{},
+	)
+	return &Codec{schemas: make(map[string]*schemaEntry), encoder: encoder}
 }
 
 func DefaultDecodeOptions() DecodeOptions {
@@ -77,6 +96,51 @@ func (c *Codec) Validate(schemaPath string) error {
 	}
 	_, err := c.load(schemaPath)
 	return err
+}
+
+// EncodeJSON parses one JSON value and encodes it as bare Avro binary using
+// schemaPath. JSON numbers are kept lossless until the Avro field type is
+// known, then converted to the native numeric type expected by hamba/avro.
+func (c *Codec) EncodeJSON(schemaPath, value string) ([]byte, error) {
+	schemaPath = strings.TrimSpace(schemaPath)
+	if schemaPath == "" {
+		return nil, errors.New("schema path is required")
+	}
+	if strings.TrimSpace(value) == "" {
+		return nil, errors.New("value is required")
+	}
+
+	entry, err := c.load(schemaPath)
+	if err != nil {
+		return nil, err
+	}
+
+	decoder := json.NewDecoder(strings.NewReader(value))
+	decoder.UseNumber()
+	var input any
+	if err := decoder.Decode(&input); err != nil {
+		return nil, fmt.Errorf("parse JSON value: %w", err)
+	}
+	var trailing any
+	if err := decoder.Decode(&trailing); err != io.EOF {
+		if err == nil {
+			return nil, errors.New("parse JSON value: multiple JSON values")
+		}
+		return nil, fmt.Errorf("parse JSON value: %w", err)
+	}
+
+	if number, ok := input.(json.Number); ok {
+		input, err = convertJSONNumber(number, entry.schema.Type())
+		if err != nil {
+			return nil, fmt.Errorf("encode JSON value: %w", err)
+		}
+	}
+
+	payload, err := c.encoder.Marshal(entry.schema, input)
+	if err != nil {
+		return nil, fmt.Errorf("encode Avro value: %w", err)
+	}
+	return payload, nil
 }
 
 // DecodeJSON decodes raw Avro bytes with schemaPath and returns JSON text.
@@ -169,9 +233,121 @@ func (c *Codec) load(schemaPath string) (*schemaEntry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parse avro schema %q: %w", abs, err)
 	}
-	entry := &schemaEntry{decodeSchemas: buildDecodeSchemas(s)}
+	entry := &schemaEntry{schema: s, decodeSchemas: buildDecodeSchemas(s)}
 	c.schemas[abs] = entry
 	return entry, nil
+}
+
+type jsonNumberConverter struct {
+	typ     avro.Type
+	logical avro.LogicalType
+}
+
+func (c jsonNumberConverter) Type() avro.Type {
+	return c.typ
+}
+
+func (c jsonNumberConverter) LogicalType() avro.LogicalType {
+	return c.logical
+}
+
+func (c jsonNumberConverter) EncodeTypeConvert(value any, _ avro.Schema) (any, error) {
+	number, ok := value.(json.Number)
+	if !ok {
+		return value, nil
+	}
+	return convertJSONNumber(number, c.typ)
+}
+
+func (jsonNumberConverter) DecodeTypeConvert(value any, _ avro.Schema) (any, error) {
+	return value, nil
+}
+
+type jsonNumberUnionConverter struct{}
+
+func (jsonNumberUnionConverter) Type() avro.Type {
+	return avro.Union
+}
+
+func (jsonNumberUnionConverter) LogicalType() avro.LogicalType {
+	return ""
+}
+
+func (jsonNumberUnionConverter) EncodeTypeConvert(value any, schema avro.Schema) (any, error) {
+	number, ok := value.(json.Number)
+	if !ok {
+		return value, nil
+	}
+	union, ok := schema.(*avro.UnionSchema)
+	if !ok {
+		return value, nil
+	}
+
+	var lastErr error
+	for _, candidate := range union.Types() {
+		switch candidate.Type() {
+		case avro.Int, avro.Long, avro.Float, avro.Double:
+			converted, err := convertJSONNumber(number, candidate.Type())
+			if err != nil {
+				lastErr = err
+				continue
+			}
+			return map[string]any{avroSchemaTypeName(candidate): converted}, nil
+		}
+	}
+	if lastErr != nil {
+		return nil, lastErr
+	}
+	return value, nil
+}
+
+func (jsonNumberUnionConverter) DecodeTypeConvert(value any, _ avro.Schema) (any, error) {
+	return value, nil
+}
+
+func avroSchemaTypeName(schema avro.Schema) string {
+	name := string(schema.Type())
+	if logical, ok := schema.(avro.LogicalTypeSchema); ok && logical.Logical() != nil {
+		name += "." + string(logical.Logical().Type())
+	}
+	return name
+}
+
+func convertJSONNumber(number json.Number, typ avro.Type) (any, error) {
+	switch typ {
+	case avro.Int:
+		value, err := strconv.ParseInt(number.String(), 10, 32)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not a valid Avro int: %w", number, err)
+		}
+		return int(value), nil
+	case avro.Long:
+		value, err := strconv.ParseInt(number.String(), 10, 64)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not a valid Avro long: %w", number, err)
+		}
+		return value, nil
+	case avro.Float:
+		value, err := strconv.ParseFloat(number.String(), 32)
+		if err != nil || math.IsInf(value, 0) {
+			if err == nil {
+				err = errors.New("value overflows float32")
+			}
+			return nil, fmt.Errorf("%q is not a valid Avro float: %w", number, err)
+		}
+		return float32(value), nil
+	case avro.Double:
+		value, err := strconv.ParseFloat(number.String(), 64)
+		if err != nil || math.IsInf(value, 0) {
+			if err == nil {
+				err = errors.New("value overflows float64")
+			}
+			return nil, fmt.Errorf("%q is not a valid Avro double: %w", number, err)
+		}
+		return value, nil
+	default:
+		return number, nil
+	}
 }
 
 func buildDecodeSchemas(reader avro.Schema) []decodeSchema {

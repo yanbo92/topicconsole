@@ -61,6 +61,8 @@ function avroActionLabel(action: string, t: (key: string) => string): string {
       return t('Consume')
     case 'search':
       return t('Search')
+    case 'produce':
+      return t('Produce')
     default:
       return action
   }

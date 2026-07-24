@@ -40,6 +40,7 @@ type App struct {
 	metaScanMgr  *pulsarmeta.ScanManager
 	metaCache    *broker.MetaCache
 	avroCodec    *schema.Codec
+	emitEvent    func(name string, data any)
 	discoveryMgr *discovery.Manager
 }
 
@@ -66,6 +67,7 @@ func (a *App) startup(ctx context.Context) {
 	emit := func(name string, data any) {
 		runtime.EventsEmit(ctx, name, data)
 	}
+	a.emitEvent = emit
 	a.streamMgr = stream.NewManager(ctx, emit)
 	a.searchMgr = search.NewManager(ctx, emit)
 	a.metaScanMgr = pulsarmeta.NewScanManager(ctx, emit)
@@ -1181,7 +1183,35 @@ func (a *App) ProduceMessage(profileID string, req broker.ProduceRequest) error 
 		return apperr.Validation("topic", err.Error())
 	}
 	cfg := resolved.profile.EffectivePulsarConfig()
-	return pulsarproduce.ProduceMessage(a.ctx, cfg.ServiceURL, resolved.clientToken, req)
+	payload, schemaPath, err := a.resolveProducePayload(resolved.profile, req)
+	if err != nil {
+		return err
+	}
+	if err := pulsarproduce.ProduceMessageBytes(a.ctx, cfg.ServiceURL, resolved.clientToken, req, payload); err != nil {
+		return err
+	}
+	a.notifyAvroSchemaResolved("produce", req.Topic, schemaPath)
+	return nil
+}
+
+func (a *App) resolveProducePayload(p profile.Profile, req broker.ProduceRequest) ([]byte, string, error) {
+	schemaPath, err := a.resolveReadableAvroSchemaPath(p, req.Topic)
+	if err != nil {
+		return nil, "", err
+	}
+	if schemaPath == "" {
+		return []byte(req.Value), "", nil
+	}
+
+	codec := a.avroCodec
+	if codec == nil {
+		codec = schema.NewCodec()
+	}
+	payload, err := codec.EncodeJSON(schemaPath, req.Value)
+	if err != nil {
+		return nil, "", apperr.Validation("avro value", err.Error())
+	}
+	return payload, schemaPath, nil
 }
 
 // StartObserverAtTimestamp starts an observer at the given Unix millisecond publish timestamp.
@@ -1560,10 +1590,10 @@ func validateAvroSchemaTopicPattern(pattern string) error {
 }
 
 func (a *App) notifyAvroSchemaResolved(action, topic, schemaPath string) {
-	if strings.TrimSpace(schemaPath) == "" || a.ctx == nil {
+	if strings.TrimSpace(schemaPath) == "" || a.emitEvent == nil {
 		return
 	}
-	runtime.EventsEmit(a.ctx, "app:avro-schema-resolved", avroSchemaResolvedEvent{
+	a.emitEvent("app:avro-schema-resolved", avroSchemaResolvedEvent{
 		Action:     action,
 		Topic:      topic,
 		SchemaPath: schemaPath,

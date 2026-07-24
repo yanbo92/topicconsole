@@ -68,7 +68,7 @@ brokers — no Docker, no JVM, no cloud account.
 - Create non-partitioned or partitioned persistent topics; delete non-partitioned persistent topics
 - View namespace-level topic, producer, consumer, subscription, and backlog counts
 - List topic subscriptions from Pulsar Admin
-- Produce messages with key, value, and headers
+- Produce messages with key, value, and headers; matching local Avro schemas encode JSON values automatically
 
 **🔌 Broker connections**
 - Pulsar service / admin URLs with live tenant and namespace discovery

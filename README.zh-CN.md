@@ -68,7 +68,7 @@
 - 创建非分区或分区的持久化 topic；删除非分区持久化 topic
 - 查看命名空间级别的 topic、producer、consumer、订阅与堆积数量
 - 从 Pulsar Admin 列出 topic 的订阅
-- 生产带 key、value 与 headers 的消息
+- 生产带 key、value 与 headers 的消息；匹配本地 Avro schema 时自动把 JSON value 编码为 Avro
 
 **🔌 Broker 连接**
 - Pulsar service / admin URL，支持租户与命名空间的实时发现

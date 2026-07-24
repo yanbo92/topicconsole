@@ -26,7 +26,7 @@
 | `internal/pulsarmeta` | Topic/subscription metadata reads and bounded-concurrency namespace scans | Namespace scans use four workers, emit incremental Wails events, and apply a timeout to each Admin request instead of one shared scan deadline. |
 | `internal/config` | Runtime config path resolution | Owns `.pulsardesk.json` path resolution. |
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
-| `internal/schema` | Local `.avsc` schema loading and Avro decode | Used by stream/search display paths; falls back to raw payloads on decode miss. |
+| `internal/schema` | Local `.avsc` schema loading plus Avro encode/decode | Stream/search fall back to raw display on decode miss; mapped production validates JSON and emits bare Avro binary. |
 | `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
 | `internal/stream` | Observer and consumer session lifecycle | Owns streaming session creation, commit, and shutdown. |
 | `internal/updater` | Release update checks | Runs asynchronously after startup. |

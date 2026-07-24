@@ -1,6 +1,7 @@
 package schema
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -41,6 +42,28 @@ const trailingDefaultWriterSchema = `{
   "name": "Message",
   "fields": [
     {"name": "id", "type": "long"}
+  ]
+}`
+
+const numericSchema = `{
+  "type": "record",
+  "name": "Numbers",
+  "fields": [
+    {"name": "i", "type": "int"},
+    {"name": "l", "type": "long"},
+    {"name": "f", "type": "float"},
+    {"name": "d", "type": "double"},
+    {"name": "values", "type": {"type": "array", "items": "int"}}
+  ]
+}`
+
+const nullableLogicalNumericSchema = `{
+  "type": "record",
+  "name": "NullableNumbers",
+  "fields": [
+    {"name": "count", "type": ["null", "long"]},
+    {"name": "day", "type": ["null", {"type": "int", "logicalType": "date"}]},
+    {"name": "at", "type": {"type": "long", "logicalType": "timestamp-millis"}}
   ]
 }`
 
@@ -189,6 +212,87 @@ func TestCodecDecodeJSONCanDisableTrailingFieldDefaults(t *testing.T) {
 	}
 	if ok {
 		t.Fatal("DecodeValueWithOptions() ok = true, want false")
+	}
+}
+
+func TestCodecEncodeJSONRoundTripsRecord(t *testing.T) {
+	schemaPath := writeTestSchema(t)
+	codec := NewCodec()
+
+	payload, err := codec.EncodeJSON(schemaPath, `{"id":42,"body":"hello"}`)
+	if err != nil {
+		t.Fatalf("EncodeJSON() error = %v", err)
+	}
+
+	got, ok, err := codec.DecodeJSON(schemaPath, payload)
+	if err != nil {
+		t.Fatalf("DecodeJSON() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("DecodeJSON() ok = false, want true")
+	}
+	if got != `{"body":"hello","id":42}` {
+		t.Fatalf("DecodeJSON() = %q", got)
+	}
+}
+
+func TestCodecEncodeJSONConvertsNumericFields(t *testing.T) {
+	schemaPath := writeSchema(t, numericSchema)
+	codec := NewCodec()
+
+	payload, err := codec.EncodeJSON(schemaPath, `{"i":3,"l":9223372036854775807,"f":2.25,"d":1.5,"values":[5,6]}`)
+	if err != nil {
+		t.Fatalf("EncodeJSON() error = %v", err)
+	}
+
+	got, ok, err := codec.DecodeJSON(schemaPath, payload)
+	if err != nil {
+		t.Fatalf("DecodeJSON() error = %v", err)
+	}
+	if !ok {
+		t.Fatal("DecodeJSON() ok = false, want true")
+	}
+	want := `{"d":1.5,"f":2.25,"i":3,"l":9223372036854775807,"values":[5,6]}`
+	if got != want {
+		t.Fatalf("DecodeJSON() = %q, want %q", got, want)
+	}
+}
+
+func TestCodecEncodeJSONSupportsNullableAndLogicalNumericFields(t *testing.T) {
+	schemaPath := writeSchema(t, nullableLogicalNumericSchema)
+	codec := NewCodec()
+
+	payload, err := codec.EncodeJSON(schemaPath, `{"count":9223372036854775807,"day":20000,"at":1700000000123}`)
+	if err != nil {
+		t.Fatalf("EncodeJSON() error = %v", err)
+	}
+	want := encodePayload(t, nullableLogicalNumericSchema, map[string]any{
+		"count": map[string]any{"long": int64(9223372036854775807)},
+		"day":   map[string]any{"int.date": int(20000)},
+		"at":    int64(1700000000123),
+	})
+	if !bytes.Equal(payload, want) {
+		t.Fatalf("EncodeJSON() payload = %v, want %v", payload, want)
+	}
+}
+
+func TestCodecEncodeJSONRejectsMalformedOrTrailingValues(t *testing.T) {
+	schemaPath := writeTestSchema(t)
+	codec := NewCodec()
+	for _, value := range []string{
+		`{"id":42,"body":`,
+		`{"id":42,"body":"hello"} {"id":43,"body":"again"}`,
+	} {
+		if _, err := codec.EncodeJSON(schemaPath, value); err == nil {
+			t.Fatalf("EncodeJSON(%q) error = nil, want error", value)
+		}
+	}
+}
+
+func TestCodecEncodeJSONRejectsAvroTypeMismatch(t *testing.T) {
+	schemaPath := writeTestSchema(t)
+	if _, err := NewCodec().EncodeJSON(schemaPath, `{"id":"not-a-number","body":"hello"}`); err == nil {
+		t.Fatal("EncodeJSON() error = nil, want Avro type mismatch")
 	}
 }
 
