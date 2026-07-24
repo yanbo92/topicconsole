@@ -58,7 +58,7 @@ frontend-lint: ## Run frontend ESLint
 
 lint: vet frontend-lint ## Run all linters (go vet + eslint)
 
-harness-check: ## Validate harness docs structure
+harness-check: ## Validate discoverable Trellis context structure
 	./scripts/check-harness.sh
 
 verify: harness-check check frontend-lint frontend-build ## Run full local verification
