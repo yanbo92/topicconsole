@@ -34,6 +34,9 @@ The `Build` workflow has two entry points:
 - The Go version configured by `actions/setup-go` matches the repository's
   `go.mod` baseline, and the installed Wails CLI version matches the Wails
   module dependency. Release builds must not use `wails@latest`.
+- Windows executables and installers are produced only by this workflow; the
+  repository does not maintain a local Windows packaging target or builder
+  image.
 
 ## 4. Validation & Error Matrix
 

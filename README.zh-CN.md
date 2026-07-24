@@ -162,15 +162,17 @@ make dev        # 开发模式，带热重载（等价于：wails dev）
 make build      # 为当前平台做生产构建
 ```
 
-通过内置的 Makefile 目标进行交叉编译：
+通过内置的 Makefile 目标构建其他本地平台：
 
 ```bash
 make build-mac       # macOS Intel        (darwin/amd64)
 make build-mac-arm   # macOS Apple Silicon(darwin/arm64)
-make build-win       # Windows amd64     （NSIS 安装包）
 make build-linux     # Linux amd64
-make build-all       # 上述四个平台全量构建
 ```
+
+Windows 可执行文件和 NSIS 安装包只通过
+[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
+构建。可以手动运行 workflow 选择目标，或推送 `v*` tag 构建完整发布矩阵。
 
 产物输出到 `build/bin/`。运行 `make help` 查看全部目标；了解各模块如何协作请看
 [`ARCHITECTURE.md`](./ARCHITECTURE.md)。

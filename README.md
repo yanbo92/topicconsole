@@ -163,15 +163,18 @@ make dev        # development with hot reload  (equivalent to: wails dev)
 make build      # production build for the current platform
 ```
 
-Cross-compile via the included Makefile targets:
+Build other local platforms with the included Makefile targets:
 
 ```bash
 make build-mac       # macOS Intel        (darwin/amd64)
 make build-mac-arm   # macOS Apple Silicon(darwin/arm64)
-make build-win       # Windows amd64      (NSIS installer)
 make build-linux     # Linux amd64
-make build-all       # all four platforms
 ```
+
+Windows executables and NSIS installers are built only by
+[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml).
+Use the workflow's manual dispatch for a selected target, or push a `v*` tag
+to build the full release matrix.
 
 Output lands in `build/bin/`. See `make help` for the full target list, and
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) for how the pieces fit together.

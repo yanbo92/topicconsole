@@ -1,4 +1,4 @@
-.PHONY: dev build build-mac build-mac-arm build-win build-linux build-all \
+.PHONY: dev build build-mac build-mac-arm build-linux \
         test vet check lint frontend-lint frontend-build frontend-install \
         harness-check verify website-dev website-build website-check \
         pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
@@ -33,15 +33,8 @@ build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
 	wails build -platform darwin/arm64 -ldflags "$(LDFLAGS)"
 	codesign --force --deep -s - build/bin/PulsarDesk.app
 
-# For local Windows packaging, run scripts/package-win-amd64.sh. This target is
-# intended for the Docker builder image and GitHub Actions runners.
-build-win: ## Build for Windows amd64 with NSIS installer
-	wails build -platform windows/amd64 -nsis -ldflags "$(LDFLAGS)"
-
 build-linux: ## Build for Linux amd64
 	wails build -platform linux/amd64 -ldflags "$(LDFLAGS)"
-
-build-all: build-mac build-mac-arm build-win build-linux ## Build for all platforms
 
 # ── Test & Lint ────────────────────────────────────────────────────────────────
 

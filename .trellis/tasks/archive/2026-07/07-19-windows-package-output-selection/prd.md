@@ -53,7 +53,8 @@ existing target selection for macOS and Linux.
 - Adding new operating systems or CPU architectures.
 - Adding arbitrary combinations of platform targets.
 - Changing signing, notarization, release drafting, or artifact retention.
-- Changing local `make build-win` or `scripts/package-win-amd64.sh` behavior.
+- Changing local Windows packaging was outside that historical task; Windows
+  artifacts are now produced only by GitHub Actions.
 
 ## Notes
 
