@@ -7,10 +7,6 @@ Thumbs.db
 *.swp
 *.swo
 
-# Claude
-.claude/
-CLAUDE.md
-
 # Go
 *.exe
 *.exe~
