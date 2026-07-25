@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useForm, useFieldArray, useWatch } from 'react-hook-form'
+import { Controller, useForm, useFieldArray } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import Editor from '@monaco-editor/react'
+import { toast } from 'sonner'
 import { ChevronDown, ChevronRight, Plus, Trash2, Loader2, Send } from 'lucide-react'
 
 import {
@@ -14,24 +16,15 @@ import {
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
-import { JsonHighlight } from '@/shared/ui/json-highlight'
 import { ProduceMessage, type broker } from '@shared/api'
 import { useI18n } from '@/shared/lib/i18n'
+import '../lib/monaco'
 
 function prettyJson(str: string): string {
   try {
     return JSON.stringify(JSON.parse(str), null, 2)
   } catch {
     return str
-  }
-}
-
-function isValidJson(str: string): boolean {
-  try {
-    JSON.parse(str)
-    return true
-  } catch {
-    return false
   }
 }
 
@@ -62,13 +55,12 @@ export function ProduceDialog({ profileId, profileName, topic, open, onOpenChang
     handleSubmit,
     reset,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { key: '', value: '', headers: [] },
   })
-
-  const watchedValue = useWatch({ control, name: 'value' })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'headers' })
 
@@ -82,6 +74,7 @@ export function ProduceDialog({ profileId, profileName, topic, open, onOpenChang
         value: data.value,
         headers: data.headers,
       } as unknown as broker.ProduceRequest)
+      toast.success(t('Message produced'))
       reset()
       onOpenChange(false)
     } catch (err) {
@@ -96,7 +89,7 @@ export function ProduceDialog({ profileId, profileName, topic, open, onOpenChang
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Send className="h-4 w-4 text-primary" />
@@ -122,28 +115,48 @@ export function ProduceDialog({ profileId, profileName, topic, open, onOpenChang
               <Label htmlFor="value">{t('Value')}</Label>
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 size="sm"
-                className="h-5 px-2 text-xs"
-                onClick={() => setValue('value', prettyJson(watchedValue ?? ''))}
+                className="h-6 px-2 text-xs"
+                onClick={() => setValue('value', prettyJson(getValues('value') ?? ''), { shouldValidate: false })}
               >
                 {t('Format JSON')}
               </Button>
             </div>
-            <textarea
-              id="value"
-              rows={5}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y"
-              placeholder='{"key": "value"}'
-              {...register('value')}
+            <Controller
+              control={control}
+              name="value"
+              render={({ field }) => (
+                <div className="h-[min(30rem,60vh)] overflow-hidden rounded-md border border-input bg-[#fffffe] dark:bg-[#1e1e1e]">
+                  <Editor
+                    language="json"
+                    value={field.value}
+                    onChange={(v) => field.onChange(v ?? '')}
+                    theme={document.documentElement.classList.contains('dark') ? 'vs-dark' : 'light'}
+                    options={{
+                      automaticLayout: true,
+                      fontSize: 13,
+                      minimap: { enabled: false },
+                      scrollBeyondLastLine: false,
+                      tabSize: 2,
+                      wordWrap: 'on',
+                      lineNumbers: 'off',
+                      folding: false,
+                      // JSON is registered highlight-only (see ../lib/monaco), so
+                      // no completion source remains; keep the popup suppressed.
+                      quickSuggestions: false,
+                      suggestOnTriggerCharacters: false,
+                      renderLineHighlight: 'none',
+                      overviewRulerLanes: 0,
+                      padding: { top: 8, bottom: 8 },
+                      scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8 },
+                    }}
+                  />
+                </div>
+              )}
             />
             {errors.value && (
               <p className="text-xs text-destructive">{errors.value.message}</p>
-            )}
-            {watchedValue && isValidJson(watchedValue) && (
-              <pre className="bg-muted/30 rounded p-2 font-mono text-xs overflow-auto max-h-40 whitespace-pre-wrap break-all">
-                <JsonHighlight code={prettyJson(watchedValue)} />
-              </pre>
             )}
           </div>
 

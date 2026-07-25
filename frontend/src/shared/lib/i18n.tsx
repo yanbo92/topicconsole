@@ -360,6 +360,7 @@ const zhCN: Record<string, string> = {
   'Produce': '生产',
   'Produce to': '生产到',
   'Producing...': '生产中...',
+  'Message produced': '消息已发送',
   'Options': '选项',
   '(empty)': '（空）',
   'Format JSON': '格式化 JSON',
