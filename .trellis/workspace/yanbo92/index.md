@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 7
-- **Last Active**: 2026-07-25
+- **Total Sessions**: 8
+- **Last Active**: 2026-07-26
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~240 | Active |
+| `journal-1.md` | ~273 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 8 | 2026-07-26 | Filtered and full message exports | `903aa68` | `main` |
 | 7 | 2026-07-25 | 生产消息窗口：Monaco 单一高亮编辑器 + 加大尺寸 | `35104f3`, `a3d3456` | `main` |
 | 6 | 2026-07-25 | Encode mapped Avro values on produce | `d193bbf` | `main` |
 | 5 | 2026-07-22 | Upgrade and pin Wails toolchain | `ca2f083` | `main` |

@@ -238,3 +238,36 @@ Added local-schema Avro JSON encoding for mapped ProduceMessage topics, preserve
 ### Next Steps
 
 - None - task complete
+
+
+## Session 8: Filtered and full message exports
+
+**Date**: 2026-07-26
+**Task**: Filtered and full message exports
+**Branch**: `main`
+
+### Summary
+
+Added explicit filtered-message and full-buffer JSON/CSV export choices in the stream pane, with Chinese labels; full verification passed.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `903aa68` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
