@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, LayoutDashboard, Eye, Users, Search, X } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { useI18n } from '@/shared/lib/i18n'
+import { useMultiLineTabs } from '@/shared/lib/useMultiLineTabs'
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/shared/ui/tooltip'
 import { useSessionStore } from '@entities/session'
 import { useSearchStore } from '@entities/search'
@@ -99,6 +100,7 @@ export function SessionTabBar({
   onWorkspaceClose,
 }: Props) {
   const { t } = useI18n()
+  const [multiLineTabs] = useMultiLineTabs()
   const tabListRef = useRef<HTMLDivElement | null>(null)
   const tabRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const lastScrolledActiveIdRef = useRef<string | null>(null)
@@ -279,6 +281,98 @@ export function SessionTabBar({
     }
   }
 
+  const tabElements = allTabs.map((tab) => {
+    const resourceLabel = tabResourceLabel(tab)
+    const detailLabel = tabDetailLabel(tab, t)
+    const tooltipLabel = tabTooltipLabel(tab, t)
+    const closeLabel = tab.kind === 'dashboard' ? t('Close detail view') : t('Close session')
+
+    return (
+      <div
+        key={tab.id}
+        ref={(node) => {
+          tabRefs.current[tab.id] = node
+        }}
+        className={cn(
+          'group flex h-8 shrink-0 items-center border text-xs transition-colors',
+          multiLineTabs
+            ? isActive(tab)
+              ? 'rounded-md border-border bg-background text-foreground'
+              : 'rounded-md border-border/70 bg-background/50 text-muted-foreground hover:bg-background hover:text-foreground'
+            : isActive(tab)
+              ? 'rounded-t-md border-b-0 border-border bg-background text-foreground'
+              : 'rounded-t-md border-b-0 border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
+        )}
+      >
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isActive(tab)}
+              onClick={() => handleSelect(tab)}
+              className="flex h-full min-w-0 flex-1 items-center gap-1.5 overflow-hidden whitespace-nowrap px-3"
+            >
+              {tab.kind === 'dashboard' ? (
+                <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              ) : tab.kind === 'search' ? (
+                <Search className="h-3.5 w-3.5 shrink-0 text-orange-500/70" />
+              ) : tab.mode === 'consumer' ? (
+                <Users className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+              ) : (
+                <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
+              )}
+              <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground/80">
+                {tab.profileName}
+              </span>
+              <span className="shrink-0 text-muted-foreground/50">/</span>
+              <span className="font-mono min-w-0 truncate">{resourceLabel}</span>
+              {detailLabel && (
+                <>
+                  <span className="shrink-0 text-muted-foreground/40">·</span>
+                  <span
+                    className={cn(
+                      'shrink-0 text-muted-foreground/60',
+                      tab.kind === 'search' && 'text-orange-500/60',
+                    )}
+                  >
+                    {detailLabel}
+                  </span>
+                </>
+              )}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{tooltipLabel}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={(e) => handleClose(tab, e)}
+              className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
+              aria-label={closeLabel}
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{closeLabel}</TooltipContent>
+        </Tooltip>
+      </div>
+    )
+  })
+
+  if (multiLineTabs) {
+    return (
+      <div
+        role="tablist"
+        aria-label={t('Workspace tabs')}
+        className="grid min-h-9 min-w-0 shrink-0 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-1 border-b border-border bg-muted/30 px-2 py-1"
+      >
+        {tabElements}
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-9 min-w-0 shrink-0 items-center gap-1 border-b border-border bg-muted/30 px-2">
       <button
@@ -302,81 +396,7 @@ export function SessionTabBar({
         onWheel={handleWheel}
         className="flex w-0 min-w-0 flex-1 items-end gap-0 overflow-x-auto pt-1"
       >
-        {allTabs.map((tab) => {
-          const resourceLabel = tabResourceLabel(tab)
-          const detailLabel = tabDetailLabel(tab, t)
-          const tooltipLabel = tabTooltipLabel(tab, t)
-          const closeLabel = tab.kind === 'dashboard' ? t('Close detail view') : t('Close session')
-
-          return (
-            <div
-              key={tab.id}
-              ref={(node) => {
-                tabRefs.current[tab.id] = node
-              }}
-              className={cn(
-                'group flex h-8 shrink-0 items-center rounded-t-md border border-b-0 text-xs transition-colors',
-                isActive(tab)
-                  ? 'border-border bg-background text-foreground'
-                  : 'border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground',
-              )}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive(tab)}
-                    onClick={() => handleSelect(tab)}
-                    className="flex h-full items-center gap-1.5 whitespace-nowrap px-3"
-                  >
-                    {tab.kind === 'dashboard' ? (
-                      <LayoutDashboard className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    ) : tab.kind === 'search' ? (
-                      <Search className="h-3.5 w-3.5 shrink-0 text-orange-500/70" />
-                    ) : tab.mode === 'consumer' ? (
-                      <Users className="h-3.5 w-3.5 shrink-0 text-primary/70" />
-                    ) : (
-                      <Eye className="h-3.5 w-3.5 shrink-0 text-primary/70" />
-                    )}
-                    <span className="shrink-0 text-[10px] uppercase tracking-wide text-muted-foreground/80">
-                      {tab.profileName}
-                    </span>
-                    <span className="shrink-0 text-muted-foreground/50">/</span>
-                    <span className="font-mono">{resourceLabel}</span>
-                    {detailLabel && (
-                      <>
-                        <span className="shrink-0 text-muted-foreground/40">·</span>
-                        <span
-                          className={cn(
-                            'shrink-0 text-muted-foreground/60',
-                            tab.kind === 'search' && 'text-orange-500/60',
-                          )}
-                        >
-                          {detailLabel}
-                        </span>
-                      </>
-                    )}
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{tooltipLabel}</TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={(e) => handleClose(tab, e)}
-                    className="mr-2 rounded p-0.5 transition-colors hover:bg-destructive/10 hover:text-destructive"
-                    aria-label={closeLabel}
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent>{closeLabel}</TooltipContent>
-              </Tooltip>
-            </div>
-          )
-        })}
+        {tabElements}
       </div>
       <button
         type="button"

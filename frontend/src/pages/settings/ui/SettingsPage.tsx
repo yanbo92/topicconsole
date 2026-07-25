@@ -36,6 +36,7 @@ import { DiscoveryConnectorDialog } from '@features/discovery-import'
 import { useI18n } from '@/shared/lib/i18n'
 import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
+import { useMultiLineTabs } from '@/shared/lib/useMultiLineTabs'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 
 interface Props {
@@ -50,6 +51,7 @@ export function SettingsPage({ onBack }: Props) {
   const { t } = useI18n()
   const { profiles, setProfiles, upsertProfile, removeProfile, loadProfiles, activeProfileId, setActiveProfileId } = useProfileStore()
   const [readOnlyMode, setReadOnlyMode] = useReadOnlyMode()
+  const [multiLineTabs, setMultiLineTabs] = useMultiLineTabs()
   const [showSystemResources, setShowSystemResources] = useSystemResourcesVisibility()
   const {
     options: avroDecodeOptions,
@@ -283,6 +285,30 @@ export function SettingsPage({ onBack }: Props) {
                 <span className="block text-sm font-medium">{t('Read-only mode')}</span>
                 <span className="block text-xs text-muted-foreground">
                   {t('Hide topic creation, deletion, producing, consuming, and acknowledgement actions by default.')}
+                </span>
+              </span>
+            </label>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">{t('Tab Bar')}</CardTitle>
+            <CardDescription className="text-xs">
+              {t('Control how workspace tabs are laid out.')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex cursor-pointer select-none items-start gap-3 rounded-md border border-border p-3">
+              <Checkbox
+                checked={multiLineTabs}
+                onCheckedChange={(v: boolean | 'indeterminate') => setMultiLineTabs(v === true)}
+                className="mt-0.5"
+              />
+              <span className="space-y-1">
+                <span className="block text-sm font-medium">{t('Multi-line tab bar')}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t('Wrap tabs onto multiple rows instead of scrolling horizontally, like Notepad++.')}
                 </span>
               </span>
             </label>
