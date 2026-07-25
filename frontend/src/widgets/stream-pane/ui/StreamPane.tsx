@@ -320,7 +320,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
               variant="ghost"
               size="icon"
               className="h-6 w-6"
-              aria-label="Export messages"
+              aria-label={t('Export messages')}
               disabled={allMessages.length === 0}
             >
               <Download className="h-3.5 w-3.5" />

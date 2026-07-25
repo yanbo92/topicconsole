@@ -4,6 +4,7 @@ import { Square, Download } from 'lucide-react'
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
+import { useI18n } from '@/shared/lib/i18n'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +53,7 @@ function isSameMessage(a: PulsarMessage, b: PulsarMessage): boolean {
 }
 
 export function SearchResultsPane({ sessionId }: { sessionId: string }) {
+  const { t } = useI18n()
   const session = useSearchStore((s) => s.sessions[sessionId])
   const removeSession = useSearchStore((s) => s.removeSession)
 
@@ -134,7 +136,7 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
               variant="ghost"
               size="icon"
               className="h-6 w-6"
-              aria-label="Export results"
+              aria-label={t('Export results')}
               disabled={matches.length === 0}
             >
               <Download className="h-3.5 w-3.5" />
@@ -142,10 +144,10 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="text-xs">
             <DropdownMenuItem onClick={() => exportAsJson(messages, `${session.topic}-search`)}>
-              Export as JSON
+              {t('Export as JSON')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => exportAsCsv(messages, `${session.topic}-search`)}>
-              Export as CSV
+              {t('Export as CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
