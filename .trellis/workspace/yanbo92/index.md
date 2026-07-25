@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 6
+- **Total Sessions**: 7
 - **Last Active**: 2026-07-25
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~206 | Active |
+| `journal-1.md` | ~240 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 7 | 2026-07-25 | 生产消息窗口：Monaco 单一高亮编辑器 + 加大尺寸 | `35104f3`, `a3d3456` | `main` |
 | 6 | 2026-07-25 | Encode mapped Avro values on produce | `d193bbf` | `main` |
 | 5 | 2026-07-22 | Upgrade and pin Wails toolchain | `ca2f083` | `main` |
 | 4 | 2026-07-20 | Add local Docker Pulsar discovery connector | `d6c0197` | `main` |

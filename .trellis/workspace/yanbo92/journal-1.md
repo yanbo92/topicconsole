@@ -204,3 +204,37 @@ Added local-schema Avro JSON encoding for mapped ProduceMessage topics, preserve
 ### Next Steps
 
 - None - task complete
+
+
+## Session 7: 生产消息窗口：Monaco 单一高亮编辑器 + 加大尺寸
+
+**Date**: 2026-07-25
+**Task**: 生产消息窗口：Monaco 单一高亮编辑器 + 加大尺寸
+**Branch**: `main`
+
+### Summary
+
+把生产消息对话框加宽(max-w-3xl)加高(h-[min(30rem,60vh)])，用单一 Monaco JSON 编辑器替换 textarea+独立高亮预览，从根源消除粘贴 JSON 的双份显示；Monaco 走本地 worker(无 CDN)，用 jsonDefaults.setModeConfiguration 只留主线程 tokens 高亮以避免 json worker 的 Missing requestHandler 报错(value 允许任意文本、关校验)。追加 Format JSON 按钮边框与成功 toast。另修复 wails 生成的 models.ts 空白 diff：提交生成器基线(a3d3456)使后续 regen 不再产生噪音。frontend spec 记录 Monaco 仅高亮模式。
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `35104f3` | (see git log) |
+| `a3d3456` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
