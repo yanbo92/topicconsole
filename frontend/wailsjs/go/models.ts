@@ -1,14 +1,14 @@
 export namespace broker {
-
+	
 	export class CreateTopicRequest {
 	    name: string;
 	    partitions: number;
 	    replicationFactor: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new CreateTopicRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -20,11 +20,11 @@ export namespace broker {
 	    tenant: string;
 	    name: string;
 	    fullName: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Namespace(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tenant = source["tenant"];
@@ -35,11 +35,11 @@ export namespace broker {
 	export class ProduceHeader {
 	    key: string;
 	    value: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ProduceHeader(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.key = source["key"];
@@ -52,11 +52,11 @@ export namespace broker {
 	    key: string;
 	    value: string;
 	    headers: ProduceHeader[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ProduceRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.topic = source["topic"];
@@ -65,7 +65,7 @@ export namespace broker {
 	        this.value = source["value"];
 	        this.headers = this.convertValues(source["headers"], ProduceHeader);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -90,11 +90,11 @@ export namespace broker {
 	    tenant: string;
 	    namespace: string;
 	    partitions: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Topic(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.fullName = source["fullName"];
@@ -108,7 +108,7 @@ export namespace broker {
 }
 
 export namespace discovery {
-
+	
 	export class ConnectorDiagnostic {
 	    severity: string;
 	    summary: string;
@@ -117,11 +117,11 @@ export namespace discovery {
 	    startColumn?: number;
 	    endLine?: number;
 	    endColumn?: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorDiagnostic(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.severity = source["severity"];
@@ -138,11 +138,11 @@ export namespace discovery {
 	    required: boolean;
 	    ask?: boolean;
 	    default?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorInputInfo(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -156,11 +156,11 @@ export namespace discovery {
 	    name: string;
 	    runtime: string;
 	    inputs: ConnectorInputInfo[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorInfo(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -168,7 +168,7 @@ export namespace discovery {
 	        this.runtime = source["runtime"];
 	        this.inputs = this.convertValues(source["inputs"], ConnectorInputInfo);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -187,16 +187,16 @@ export namespace discovery {
 		    return a;
 		}
 	}
-
+	
 	export class ConnectorSource {
 	    filename: string;
 	    source: string;
 	    bundled: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorSource(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.filename = source["filename"];
@@ -211,11 +211,11 @@ export namespace discovery {
 	    valid: boolean;
 	    bundled: boolean;
 	    diagnostics?: ConnectorDiagnostic[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorSourceInfo(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.filename = source["filename"];
@@ -225,7 +225,7 @@ export namespace discovery {
 	        this.bundled = source["bundled"];
 	        this.diagnostics = this.convertValues(source["diagnostics"], ConnectorDiagnostic);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -249,11 +249,11 @@ export namespace discovery {
 	    id?: string;
 	    name?: string;
 	    diagnostics: ConnectorDiagnostic[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ConnectorValidation(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.valid = source["valid"];
@@ -261,7 +261,7 @@ export namespace discovery {
 	        this.name = source["name"];
 	        this.diagnostics = this.convertValues(source["diagnostics"], ConnectorDiagnostic);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -283,11 +283,11 @@ export namespace discovery {
 	export class CredentialInfo {
 	    name: string;
 	    tokenStatus: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new CredentialInfo(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
@@ -297,11 +297,11 @@ export namespace discovery {
 	export class Diff {
 	    field: string;
 	    state: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Diff(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.field = source["field"];
@@ -312,11 +312,11 @@ export namespace discovery {
 	    filename: string;
 	    topicPattern: string;
 	    schemaPath: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SchemaMapInfo(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.filename = source["filename"];
@@ -336,11 +336,11 @@ export namespace discovery {
 	    schemaMappings: SchemaMapInfo[];
 	    warnings: string[];
 	    discoveryInputs: Record<string, string>;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Preview(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -355,7 +355,7 @@ export namespace discovery {
 	        this.warnings = source["warnings"];
 	        this.discoveryInputs = source["discoveryInputs"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -381,11 +381,11 @@ export namespace discovery {
 	    scopes: string[];
 	    diffs: Diff[];
 	    warnings: string[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new RefreshPreview(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -395,7 +395,7 @@ export namespace discovery {
 	        this.diffs = this.convertValues(source["diffs"], Diff);
 	        this.warnings = source["warnings"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -419,11 +419,11 @@ export namespace discovery {
 	    password?: string;
 	    privateKeyPath?: string;
 	    passphrase?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SSHAuth(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.mode = source["mode"];
@@ -437,11 +437,11 @@ export namespace discovery {
 	    scopes: string[];
 	    inputs?: Record<string, string>;
 	    ssh: SSHAuth;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new RefreshRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.profileId = source["profileId"];
@@ -449,7 +449,7 @@ export namespace discovery {
 	        this.inputs = source["inputs"];
 	        this.ssh = this.convertValues(source["ssh"], SSHAuth);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -472,18 +472,18 @@ export namespace discovery {
 	    connectorId: string;
 	    inputs: Record<string, string>;
 	    ssh: SSHAuth;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new RunConnectorRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.connectorId = source["connectorId"];
 	        this.inputs = source["inputs"];
 	        this.ssh = this.convertValues(source["ssh"], SSHAuth);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -502,30 +502,30 @@ export namespace discovery {
 		    return a;
 		}
 	}
-
+	
 	export class SaveConnectorSourceRequest {
 	    filename: string;
 	    source: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SaveConnectorSourceRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.filename = source["filename"];
 	        this.source = source["source"];
 	    }
 	}
-
+	
 	export class ValidateConnectorSourceRequest {
 	    filename: string;
 	    source: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new ValidateConnectorSourceRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.filename = source["filename"];
@@ -536,21 +536,21 @@ export namespace discovery {
 }
 
 export namespace main {
-
+	
 	export class NamespaceListResult {
 	    namespaces: broker.Namespace[];
 	    warning?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NamespaceListResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.namespaces = this.convertValues(source["namespaces"], broker.Namespace);
 	        this.warning = source["warning"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -572,11 +572,11 @@ export namespace main {
 	export class TenantListResult {
 	    tenants: string[];
 	    warning?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TenantListResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tenants = source["tenants"];
@@ -587,14 +587,14 @@ export namespace main {
 }
 
 export namespace profile {
-
+	
 	export class AuthConfig {
 	    mode: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new AuthConfig(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.mode = source["mode"];
@@ -603,11 +603,11 @@ export namespace profile {
 	export class AvroSchemaMapping {
 	    topicPattern: string;
 	    schemaPath: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new AvroSchemaMapping(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.topicPattern = source["topicPattern"];
@@ -619,11 +619,11 @@ export namespace profile {
 	    password?: string;
 	    privateKeyPath?: string;
 	    passphrase?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DiscoverySSHAuth(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.mode = source["mode"];
@@ -637,11 +637,11 @@ export namespace profile {
 	    inputs?: Record<string, string>;
 	    ssh?: DiscoverySSHAuth;
 	    lastRunAt?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DiscoveryMetadata(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.connectorId = source["connectorId"];
@@ -649,7 +649,7 @@ export namespace profile {
 	        this.ssh = this.convertValues(source["ssh"], DiscoverySSHAuth);
 	        this.lastRunAt = source["lastRunAt"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -668,7 +668,7 @@ export namespace profile {
 		    return a;
 		}
 	}
-
+	
 	export class NamedCredential {
 	    id: string;
 	    name: string;
@@ -677,11 +677,11 @@ export namespace profile {
 	    adminAuthMode?: string;
 	    adminAuth?: AuthConfig;
 	    adminToken?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NamedCredential(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -692,7 +692,7 @@ export namespace profile {
 	        this.adminAuth = this.convertValues(source["adminAuth"], AuthConfig);
 	        this.adminToken = source["adminToken"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -715,11 +715,11 @@ export namespace profile {
 	    id: string;
 	    name: string;
 	    topics: string[];
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TopicGroup(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -733,11 +733,11 @@ export namespace profile {
 	    caCertPath: string;
 	    clientCertPath: string;
 	    clientKeyPath: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TLSConfig(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.enabled = source["enabled"];
@@ -750,11 +750,11 @@ export namespace profile {
 	export class PulsarConfig {
 	    serviceURL?: string;
 	    adminURL?: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new PulsarConfig(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.serviceURL = source["serviceURL"];
@@ -777,11 +777,11 @@ export namespace profile {
 	    customNamespaces?: string[];
 	    avroSchemas?: AvroSchemaMapping[];
 	    discovery?: DiscoveryMetadata;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Profile(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -800,7 +800,7 @@ export namespace profile {
 	        this.avroSchemas = this.convertValues(source["avroSchemas"], AvroSchemaMapping);
 	        this.discovery = this.convertValues(source["discovery"], DiscoveryMetadata);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -819,22 +819,22 @@ export namespace profile {
 		    return a;
 		}
 	}
-
-
+	
+	
 
 }
 
 export namespace pulsarmeta {
-
+	
 	export class NamespaceTopicCount {
 	    tenant: string;
 	    namespace: string;
 	    topicCount: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new NamespaceTopicCount(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tenant = source["tenant"];
@@ -850,11 +850,11 @@ export namespace pulsarmeta {
 	    name: string;
 	    backlog: number;
 	    consumerCount: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Subscription(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.fullTopicName = source["fullTopicName"];
@@ -873,11 +873,11 @@ export namespace pulsarmeta {
 	    producerCount: number;
 	    subscriptionCount: number;
 	    consumerCount: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TopicStatsSummary(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tenant = source["tenant"];
@@ -892,15 +892,15 @@ export namespace pulsarmeta {
 }
 
 export namespace schema {
-
+	
 	export class DecodeOptions {
 	    allowTrailingBytes: boolean;
 	    applyTrailingFieldDefaults: boolean;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new DecodeOptions(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.allowTrailingBytes = source["allowTrailingBytes"];
@@ -911,7 +911,7 @@ export namespace schema {
 }
 
 export namespace search {
-
+	
 	export class SearchRequest {
 	    topic: string;
 	    keyPattern: string;
@@ -923,11 +923,11 @@ export namespace search {
 	    maxScan: number;
 	    valueMode: string;
 	    decodeOptions?: schema.DecodeOptions;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new SearchRequest(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.topic = source["topic"];
@@ -941,7 +941,7 @@ export namespace search {
 	        this.valueMode = source["valueMode"];
 	        this.decodeOptions = this.convertValues(source["decodeOptions"], schema.DecodeOptions);
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -964,17 +964,17 @@ export namespace search {
 }
 
 export namespace updater {
-
+	
 	export class Release {
 	    tag_name: string;
 	    name: string;
 	    html_url: string;
 	    body: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new Release(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.tag_name = source["tag_name"];
@@ -985,3 +985,4 @@ export namespace updater {
 	}
 
 }
+
