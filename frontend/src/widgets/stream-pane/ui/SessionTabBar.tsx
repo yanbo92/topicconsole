@@ -101,6 +101,7 @@ export function SessionTabBar({
   const { t } = useI18n()
   const tabListRef = useRef<HTMLDivElement | null>(null)
   const tabRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const lastScrolledActiveIdRef = useRef<string | null>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   const { sessions, activeSessionId, setActiveSessionId, removeSession } = useSessionStore()
@@ -173,7 +174,12 @@ export function SessionTabBar({
     const container = tabListRef.current
     if (!container) return
 
-    if (activeTab) {
+    const activeId = activeTab?.id ?? null
+    // Only auto-scroll when the active tab actually changes. Otherwise a new
+    // reference for `allTabs` on every incoming message batch would keep
+    // snapping the scroll back to the active tab while the user is scrolling
+    // through other tabs.
+    if (activeTab && activeId !== lastScrolledActiveIdRef.current) {
       const tabNode = tabRefs.current[activeTab.id]
       if (tabNode) {
         const tabLeft = tabNode.offsetLeft
@@ -191,6 +197,7 @@ export function SessionTabBar({
         }
       }
     }
+    lastScrolledActiveIdRef.current = activeId
 
     const timer = window.setTimeout(updateScrollButtons, 180)
     return () => window.clearTimeout(timer)
