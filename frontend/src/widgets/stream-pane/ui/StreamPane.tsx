@@ -11,6 +11,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/shared/ui/dropdown-menu'
 import {
@@ -325,11 +327,34 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="text-xs">
+            {hasFilter && (
+              <>
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  {t('Filtered messages')} ({messages.length.toLocaleString()})
+                </DropdownMenuLabel>
+                <DropdownMenuItem
+                  disabled={messages.length === 0}
+                  onClick={() => exportAsJson(messages, session.topic)}
+                >
+                  {t('Export as JSON')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={messages.length === 0}
+                  onClick={() => exportAsCsv(messages, session.topic)}
+                >
+                  {t('Export as CSV')}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs text-muted-foreground">
+                  {t('All messages')} ({allMessages.length.toLocaleString()})
+                </DropdownMenuLabel>
+              </>
+            )}
             <DropdownMenuItem onClick={() => exportAsJson(allMessages, session.topic)}>
-              Export as JSON
+              {t('Export as JSON')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => exportAsCsv(allMessages, session.topic)}>
-              Export as CSV
+              {t('Export as CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
