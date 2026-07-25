@@ -1,0 +1,1 @@
+{"file": ".trellis/spec/frontend/index.md", "reason": "FSD 分层、@shared/api 约束、对话框滚动/overflow 规则，以及 Monaco 必须用本地 worker、禁止 CDN loader 的硬性要求"}

@@ -1,0 +1,1 @@
+{"file": ".trellis/spec/frontend/index.md", "reason": "校验时对照：本地 Monaco worker/无 CDN、复杂对话框的 min-h-0 内滚动区、@shared/api 导入约束、i18n 中文默认"}
