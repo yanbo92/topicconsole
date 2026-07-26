@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 9
+- **Total Sessions**: 10
 - **Last Active**: 2026-07-27
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~307 | Active |
+| `journal-1.md` | ~340 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 10 | 2026-07-27 | Release v0.1.0 with complete artifacts | `fd03ce6` | `main` |
 | 9 | 2026-07-27 | Website + desktop app: follow system/browser locale and theme | `5bb65df`, `4f05a67` | `main` |
 | 8 | 2026-07-26 | Filtered and full message exports | `903aa68` | `main` |
 | 7 | 2026-07-25 | 生产消息窗口：Monaco 单一高亮编辑器 + 加大尺寸 | `35104f3`, `a3d3456` | `main` |

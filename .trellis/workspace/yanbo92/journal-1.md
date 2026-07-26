@@ -305,3 +305,36 @@ Added system-default locale/theme to both surfaces. Website (Hugo/Hextra): inlin
 ### Next Steps
 
 - None - task complete
+
+
+## Session 10: Release v0.1.0 with complete artifacts
+
+**Date**: 2026-07-27
+**Task**: Release v0.1.0 with complete artifacts
+**Branch**: `main`
+
+### Summary
+
+Fixed the Windows NSIS PATH and missing-artifact gate, validated the installer in a manual Actions run, rebuilt tag v0.1.0 from fd03ce6, verified all five platform assets and source archives, and published the latest release.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `fd03ce6` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
