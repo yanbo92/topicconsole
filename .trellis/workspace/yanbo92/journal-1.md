@@ -271,3 +271,37 @@ Added explicit filtered-message and full-buffer JSON/CSV export choices in the s
 ### Next Steps
 
 - None - task complete
+
+
+## Session 9: Website + desktop app: follow system/browser locale and theme
+
+**Date**: 2026-07-27
+**Task**: Website + desktop app: follow system/browser locale and theme
+**Branch**: `main`
+
+### Summary
+
+Added system-default locale/theme to both surfaces. Website (Hugo/Hextra): inline head script redirects first-time visitors by navigator.language via hreflang alternate links, with per-session guard and persisted manual preference; theme already follows system via hextra's system default. Desktop app (Wails frontend): i18n.tsx and useTheme.ts initial defaults now read navigator.language / prefers-color-scheme when no preference is saved; saved preferences still take priority. Updated frontend spec to reflect the new defaults.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5bb65df` | (see git log) |
+| `4f05a67` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
