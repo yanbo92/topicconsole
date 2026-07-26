@@ -34,6 +34,12 @@ The `Build` workflow has two entry points:
 - The Go version configured by `actions/setup-go` matches the repository's
   `go.mod` baseline, and the installed Wails CLI version matches the Wails
   module dependency. Release builds must not use `wails@latest`.
+- `scripts/wails-build.sh` is the single entry point for Wails production
+  builds. It normalizes a `vX.Y.Z` tag to `X.Y.Z`, temporarily injects that
+  value into `wails.json` package metadata, and passes the same value to
+  `main.Version` through `-ldflags`.
+- `wails.json` must not contain a fixed `productVersion`. Manual Actions builds
+  use `0.0.<run number>`; local non-tag builds use `0.0.<commit count>`.
 - Windows executables and installers are produced only by this workflow; the
   repository does not maintain a local Windows packaging target or builder
   image.
@@ -48,6 +54,7 @@ The `Build` workflow has two entry points:
 | Input absent on `v*` push | Resolve to `both` |
 | Non-Windows target | Ignore the Windows selection |
 | Invalid manual value | Rejected by the GitHub Actions `choice` input |
+| Tag is not `vX.Y.Z` | Fail before Wails builds invalid package metadata |
 
 ## 5. Good / Base / Bad Cases
 
@@ -64,6 +71,9 @@ The `Build` workflow has two entry points:
 - Assertions must cover the input choices and default, the two mutually
   exclusive Windows build commands, and both upload conditions.
 - Assertions must reject mutable action tags and floating Wails CLI versions.
+- Assertions must verify that every platform uses `scripts/wails-build.sh`,
+  the source `wails.json` has no fixed version, and tag/package/application
+  versions resolve to the same numeric value.
 - `make verify` must pass before commit.
 - When GitHub Actions execution is available, verify all three manual Windows
   selections and one tag build through uploaded artifact names.

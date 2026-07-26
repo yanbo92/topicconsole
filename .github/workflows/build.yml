@@ -108,25 +108,25 @@ jobs:
 
       - name: Build (macOS)
         if: runner.os == 'macOS'
-        run: wails build -platform ${{ matrix.platform }} -clean -ldflags "-X main.Version=${{ github.ref_name }}"
+        run: bash ./scripts/wails-build.sh -platform ${{ matrix.platform }} -clean
         env:
           CGO_ENABLED: '1'
 
       - name: Build (Windows — executable only)
         if: runner.os == 'Windows' && env.WINDOWS_PACKAGE == 'exe'
-        run: wails build -platform ${{ matrix.platform }} -clean -ldflags "-X main.Version=${{ github.ref_name }}"
+        run: bash ./scripts/wails-build.sh -platform ${{ matrix.platform }} -clean
         env:
           CGO_ENABLED: '1'
 
       - name: Build (Windows — with NSIS installer)
         if: runner.os == 'Windows' && env.WINDOWS_PACKAGE != 'exe'
-        run: wails build -platform ${{ matrix.platform }} -nsis -clean -ldflags "-X main.Version=${{ github.ref_name }}"
+        run: bash ./scripts/wails-build.sh -platform ${{ matrix.platform }} -nsis -clean
         env:
           CGO_ENABLED: '1'
 
       - name: Build (Linux)
         if: runner.os == 'Linux'
-        run: wails build -platform ${{ matrix.platform }} -tags webkit2_41 -clean -ldflags "-X main.Version=${{ github.ref_name }}"
+        run: bash ./scripts/wails-build.sh -platform ${{ matrix.platform }} -tags webkit2_41 -clean
         env:
           CGO_ENABLED: '1'
 

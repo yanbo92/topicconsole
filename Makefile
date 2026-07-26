@@ -6,8 +6,6 @@
         pulsar-token-smoke pulsar-token-seed pulsar-token-go-smoke pulsar-token-down \
         pulsar-token-clean generate clean help
 
-VERSION := $(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
-LDFLAGS := -X main.Version=$(VERSION)
 HUGO ?= hugo
 WEBSITE_BASE_URL ?= https://example.test/pulsardesk/
 
@@ -19,22 +17,22 @@ dev: ## Start development server with hot reload
 # ── Build ──────────────────────────────────────────────────────────────────────
 
 build: ## Build for current platform
-	wails build -ldflags "$(LDFLAGS)"
+	./scripts/wails-build.sh
 	@if [ "$$(uname)" = "Darwin" ] && [ -d build/bin/PulsarDesk.app ]; then \
 		codesign --force --deep -s - build/bin/PulsarDesk.app; \
 		echo "✓ ad-hoc signed: build/bin/PulsarDesk.app"; \
 	fi
 
 build-mac: ## Build for macOS Intel (darwin/amd64)
-	wails build -platform darwin/amd64 -ldflags "$(LDFLAGS)"
+	./scripts/wails-build.sh -platform darwin/amd64
 	codesign --force --deep -s - build/bin/PulsarDesk.app
 
 build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
-	wails build -platform darwin/arm64 -ldflags "$(LDFLAGS)"
+	./scripts/wails-build.sh -platform darwin/arm64
 	codesign --force --deep -s - build/bin/PulsarDesk.app
 
 build-linux: ## Build for Linux amd64
-	wails build -platform linux/amd64 -tags webkit2_41 -ldflags "$(LDFLAGS)"
+	./scripts/wails-build.sh -platform linux/amd64 -tags webkit2_41
 
 # ── Test & Lint ────────────────────────────────────────────────────────────────
 
