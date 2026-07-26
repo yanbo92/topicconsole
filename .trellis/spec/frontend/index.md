@@ -6,7 +6,8 @@
 - `frontend/src/pages/main/ui/MainPage.tsx` owns the desktop shell, settings toggle, and global full-height workspace tabs for dashboard, stream, and search views.
 - `frontend/src/pages/settings/ui/SettingsPage.tsx` owns saved Pulsar config management, import/export, and update entry points.
 - `frontend/src/shared/api/index.ts` is the only supported import surface for Wails RPC bindings and runtime events.
-- `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. Chinese is the default locale, and the top bar language button switches locales.
+- `frontend/src/shared/lib/i18n.tsx` provides lightweight English/Chinese UI localization. With no saved preference the locale follows the system language (zh → Chinese, otherwise English); the top bar language button switches locales and persists the choice.
+- `frontend/src/shared/lib/useTheme.ts` owns the light/dark theme. With no saved preference it follows the system color scheme (`prefers-color-scheme`); the top bar theme button toggles and persists the choice.
 - `frontend/src/shared/lib/useReadOnlyMode.ts` owns the local read-only display preference. It defaults to read-only and syncs open views through a custom browser event.
 
 ## Directory Roles

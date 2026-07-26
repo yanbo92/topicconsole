@@ -735,7 +735,10 @@ const I18nContext = createContext<I18nContextValue | null>(null)
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(() => {
-    return localStorage.getItem(STORAGE_KEY) === 'en-US' ? 'en-US' : 'zh-CN'
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === 'zh-CN' || stored === 'en-US') return stored
+    // 未设置过时跟随系统语言
+    return navigator.language?.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en-US'
   })
 
   const setLocale = useCallback((next: Locale) => {
