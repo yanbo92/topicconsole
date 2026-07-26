@@ -1,2 +1,35 @@
 {{ partial "seo/alternates.html" . }}
 {{ partial "seo/rss.html" . }}
+<script>
+(function () {
+  var PREF_KEY = 'pd-lang-pref';
+  var REDIR_KEY = 'pd-lang-redir';
+  try {
+    var docLang = (document.documentElement.lang || '').toLowerCase();
+    var onZh = docLang.indexOf('zh') === 0;
+    var onEn = docLang.indexOf('en') === 0;
+    // 自动重定向每会话最多一次，避免循环跳转 / 反复打断用户导航。
+    if (sessionStorage.getItem(REDIR_KEY) !== '1') {
+      var pref = localStorage.getItem(PREF_KEY);
+      var target = (pref === 'zh' || pref === 'en')
+        ? pref
+        : ((navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en');
+      if ((target === 'zh' && !onZh) || (target === 'en' && !onEn)) {
+        var alt = document.querySelector('link[rel="alternate"][hreflang="' + (target === 'zh' ? 'zh-CN' : 'en') + '"]');
+        if (alt) {
+          sessionStorage.setItem(REDIR_KEY, '1');
+          location.replace(alt.getAttribute('href'));
+        }
+      }
+    }
+  } catch (e) {}
+  // 记录用户手动选择，使其优先于浏览器语言检测。
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.hextra-language-options a[role="menuitem"]');
+    if (!a) return;
+    try {
+      localStorage.setItem(PREF_KEY, (a.getAttribute('href') || '').indexOf('/zh-cn') !== -1 ? 'zh' : 'en');
+    } catch (e) {}
+  });
+})();
+</script>
