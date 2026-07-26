@@ -60,9 +60,9 @@
 ## Produce Message Editor (Monaco highlight-only)
 
 - The produce value field (`features/message-produce`) is a single Monaco editor — no separate preview pane. Do not re-render the value in a second highlighted block; that shows pasted JSON twice.
-- Configure Monaco per feature in `features/message-produce/lib/monaco.ts`, mirroring the connector editor: local `editor.api2.js` + `editor.worker?worker`, `loader.config({ monaco })`. No CDN loader.
+- Configure Monaco per feature in `features/message-produce/lib/monaco.ts`, mirroring the connector editor: local `monaco-editor/editor/editor.api.js` + `monaco-editor/editor/editor.worker.js?worker`, `loader.config({ monaco })`. The Vite alias maps `monaco-editor/*` to the package's `esm/vs/*` tree. No CDN loader.
 - For highlight-only JSON, call `jsonDefaults.setModeConfiguration({ tokens: true, <everything else>: false })`. Tokenization is main-thread; validation/folding/symbols/hovers/completion/formatting/colors/selectionRanges run in the json worker, which this setup does not ship — leaving them on makes Monaco call the generic editor worker and spam `Missing requestHandler` console errors.
-- This monaco version (0.55) does **not** expose `monaco.languages.json`; `jsonDefaults` is a named export of `monaco-editor/esm/vs/language/json/monaco.contribution` (ships an empty `.d.ts`, so declare the type in `src/vite-env.d.ts`).
+- This Monaco version (0.56) does **not** expose `monaco.languages.json`; `jsonDefaults` is a named export of `monaco-editor/language/json/monaco.contribution.js` (ships no matching `.d.ts`, so declare the type in `src/vite-env.d.ts`).
 - The produce value is free-form text (not required JSON); keep JSON diagnostics off so plain-text payloads don't get error squiggles.
 
 ## High-Value Files

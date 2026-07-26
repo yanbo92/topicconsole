@@ -1,10 +1,6 @@
 /// <reference types="vite/client" />
 
-declare module 'monaco-editor/esm/vs/editor/editor.api2.js' {
-  export * from 'monaco-editor'
-}
-
-declare module 'monaco-editor/esm/vs/language/json/monaco.contribution' {
+declare module 'monaco-editor/language/json/monaco.contribution.js' {
   // This monaco version exports `jsonDefaults` from the contribution module but
   // ships an empty `.d.ts`. Declare just the setter we use to trim JSON down to
   // main-thread highlighting.

@@ -1,7 +1,7 @@
 import { loader } from '@monaco-editor/react'
-import * as monaco from 'monaco-editor/esm/vs/editor/editor.api2.js'
-import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
-import { jsonDefaults } from 'monaco-editor/esm/vs/language/json/monaco.contribution'
+import * as monaco from 'monaco-editor/editor/editor.api.js'
+import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
+import { jsonDefaults } from 'monaco-editor/language/json/monaco.contribution.js'
 
 type MonacoGlobal = typeof globalThis & {
   MonacoEnvironment?: {
