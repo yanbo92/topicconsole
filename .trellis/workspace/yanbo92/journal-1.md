@@ -405,3 +405,39 @@ Added per-message JSON, aggregate JSONL, and aggregate CSV exports across stream
 ### Next Steps
 
 - None - task complete
+
+
+## Session 13: JSON value-only message exports
+
+**Date**: 2026-07-28
+**Task**: JSON value-only message exports
+**Branch**: `main`
+
+### Summary
+
+Added a default-on setting that exports valid per-message JSON values without Pulsar metadata and falls back to the full message envelope for non-JSON values. Added frontend serialization tests to make verify, and validated native exports against mixed local Pulsar test messages.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `b16730d` | (see git log) |
+
+### Testing
+
+- `make verify` passed, including 3 frontend serialization tests, Go tests,
+  frontend lint, and the TypeScript/Vite production build.
+- Native per-message exports were manually verified by the user against mixed
+  JSON and non-JSON messages in the local Pulsar harness.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
