@@ -22,7 +22,12 @@ import {
   MessageDetailDialog,
 } from '@entities/message'
 import type { PulsarMessage } from '@entities/message'
-import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
+import {
+  exportAsCsv,
+  exportAsJsonFiles,
+  exportAsJsonl,
+  type MessageExportFormat,
+} from '@shared/lib/exportMessages'
 
 const ROW_HEIGHT = 36
 
@@ -103,11 +108,17 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const showKeyColumn = messages.some((msg) => msg.key.trim() !== '')
   const gridTemplate = showKeyColumn ? MESSAGE_GRID_WITH_KEY : MESSAGE_GRID_WITHOUT_KEY
 
-  const handleExport = async (format: 'json' | 'csv') => {
+  const handleExport = async (format: MessageExportFormat) => {
     try {
-      const saved = format === 'json'
-        ? await exportAsJson(messages, `${session.topic}-search`)
-        : await exportAsCsv(messages, `${session.topic}-search`)
+      const topic = `${session.topic}-search`
+      let saved: boolean
+      if (format === 'json-files') {
+        saved = await exportAsJsonFiles(messages, topic)
+      } else if (format === 'jsonl') {
+        saved = await exportAsJsonl(messages, topic)
+      } else {
+        saved = await exportAsCsv(messages, topic)
+      }
       if (saved) toast.success(t('Messages exported'))
     } catch (err) {
       toast.error(t('Export failed'), { description: String(err) })
@@ -155,11 +166,14 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="text-xs">
-            <DropdownMenuItem onClick={() => void handleExport('json')}>
-              {t('Export as JSON')}
+            <DropdownMenuItem onClick={() => void handleExport('json-files')}>
+              {t('One JSON file per message')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void handleExport('jsonl')}>
+              {t('Combined JSONL')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => void handleExport('csv')}>
-              {t('Export as CSV')}
+              {t('Combined CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

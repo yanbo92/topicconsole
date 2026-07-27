@@ -21,11 +21,11 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 		wantFilter  runtime.FileFilter
 	}{
 		{
-			name:        "json",
-			format:      "json",
-			content:     "[\n  {\"value\": \"hello\"}\n]",
-			wantPattern: `^orders-partition-0-[0-9]+\.json$`,
-			wantFilter:  runtime.FileFilter{DisplayName: "JSON Files", Pattern: "*.json"},
+			name:        "jsonl",
+			format:      "jsonl",
+			content:     "{\"value\":\"hello\"}\n",
+			wantPattern: `^orders-partition-0-[0-9]+\.jsonl$`,
+			wantFilter:  runtime.FileFilter{DisplayName: "JSONL Files", Pattern: "*.jsonl"},
 		},
 		{
 			name:        "csv",
@@ -90,8 +90,8 @@ func TestSaveMessageExportCancelDoesNotWrite(t *testing.T) {
 	saved, err := saveMessageExport(
 		context.Background(),
 		"persistent://public/default/orders",
-		"json",
-		"[]",
+		"jsonl",
+		"{}\n",
 		func(context.Context, runtime.SaveDialogOptions) (string, error) { return "", nil },
 		func(string, []byte, os.FileMode) error {
 			writeCalled = true
@@ -135,8 +135,8 @@ func TestSaveMessageExportReturnsDialogError(t *testing.T) {
 	_, err := saveMessageExport(
 		context.Background(),
 		"persistent://public/default/orders",
-		"json",
-		"[]",
+		"jsonl",
+		"{}\n",
 		func(context.Context, runtime.SaveDialogOptions) (string, error) { return "", wantErr },
 		os.WriteFile,
 	)
@@ -168,4 +168,197 @@ func TestSaveMessageExportSanitizesSuggestedFilename(t *testing.T) {
 	if base != "-bad--name--" {
 		t.Fatalf("messageExportBaseName() = %q, want %q", base, "-bad--name--")
 	}
+}
+
+func TestSaveMessageExportFilesWritesOneFilePerMessage(t *testing.T) {
+	parentDirectory := t.TempDir()
+	files := []MessageExportFile{
+		{Filename: "000001-partition-0-ledger-1-entry-2-batch-none.json", Content: "{\n  \"value\": \"one\"\n}"},
+		{Filename: "000002-partition-1-ledger-3-entry-4-batch-0.json", Content: "{\n  \"value\": \"two\"\n}"},
+	}
+
+	saved, err := saveMessageExportFiles(
+		context.Background(),
+		"persistent://public/default/orders",
+		files,
+		func(_ context.Context, options runtime.OpenDialogOptions) (string, error) {
+			if options.Title != "Select Message Export Folder" {
+				t.Fatalf("dialog title = %q, want %q", options.Title, "Select Message Export Folder")
+			}
+			if !options.CanCreateDirectories {
+				t.Fatal("dialog CanCreateDirectories = false, want true")
+			}
+			return parentDirectory, nil
+		},
+		os.WriteFile,
+	)
+	if err != nil {
+		t.Fatalf("saveMessageExportFiles() error = %v", err)
+	}
+	if !saved {
+		t.Fatal("saveMessageExportFiles() saved = false, want true")
+	}
+
+	exportDirectory := onlyChildDirectory(t, parentDirectory)
+	if matched, err := regexp.MatchString(`^orders-[0-9]+$`, filepath.Base(exportDirectory)); err != nil || !matched {
+		t.Fatalf("export directory = %q, want topic-timestamp name", exportDirectory)
+	}
+	info, err := os.Stat(exportDirectory)
+	if err != nil {
+		t.Fatalf("Stat() export directory error = %v", err)
+	}
+	if gotPerm := info.Mode().Perm(); gotPerm != 0o700 {
+		t.Fatalf("export directory permissions = %o, want 700", gotPerm)
+	}
+
+	for _, file := range files {
+		path := filepath.Join(exportDirectory, file.Filename)
+		got, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("ReadFile(%q) error = %v", file.Filename, err)
+		}
+		if string(got) != file.Content {
+			t.Fatalf("saved content for %q = %q, want %q", file.Filename, string(got), file.Content)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatalf("Stat(%q) error = %v", file.Filename, err)
+		}
+		if gotPerm := info.Mode().Perm(); gotPerm != 0o600 {
+			t.Fatalf("saved permissions for %q = %o, want 600", file.Filename, gotPerm)
+		}
+	}
+}
+
+func TestSaveMessageExportFilesCancelDoesNotCreateDirectory(t *testing.T) {
+	parentDirectory := t.TempDir()
+	writeCalled := false
+	saved, err := saveMessageExportFiles(
+		context.Background(),
+		"persistent://public/default/orders",
+		[]MessageExportFile{{Filename: "message.json", Content: "{}"}},
+		func(context.Context, runtime.OpenDialogOptions) (string, error) { return "", nil },
+		func(string, []byte, os.FileMode) error {
+			writeCalled = true
+			return nil
+		},
+	)
+	if err != nil {
+		t.Fatalf("saveMessageExportFiles() error = %v", err)
+	}
+	if saved {
+		t.Fatal("saveMessageExportFiles() saved = true, want false")
+	}
+	if writeCalled {
+		t.Fatal("write function called after directory dialog cancellation")
+	}
+	entries, err := os.ReadDir(parentDirectory)
+	if err != nil {
+		t.Fatalf("ReadDir() error = %v", err)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("parent directory contains %d entries after cancellation, want 0", len(entries))
+	}
+}
+
+func TestSaveMessageExportFilesRejectsInvalidFilesBeforeDialog(t *testing.T) {
+	tests := []struct {
+		name  string
+		files []MessageExportFile
+	}{
+		{name: "empty", files: nil},
+		{name: "parent traversal", files: []MessageExportFile{{Filename: "../message.json"}}},
+		{name: "backslash", files: []MessageExportFile{{Filename: `nested\message.json`}}},
+		{name: "wrong extension", files: []MessageExportFile{{Filename: "message.txt"}}},
+		{name: "invalid character", files: []MessageExportFile{{Filename: "message?.json"}}},
+		{name: "case insensitive duplicate", files: []MessageExportFile{
+			{Filename: "message.json"},
+			{Filename: "MESSAGE.json"},
+		}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dialogCalled := false
+			_, err := saveMessageExportFiles(
+				context.Background(),
+				"persistent://public/default/orders",
+				tt.files,
+				func(context.Context, runtime.OpenDialogOptions) (string, error) {
+					dialogCalled = true
+					return "", nil
+				},
+				os.WriteFile,
+			)
+			if err == nil {
+				t.Fatal("saveMessageExportFiles() error = nil, want validation error")
+			}
+			if dialogCalled {
+				t.Fatal("directory dialog opened for invalid files")
+			}
+		})
+	}
+}
+
+func TestSaveMessageExportFilesRemovesDirectoryAfterWriteFailure(t *testing.T) {
+	parentDirectory := t.TempDir()
+	wantErr := errors.New("disk full")
+	writes := 0
+	saved, err := saveMessageExportFiles(
+		context.Background(),
+		"persistent://public/default/orders",
+		[]MessageExportFile{
+			{Filename: "one.json", Content: "{\"value\":1}"},
+			{Filename: "two.json", Content: "{\"value\":2}"},
+		},
+		func(context.Context, runtime.OpenDialogOptions) (string, error) { return parentDirectory, nil },
+		func(path string, content []byte, mode os.FileMode) error {
+			writes++
+			if writes == 2 {
+				return wantErr
+			}
+			return os.WriteFile(path, content, mode)
+		},
+	)
+	if saved {
+		t.Fatal("saveMessageExportFiles() saved = true, want false")
+	}
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("saveMessageExportFiles() error = %v, want wrapped %v", err, wantErr)
+	}
+	entries, readErr := os.ReadDir(parentDirectory)
+	if readErr != nil {
+		t.Fatalf("ReadDir() error = %v", readErr)
+	}
+	if len(entries) != 0 {
+		t.Fatalf("parent directory contains %d entries after failure, want 0", len(entries))
+	}
+}
+
+func TestCreateMessageExportDirectoryAddsSuffixOnCollision(t *testing.T) {
+	parentDirectory := t.TempDir()
+	if err := os.Mkdir(filepath.Join(parentDirectory, "orders-123"), 0o700); err != nil {
+		t.Fatalf("Mkdir() collision fixture error = %v", err)
+	}
+
+	got, err := createMessageExportDirectory(parentDirectory, "orders", 123)
+	if err != nil {
+		t.Fatalf("createMessageExportDirectory() error = %v", err)
+	}
+	want := filepath.Join(parentDirectory, "orders-123-2")
+	if got != want {
+		t.Fatalf("createMessageExportDirectory() = %q, want %q", got, want)
+	}
+}
+
+func onlyChildDirectory(t *testing.T, parentDirectory string) string {
+	t.Helper()
+	entries, err := os.ReadDir(parentDirectory)
+	if err != nil {
+		t.Fatalf("ReadDir() error = %v", err)
+	}
+	if len(entries) != 1 || !entries[0].IsDir() {
+		t.Fatalf("parent entries = %#v, want one directory", entries)
+	}
+	return filepath.Join(parentDirectory, entries[0].Name())
 }

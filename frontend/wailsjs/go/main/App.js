@@ -194,6 +194,10 @@ export function SaveMessageExport(arg1, arg2, arg3) {
   return window['go']['main']['App']['SaveMessageExport'](arg1, arg2, arg3);
 }
 
+export function SaveMessageExportFiles(arg1, arg2) {
+  return window['go']['main']['App']['SaveMessageExportFiles'](arg1, arg2);
+}
+
 export function SaveTopicGroup(arg1, arg2) {
   return window['go']['main']['App']['SaveTopicGroup'](arg1, arg2);
 }

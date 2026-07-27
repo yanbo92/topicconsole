@@ -1,9 +1,19 @@
 import type { PulsarMessage } from '@entities/message'
-import { SaveMessageExport } from '@shared/api'
+import { SaveMessageExport, SaveMessageExportFiles } from '@shared/api'
 
-export function exportAsJson(messages: PulsarMessage[], topic: string): Promise<boolean> {
-  const data = JSON.stringify(messages, null, 2)
-  return SaveMessageExport(topic, 'json', data)
+export type MessageExportFormat = 'json-files' | 'jsonl' | 'csv'
+
+export function exportAsJsonFiles(messages: PulsarMessage[], topic: string): Promise<boolean> {
+  const files = messages.map((message, index) => ({
+    filename: messageJsonFilename(message, index),
+    content: JSON.stringify(message, null, 2),
+  }))
+  return SaveMessageExportFiles(topic, files)
+}
+
+export function exportAsJsonl(messages: PulsarMessage[], topic: string): Promise<boolean> {
+  const data = `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`
+  return SaveMessageExport(topic, 'jsonl', data)
 }
 
 export function exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean> {
@@ -22,4 +32,10 @@ export function exportAsCsv(messages: PulsarMessage[], topic: string): Promise<b
     ].join(','),
   )
   return SaveMessageExport(topic, 'csv', [header, ...rows].join('\n'))
+}
+
+function messageJsonFilename(message: PulsarMessage, index: number): string {
+  const sequence = String(index + 1).padStart(6, '0')
+  const batch = message.batchIdx >= 0 ? String(message.batchIdx) : 'none'
+  return `${sequence}-partition-${message.partition}-ledger-${message.ledgerId}-entry-${message.entryId}-batch-${batch}.json`
 }

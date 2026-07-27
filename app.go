@@ -358,12 +358,24 @@ func (a *App) ExportSettings(includeSecrets bool) error {
 }
 
 type saveFileDialogFunc func(context.Context, runtime.SaveDialogOptions) (string, error)
+type openDirectoryDialogFunc func(context.Context, runtime.OpenDialogOptions) (string, error)
 type writeFileFunc func(string, []byte, os.FileMode) error
+
+type MessageExportFile struct {
+	Filename string `json:"filename"`
+	Content  string `json:"content"`
+}
 
 // SaveMessageExport writes serialized message data to a user-chosen file.
 // A false result without an error means the user cancelled the dialog.
 func (a *App) SaveMessageExport(topic, format, content string) (bool, error) {
 	return saveMessageExport(a.ctx, topic, format, content, runtime.SaveFileDialog, os.WriteFile)
+}
+
+// SaveMessageExportFiles writes one serialized message per JSON file under a
+// newly created export directory. A false result means the user cancelled.
+func (a *App) SaveMessageExportFiles(topic string, files []MessageExportFile) (bool, error) {
+	return saveMessageExportFiles(a.ctx, topic, files, runtime.OpenDirectoryDialog, os.WriteFile)
 }
 
 func saveMessageExport(
@@ -399,12 +411,101 @@ func saveMessageExport(
 
 func messageExportFilter(format string) (runtime.FileFilter, error) {
 	switch format {
-	case "json":
-		return runtime.FileFilter{DisplayName: "JSON Files", Pattern: "*.json"}, nil
+	case "jsonl":
+		return runtime.FileFilter{DisplayName: "JSONL Files", Pattern: "*.jsonl"}, nil
 	case "csv":
 		return runtime.FileFilter{DisplayName: "CSV Files", Pattern: "*.csv"}, nil
 	default:
 		return runtime.FileFilter{}, fmt.Errorf("unsupported message export format %q", format)
+	}
+}
+
+func saveMessageExportFiles(
+	ctx context.Context,
+	topic string,
+	files []MessageExportFile,
+	chooseDirectory openDirectoryDialogFunc,
+	writeFile writeFileFunc,
+) (bool, error) {
+	if err := validateMessageExportFiles(files); err != nil {
+		return false, err
+	}
+
+	parentDirectory, err := chooseDirectory(ctx, runtime.OpenDialogOptions{
+		Title:                "Select Message Export Folder",
+		CanCreateDirectories: true,
+	})
+	if err != nil {
+		return false, fmt.Errorf("open message export directory dialog: %w", err)
+	}
+	if parentDirectory == "" {
+		return false, nil
+	}
+
+	exportDirectory, err := createMessageExportDirectory(
+		parentDirectory,
+		messageExportBaseName(topic),
+		time.Now().UnixMilli(),
+	)
+	if err != nil {
+		return false, fmt.Errorf("create message export directory: %w", err)
+	}
+
+	for _, file := range files {
+		filename := filepath.Join(exportDirectory, file.Filename)
+		if err := writeFile(filename, []byte(file.Content), 0o600); err != nil {
+			if cleanupErr := os.RemoveAll(exportDirectory); cleanupErr != nil {
+				return false, fmt.Errorf("write message export file %q: %w; cleanup: %v", file.Filename, err, cleanupErr)
+			}
+			return false, fmt.Errorf("write message export file %q: %w", file.Filename, err)
+		}
+	}
+
+	return true, nil
+}
+
+func validateMessageExportFiles(files []MessageExportFile) error {
+	if len(files) == 0 {
+		return fmt.Errorf("message export files must not be empty")
+	}
+
+	seen := make(map[string]struct{}, len(files))
+	for _, file := range files {
+		filename := file.Filename
+		if filename == "" || filename != filepath.Base(filename) || strings.ContainsAny(filename, `/\`) {
+			return fmt.Errorf("invalid message export filename %q", filename)
+		}
+		if filepath.Ext(filename) != ".json" {
+			return fmt.Errorf("message export filename must end in .json: %q", filename)
+		}
+		for _, char := range filename {
+			if char < 32 || strings.ContainsRune(`<>:"|?*`, char) {
+				return fmt.Errorf("invalid message export filename %q", filename)
+			}
+		}
+
+		key := strings.ToLower(filename)
+		if _, exists := seen[key]; exists {
+			return fmt.Errorf("duplicate message export filename %q", filename)
+		}
+		seen[key] = struct{}{}
+	}
+	return nil
+}
+
+func createMessageExportDirectory(parentDirectory, topicBase string, timestamp int64) (string, error) {
+	base := fmt.Sprintf("%s-%d", topicBase, timestamp)
+	for suffix := 1; ; suffix++ {
+		name := base
+		if suffix > 1 {
+			name = fmt.Sprintf("%s-%d", base, suffix)
+		}
+		directory := filepath.Join(parentDirectory, name)
+		if err := os.Mkdir(directory, 0o700); err == nil {
+			return directory, nil
+		} else if !os.IsExist(err) {
+			return "", err
+		}
 	}
 }
 

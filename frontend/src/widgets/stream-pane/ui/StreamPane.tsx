@@ -42,7 +42,12 @@ import {
   getMessageDisplayValue,
 } from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
-import { exportAsJson, exportAsCsv } from '@shared/lib/exportMessages'
+import {
+  exportAsCsv,
+  exportAsJsonFiles,
+  exportAsJsonl,
+  type MessageExportFormat,
+} from '@shared/lib/exportMessages'
 import { ProduceDialog } from '@features/message-produce'
 
 const ROW_HEIGHT = 36
@@ -240,12 +245,17 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
     }
   }
 
-  const handleExport = async (format: 'json' | 'csv', exportMessages: PulsarMessage[]) => {
+  const handleExport = async (format: MessageExportFormat, exportMessages: PulsarMessage[]) => {
     if (!session) return
     try {
-      const saved = format === 'json'
-        ? await exportAsJson(exportMessages, session.topic)
-        : await exportAsCsv(exportMessages, session.topic)
+      let saved: boolean
+      if (format === 'json-files') {
+        saved = await exportAsJsonFiles(exportMessages, session.topic)
+      } else if (format === 'jsonl') {
+        saved = await exportAsJsonl(exportMessages, session.topic)
+      } else {
+        saved = await exportAsCsv(exportMessages, session.topic)
+      }
       if (saved) toast.success(t('Messages exported'))
     } catch (err) {
       toast.error(t('Export failed'), { description: String(err) })
@@ -347,15 +357,21 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   disabled={messages.length === 0}
-                  onClick={() => void handleExport('json', messages)}
+                  onClick={() => void handleExport('json-files', messages)}
                 >
-                  {t('Export as JSON')}
+                  {t('One JSON file per message')}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={messages.length === 0}
+                  onClick={() => void handleExport('jsonl', messages)}
+                >
+                  {t('Combined JSONL')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={messages.length === 0}
                   onClick={() => void handleExport('csv', messages)}
                 >
-                  {t('Export as CSV')}
+                  {t('Combined CSV')}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs text-muted-foreground">
@@ -363,11 +379,14 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 </DropdownMenuLabel>
               </>
             )}
-            <DropdownMenuItem onClick={() => void handleExport('json', allMessages)}>
-              {t('Export as JSON')}
+            <DropdownMenuItem onClick={() => void handleExport('json-files', allMessages)}>
+              {t('One JSON file per message')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => void handleExport('jsonl', allMessages)}>
+              {t('Combined JSONL')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => void handleExport('csv', allMessages)}>
-              {t('Export as CSV')}
+              {t('Combined CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
