@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -354,6 +355,81 @@ func (a *App) ExportSettings(includeSecrets bool) error {
 		return fmt.Errorf("marshal: %w", err)
 	}
 	return os.WriteFile(path, data, 0o600)
+}
+
+type saveFileDialogFunc func(context.Context, runtime.SaveDialogOptions) (string, error)
+type writeFileFunc func(string, []byte, os.FileMode) error
+
+// SaveMessageExport writes serialized message data to a user-chosen file.
+// A false result without an error means the user cancelled the dialog.
+func (a *App) SaveMessageExport(topic, format, content string) (bool, error) {
+	return saveMessageExport(a.ctx, topic, format, content, runtime.SaveFileDialog, os.WriteFile)
+}
+
+func saveMessageExport(
+	ctx context.Context,
+	topic string,
+	format string,
+	content string,
+	choosePath saveFileDialogFunc,
+	writeFile writeFileFunc,
+) (bool, error) {
+	filter, err := messageExportFilter(format)
+	if err != nil {
+		return false, err
+	}
+
+	selectedPath, err := choosePath(ctx, runtime.SaveDialogOptions{
+		DefaultFilename: fmt.Sprintf("%s-%d.%s", messageExportBaseName(topic), time.Now().UnixMilli(), format),
+		Title:           "Save Message Export",
+		Filters:         []runtime.FileFilter{filter},
+	})
+	if err != nil {
+		return false, fmt.Errorf("open message export dialog: %w", err)
+	}
+	if selectedPath == "" {
+		return false, nil
+	}
+
+	if err := writeFile(selectedPath, []byte(content), 0o600); err != nil {
+		return false, fmt.Errorf("write message export: %w", err)
+	}
+	return true, nil
+}
+
+func messageExportFilter(format string) (runtime.FileFilter, error) {
+	switch format {
+	case "json":
+		return runtime.FileFilter{DisplayName: "JSON Files", Pattern: "*.json"}, nil
+	case "csv":
+		return runtime.FileFilter{DisplayName: "CSV Files", Pattern: "*.csv"}, nil
+	default:
+		return runtime.FileFilter{}, fmt.Errorf("unsupported message export format %q", format)
+	}
+}
+
+func messageExportBaseName(topic string) string {
+	base := path.Base(strings.TrimSpace(topic))
+	if base == "." || base == "/" || base == "" {
+		return "messages"
+	}
+
+	base = strings.NewReplacer(
+		"<", "-",
+		">", "-",
+		":", "-",
+		`"`, "-",
+		"/", "-",
+		`\`, "-",
+		"|", "-",
+		"?", "-",
+		"*", "-",
+	).Replace(base)
+	base = strings.Trim(base, " .")
+	if base == "" {
+		return "messages"
+	}
+	return base
 }
 
 func discoveryMetadataForExport(in *profile.DiscoveryMetadata, includeSecrets bool) *profile.DiscoveryMetadata {

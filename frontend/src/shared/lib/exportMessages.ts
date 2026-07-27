@@ -1,22 +1,12 @@
 import type { PulsarMessage } from '@entities/message'
+import { SaveMessageExport } from '@shared/api'
 
-/** Triggers a browser download for the given content. */
-function download(filename: string, content: string, mimeType: string) {
-  const blob = new Blob([content], { type: mimeType })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
-
-export function exportAsJson(messages: PulsarMessage[], topic: string) {
+export function exportAsJson(messages: PulsarMessage[], topic: string): Promise<boolean> {
   const data = JSON.stringify(messages, null, 2)
-  download(`${topic}-${Date.now()}.json`, data, 'application/json')
+  return SaveMessageExport(topic, 'json', data)
 }
 
-export function exportAsCsv(messages: PulsarMessage[], topic: string) {
+export function exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean> {
   const escape = (s: string) => `"${s.replace(/"/g, '""')}"`
   const header = 'partition,ledgerId,entryId,batchIdx,timestamp,key,value,headers'
   const rows = messages.map((m) =>
@@ -31,5 +21,5 @@ export function exportAsCsv(messages: PulsarMessage[], topic: string) {
       escape(JSON.stringify(m.headers)),
     ].join(','),
   )
-  download(`${topic}-${Date.now()}.csv`, [header, ...rows].join('\n'), 'text/csv')
+  return SaveMessageExport(topic, 'csv', [header, ...rows].join('\n'))
 }

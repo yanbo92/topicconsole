@@ -190,6 +190,10 @@ export function SaveDiscoveryPreview(arg1) {
   return window['go']['main']['App']['SaveDiscoveryPreview'](arg1);
 }
 
+export function SaveMessageExport(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveMessageExport'](arg1, arg2, arg3);
+}
+
 export function SaveTopicGroup(arg1, arg2) {
   return window['go']['main']['App']['SaveTopicGroup'](arg1, arg2);
 }

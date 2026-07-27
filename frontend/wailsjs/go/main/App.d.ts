@@ -103,6 +103,8 @@ export function SaveDiscoveryConnectorSource(arg1:discovery.SaveConnectorSourceR
 
 export function SaveDiscoveryPreview(arg1:string):Promise<profile.Profile>;
 
+export function SaveMessageExport(arg1:string,arg2:string,arg3:string):Promise<boolean>;
+
 export function SaveTopicGroup(arg1:string,arg2:profile.TopicGroup):Promise<void>;
 
 export function SelectCertificateFile():Promise<string>;

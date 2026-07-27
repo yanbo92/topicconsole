@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Square, Download } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
@@ -102,6 +103,17 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
   const showKeyColumn = messages.some((msg) => msg.key.trim() !== '')
   const gridTemplate = showKeyColumn ? MESSAGE_GRID_WITH_KEY : MESSAGE_GRID_WITHOUT_KEY
 
+  const handleExport = async (format: 'json' | 'csv') => {
+    try {
+      const saved = format === 'json'
+        ? await exportAsJson(messages, `${session.topic}-search`)
+        : await exportAsCsv(messages, `${session.topic}-search`)
+      if (saved) toast.success(t('Messages exported'))
+    } catch (err) {
+      toast.error(t('Export failed'), { description: String(err) })
+    }
+  }
+
   return (
     <div className="flex h-full flex-col">
       {/* Toolbar */}
@@ -143,10 +155,10 @@ export function SearchResultsPane({ sessionId }: { sessionId: string }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="text-xs">
-            <DropdownMenuItem onClick={() => exportAsJson(messages, `${session.topic}-search`)}>
+            <DropdownMenuItem onClick={() => void handleExport('json')}>
               {t('Export as JSON')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => exportAsCsv(messages, `${session.topic}-search`)}>
+            <DropdownMenuItem onClick={() => void handleExport('csv')}>
               {t('Export as CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>

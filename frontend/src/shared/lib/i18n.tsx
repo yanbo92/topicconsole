@@ -552,6 +552,7 @@ const zhCN: Record<string, string> = {
   'Acknowledge pending Pulsar messages': '确认待处理的 Pulsar 消息',
   'Ack': '确认',
   'Export messages': '导出消息',
+  'Messages exported': '消息已导出',
   'Filtered messages': '筛选后的消息',
   'All messages': '全部消息',
   'Export as JSON': '导出为 JSON',

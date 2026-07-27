@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Square, Trash2, CheckCheck, Loader2, Download, SendHorizonal, Play } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
@@ -239,6 +240,18 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
     }
   }
 
+  const handleExport = async (format: 'json' | 'csv', exportMessages: PulsarMessage[]) => {
+    if (!session) return
+    try {
+      const saved = format === 'json'
+        ? await exportAsJson(exportMessages, session.topic)
+        : await exportAsCsv(exportMessages, session.topic)
+      if (saved) toast.success(t('Messages exported'))
+    } catch (err) {
+      toast.error(t('Export failed'), { description: String(err) })
+    }
+  }
+
   if (!session) {
     return (
       <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
@@ -334,13 +347,13 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 </DropdownMenuLabel>
                 <DropdownMenuItem
                   disabled={messages.length === 0}
-                  onClick={() => exportAsJson(messages, session.topic)}
+                  onClick={() => void handleExport('json', messages)}
                 >
                   {t('Export as JSON')}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   disabled={messages.length === 0}
-                  onClick={() => exportAsCsv(messages, session.topic)}
+                  onClick={() => void handleExport('csv', messages)}
                 >
                   {t('Export as CSV')}
                 </DropdownMenuItem>
@@ -350,10 +363,10 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
                 </DropdownMenuLabel>
               </>
             )}
-            <DropdownMenuItem onClick={() => exportAsJson(allMessages, session.topic)}>
+            <DropdownMenuItem onClick={() => void handleExport('json', allMessages)}>
               {t('Export as JSON')}
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => exportAsCsv(allMessages, session.topic)}>
+            <DropdownMenuItem onClick={() => void handleExport('csv', allMessages)}>
               {t('Export as CSV')}
             </DropdownMenuItem>
           </DropdownMenuContent>
