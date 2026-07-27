@@ -338,3 +338,36 @@ Fixed the Windows NSIS PATH and missing-artifact gate, validated the installer i
 ### Next Steps
 
 - None - task complete
+
+
+## Session 11: Native message export Save As
+
+**Date**: 2026-07-27
+**Task**: Native message export Save As
+**Branch**: `main`
+
+### Summary
+
+Replaced WebView downloads with a native Save As RPC, added backend write tests, documented the cross-layer contract, and verified JSON/CSV exports in the desktop app.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `6e65e4f` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete

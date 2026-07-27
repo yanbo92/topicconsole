@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 10
+- **Total Sessions**: 11
 - **Last Active**: 2026-07-27
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~340 | Active |
+| `journal-1.md` | ~373 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 11 | 2026-07-27 | Native message export Save As | `6e65e4f` | `main` |
 | 10 | 2026-07-27 | Release v0.1.0 with complete artifacts | `fd03ce6` | `main` |
 | 9 | 2026-07-27 | Website + desktop app: follow system/browser locale and theme | `5bb65df`, `4f05a67` | `main` |
 | 8 | 2026-07-26 | Filtered and full message exports | `903aa68` | `main` |
