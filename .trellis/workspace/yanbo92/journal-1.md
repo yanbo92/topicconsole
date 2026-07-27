@@ -19,7 +19,8 @@ Relocated docs/ content into .trellis by nature: coding/layer guidelines to spec
 
 ### Main Changes
 
-- Detailed change bullets were not supplied; see the summary above.
+- Refreshed the tracked frontend package metadata hash before tagging.
+- Tagged `9970cff` as `v0.2.0` and published the generated GitHub Release.
 
 ### Git Commits
 
@@ -30,7 +31,11 @@ Relocated docs/ content into .trellis by nature: coding/layer guidelines to spec
 
 ### Testing
 
-- Validation was not recorded for this session.
+- `make verify`
+- `actionlint .github/workflows/build.yml .github/workflows/verify.yml`
+- `go mod verify`
+- GitHub Actions build `30289509629`
+- Downloaded and verified all five release assets, checksums, formats, and macOS bundle versions
 
 ### Status
 
@@ -433,6 +438,39 @@ Added a default-on setting that exports valid per-message JSON values without Pu
   frontend lint, and the TypeScript/Vite production build.
 - Native per-message exports were manually verified by the user against mixed
   JSON and non-JSON messages in the local Pulsar harness.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
+
+
+## Session 14: Publish v0.2.0
+
+**Date**: 2026-07-28
+**Task**: Publish v0.2.0
+**Branch**: `main`
+
+### Summary
+
+Validated the release workflow and all five platform artifacts, then published v0.2.0 as the latest GitHub Release.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9970cff` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
 
 ### Status
 
