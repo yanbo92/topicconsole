@@ -4,6 +4,9 @@ import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: {
+    exclude: ['monaco-editor'],
+  },
   resolve: {
     alias: {
       'monaco-editor': path.resolve(__dirname, './node_modules/monaco-editor/esm/vs'),
