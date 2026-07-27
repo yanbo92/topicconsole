@@ -371,3 +371,37 @@ Replaced WebView downloads with a native Save As RPC, added backend write tests,
 ### Next Steps
 
 - None - task complete
+
+
+## Session 12: Three message export modes
+
+**Date**: 2026-07-27
+**Task**: Three message export modes
+**Branch**: `main`
+
+### Summary
+
+Added per-message JSON, aggregate JSONL, and aggregate CSV exports across stream and search. Automated verification passed, and desktop native dialog plus exported-file behavior was manually tested successfully by the user.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4275cac` | (see git log) |
+
+### Testing
+
+- `make verify` passed before the feature commit.
+- Desktop native dialogs and exported files were manually verified by the user.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
