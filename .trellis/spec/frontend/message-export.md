@@ -32,6 +32,13 @@ exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean>
 - Per-message JSON export sends safe basename/content pairs. Go opens
   `runtime.OpenDirectoryDialog`, creates a private topic-and-timestamp
   subdirectory, and removes that directory if any file write fails.
+- The Settings preference for value-only JSON files defaults to enabled. When
+  enabled, each valid JSON `detailValue ?? value` becomes that file's complete
+  formatted content; a non-JSON value falls back to the complete serialized
+  `PulsarMessage`. Disabling the preference always writes the complete message
+  envelope.
+- This preference affects only per-message JSON files. JSONL and CSV retain
+  their aggregate message-envelope contracts.
 - `true, nil` means the file was written; `false, nil` means the user cancelled.
 - Frontend callers show success only for `true`, stay silent for cancellation,
   and show the returned error through the existing toast pattern.

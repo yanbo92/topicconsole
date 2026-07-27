@@ -1,5 +1,5 @@
 .PHONY: dev build build-mac build-mac-arm build-linux \
-        test vet check lint frontend-lint frontend-build frontend-install \
+        test vet check lint frontend-test frontend-lint frontend-build frontend-install \
         harness-check verify website-dev website-build website-check \
         pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
         pulsar-go-smoke pulsar-token-up pulsar-token-bootstrap \
@@ -47,12 +47,15 @@ check: vet test ## Run go vet + tests
 frontend-lint: ## Run frontend ESLint
 	cd frontend && npm run lint
 
+frontend-test: ## Run frontend unit tests
+	cd frontend && npm test
+
 lint: vet frontend-lint ## Run all linters (go vet + eslint)
 
 harness-check: ## Validate discoverable Trellis context structure
 	./scripts/check-harness.sh
 
-verify: harness-check check frontend-lint frontend-build ## Run full local verification
+verify: harness-check check frontend-test frontend-lint frontend-build ## Run full local verification
 
 # ── Website ───────────────────────────────────────────────────────────────────
 

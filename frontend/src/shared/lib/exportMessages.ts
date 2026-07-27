@@ -1,12 +1,15 @@
 import type { PulsarMessage } from '@entities/message'
 import { SaveMessageExport, SaveMessageExportFiles } from '@shared/api'
+import { readJsonValueOnlyExport } from '@shared/lib/useJsonValueOnlyExport'
+import { serializeMessageJson } from '@shared/lib/serializeMessageJson'
 
 export type MessageExportFormat = 'json-files' | 'jsonl' | 'csv'
 
 export function exportAsJsonFiles(messages: PulsarMessage[], topic: string): Promise<boolean> {
+  const jsonValueOnly = readJsonValueOnlyExport()
   const files = messages.map((message, index) => ({
     filename: messageJsonFilename(message, index),
-    content: JSON.stringify(message, null, 2),
+    content: serializeMessageJson(message, jsonValueOnly),
   }))
   return SaveMessageExportFiles(topic, files)
 }

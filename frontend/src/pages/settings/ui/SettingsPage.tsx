@@ -38,6 +38,7 @@ import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import { useMultiLineTabs } from '@/shared/lib/useMultiLineTabs'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
+import { useJsonValueOnlyExport } from '@/shared/lib/useJsonValueOnlyExport'
 
 interface Props {
   onBack: () => void
@@ -53,6 +54,7 @@ export function SettingsPage({ onBack }: Props) {
   const [readOnlyMode, setReadOnlyMode] = useReadOnlyMode()
   const [multiLineTabs, setMultiLineTabs] = useMultiLineTabs()
   const [showSystemResources, setShowSystemResources] = useSystemResourcesVisibility()
+  const [jsonValueOnlyExport, setJsonValueOnlyExport] = useJsonValueOnlyExport()
   const {
     options: avroDecodeOptions,
     setAllowTrailingBytes,
@@ -346,6 +348,30 @@ export function SettingsPage({ onBack }: Props) {
                 <span className="block text-sm font-medium">{t('Apply defaults for missing trailing Avro fields')}</span>
                 <span className="block text-xs text-muted-foreground">
                   {t('When older payloads omit trailing fields that have defaults, fill those defaults during display.')}
+                </span>
+              </span>
+            </label>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">{t('Message Export')}</CardTitle>
+            <CardDescription className="text-xs">
+              {t('Control how buffered messages are written to files.')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex cursor-pointer select-none items-start gap-3 rounded-md border border-border p-3">
+              <Checkbox
+                checked={jsonValueOnlyExport}
+                onCheckedChange={(v: boolean | 'indeterminate') => setJsonValueOnlyExport(v === true)}
+                className="mt-0.5"
+              />
+              <span className="space-y-1">
+                <span className="block text-sm font-medium">{t('Export valid JSON values without message metadata')}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t('Write only the value when it is valid JSON. Non-JSON values keep the complete message envelope.')}
                 </span>
               </span>
             </label>
