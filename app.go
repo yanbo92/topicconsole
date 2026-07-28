@@ -369,7 +369,7 @@ type MessageExportFile struct {
 // SaveMessageExport writes serialized message data to a user-chosen file.
 // A false result without an error means the user cancelled the dialog.
 func (a *App) SaveMessageExport(topic, format, content string) (bool, error) {
-	return saveMessageExport(a.ctx, topic, format, content, runtime.SaveFileDialog, os.WriteFile)
+	return saveMessageExport(a.ctx, topic, format, content, runtime.SaveFileDialog, writeMessageExportAtomic)
 }
 
 // SaveMessageExportFiles writes one serialized message per JSON file under a

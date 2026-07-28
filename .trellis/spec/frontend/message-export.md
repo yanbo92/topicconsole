@@ -28,7 +28,9 @@ exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean>
 - Single-file `format` is exactly `jsonl` or `csv`.
 - The frontend owns serialization and passes the complete file content.
 - Go opens `runtime.SaveFileDialog` with a safe topic-derived filename and a
-  matching file filter, then writes the selected path with mode `0600`.
+  matching file filter. It writes and syncs a same-directory temporary file
+  with mode `0600`, then atomically replaces the selected path. A failed write,
+  sync, or replacement preserves any existing destination file.
 - Per-message JSON export sends safe basename/content pairs. Go opens
   `runtime.OpenDirectoryDialog`, creates a private topic-and-timestamp
   subdirectory, and removes that directory if any file write fails.
@@ -51,7 +53,8 @@ exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean>
 | `format` is not `jsonl` or `csv` | Reject before opening the dialog |
 | Save dialog returns an error | Return `false` with wrapped dialog error |
 | Save dialog returns an empty path | Return `false, nil`; do not write |
-| File write fails | Return `false` with wrapped write error |
+| Temporary file write or sync fails | Remove the temporary file, preserve any existing destination, and return `false` with a wrapped error |
+| Atomic replacement fails | Remove the temporary file, preserve any existing destination, and return `false` with a wrapped error |
 | File write succeeds | Return `true, nil` |
 | Multi-file list is empty | Reject before opening the directory dialog |
 | Multi-file name is unsafe, non-JSON, or duplicated | Reject before opening the directory dialog |
@@ -61,7 +64,8 @@ exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean>
 ## 5. Good / Base / Bad Cases
 
 - Good: JSONL/CSV opens Save As; per-message JSON asks for a parent directory
-  and creates one isolated export subdirectory.
+  and creates one isolated export subdirectory. Overwriting a single-file
+  export replaces it atomically and resets its permissions to `0600`.
 - Base: cancelling Save As closes the flow without a file or toast.
 - Bad: an HTML `<a download>` Blob path appears to run but may not create a
   discoverable file in the desktop WebView.
@@ -69,7 +73,8 @@ exportAsCsv(messages: PulsarMessage[], topic: string): Promise<boolean>
 ## 6. Tests Required
 
 - Go unit tests inject dialogs and writers and assert single/multi-file content,
-  permissions, cancellation, validation, collision suffixes, and failure cleanup.
+  permissions, cancellation, validation, collision suffixes, failure cleanup,
+  atomic overwrite, and preservation of an existing file on replace failure.
 - Frontend lint and build verify the generated binding signature and call sites.
 - A native-shell smoke test confirms the real Save As panel and selected file.
 

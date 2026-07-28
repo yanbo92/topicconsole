@@ -17,6 +17,7 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 		name        string
 		format      string
 		content     string
+		existing    bool
 		wantPattern string
 		wantFilter  runtime.FileFilter
 	}{
@@ -31,6 +32,7 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 			name:        "csv",
 			format:      "csv",
 			content:     "partition,value\n0,hello",
+			existing:    true,
 			wantPattern: `^orders-partition-0-[0-9]+\.csv$`,
 			wantFilter:  runtime.FileFilter{DisplayName: "CSV Files", Pattern: "*.csv"},
 		},
@@ -39,6 +41,11 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			destination := filepath.Join(t.TempDir(), "export."+tt.format)
+			if tt.existing {
+				if err := os.WriteFile(destination, []byte("old content"), 0o644); err != nil {
+					t.Fatalf("write existing export: %v", err)
+				}
+			}
 			choosePath := func(_ context.Context, options runtime.SaveDialogOptions) (string, error) {
 				if options.Title != "Save Message Export" {
 					t.Fatalf("dialog title = %q, want %q", options.Title, "Save Message Export")
@@ -58,7 +65,7 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 				tt.format,
 				tt.content,
 				choosePath,
-				os.WriteFile,
+				writeMessageExportAtomic,
 			)
 			if err != nil {
 				t.Fatalf("saveMessageExport() error = %v", err)
@@ -82,6 +89,46 @@ func TestSaveMessageExportWritesSelectedFile(t *testing.T) {
 				t.Fatalf("saved permissions = %o, want 600", gotPerm)
 			}
 		})
+	}
+}
+
+func TestWriteMessageExportAtomicReplaceFailurePreservesDestination(t *testing.T) {
+	directory := t.TempDir()
+	destination := filepath.Join(directory, "export.csv")
+	if err := os.WriteFile(destination, []byte("known good"), 0o644); err != nil {
+		t.Fatalf("write existing export: %v", err)
+	}
+	wantErr := errors.New("replace unavailable")
+
+	err := writeMessageExportAtomicWithReplace(
+		destination,
+		[]byte("new content"),
+		0o600,
+		func(string, string) error { return wantErr },
+	)
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("writeMessageExportAtomicWithReplace() error = %v, want wrapped %v", err, wantErr)
+	}
+	content, readErr := os.ReadFile(destination)
+	if readErr != nil {
+		t.Fatalf("read preserved export: %v", readErr)
+	}
+	if string(content) != "known good" {
+		t.Fatalf("destination content = %q, want preserved content", content)
+	}
+	info, statErr := os.Stat(destination)
+	if statErr != nil {
+		t.Fatalf("stat preserved export: %v", statErr)
+	}
+	if gotPerm := info.Mode().Perm(); gotPerm != 0o644 {
+		t.Fatalf("preserved permissions = %o, want 644", gotPerm)
+	}
+	entries, readDirErr := os.ReadDir(directory)
+	if readDirErr != nil {
+		t.Fatalf("read export directory: %v", readDirErr)
+	}
+	if len(entries) != 1 || entries[0].Name() != filepath.Base(destination) {
+		t.Fatalf("export directory entries = %#v, want only destination", entries)
 	}
 }
 
