@@ -188,6 +188,26 @@ func ConnectorsDir(connDir string) string {
 	return filepath.Join(connDir, "connectors")
 }
 
+// hasConnectorSource reports whether dir contains at least one .hcl file. It is
+// the single gate shared by EnsureSeeded and LoadConnectors so seeding and loading
+// agree on whether the user already keeps their own connector sources. The file is
+// not parsed; a broken .hcl still counts as a user source.
+func hasConnectorSource(dir string) (bool, error) {
+	entries, err := os.ReadDir(dir)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".hcl") {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // EnsureSeeded writes the bundled connectors to the connectors directory only when
 // it holds no connector sources yet. If the user already keeps any .hcl file there,
 // seeding is skipped so we never drop our built-in connectors alongside theirs.
@@ -195,14 +215,12 @@ func EnsureSeeded(connectorsDir string) error {
 	if err := os.MkdirAll(connectorsDir, 0o755); err != nil {
 		return fmt.Errorf("create connectors dir: %w", err)
 	}
-	entries, err := os.ReadDir(connectorsDir)
+	hasSource, err := hasConnectorSource(connectorsDir)
 	if err != nil {
 		return fmt.Errorf("read connectors dir: %w", err)
 	}
-	for _, entry := range entries {
-		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".hcl") {
-			return nil
-		}
+	if hasSource {
+		return nil
 	}
 	for _, b := range bundledConnectors {
 		path := filepath.Join(connectorsDir, b.filename)
@@ -213,8 +231,11 @@ func EnsureSeeded(connectorsDir string) error {
 	return nil
 }
 
-// LoadConnectors loads HCL connectors from the connectors directory, then falls
-// back to bundled connectors for any id missing from disk. On-disk connectors take precedence.
+// LoadConnectors loads HCL connectors from the connectors directory. It falls back
+// to the bundled connectors only while the directory holds no .hcl sources of its
+// own; once the user keeps any .hcl there, built-ins are never offered alongside
+// theirs. This mirrors EnsureSeeded's gate (hasConnectorSource) so seeding and
+// loading stay consistent. On-disk connectors always take precedence over bundled ones.
 func LoadConnectors(connectorsDir string) ([]Connector, error) {
 	byID := make(map[string]Connector)
 	order := make([]string, 0)
@@ -229,16 +250,22 @@ func LoadConnectors(connectorsDir string) ([]Connector, error) {
 			order = append(order, connector.ID)
 		}
 	}
-	for _, b := range bundledConnectors {
-		if _, ok := byID[b.id]; ok {
-			continue
+	hasSource, err := hasConnectorSource(connectorsDir)
+	if err != nil {
+		return nil, fmt.Errorf("read connectors dir: %w", err)
+	}
+	if !hasSource {
+		for _, b := range bundledConnectors {
+			if _, ok := byID[b.id]; ok {
+				continue
+			}
+			connector, err := parseConnector(b.data, "bundled:"+b.filename)
+			if err != nil {
+				return nil, err
+			}
+			byID[b.id] = connector
+			order = append(order, b.id)
 		}
-		connector, err := parseConnector(b.data, "bundled:"+b.filename)
-		if err != nil {
-			return nil, err
-		}
-		byID[b.id] = connector
-		order = append(order, b.id)
 	}
 
 	connectors := make([]Connector, 0, len(order))

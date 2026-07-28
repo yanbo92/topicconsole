@@ -252,7 +252,9 @@ step "read" {
 
 func TestLoadConnectorsSkipsBrokenDiskFile(t *testing.T) {
 	// A user-edited connector file with a syntax/validation error must not poison
-	// the whole load; bundled connectors still come through as fallback.
+	// the whole load. Because the directory now holds a .hcl source, bundled
+	// connectors are gated off alongside it; the broken file is simply skipped,
+	// yielding an empty runnable set until the user fixes it.
 	connectorsDir := ConnectorsDir(t.TempDir())
 	if err := os.MkdirAll(connectorsDir, 0o755); err != nil {
 		t.Fatalf("mkdir: %v", err)
@@ -265,14 +267,28 @@ func TestLoadConnectorsSkipsBrokenDiskFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadConnectors() should skip broken files, got error = %v", err)
 	}
-	found := false
-	for _, r := range connectors {
-		if r.ID == "docker-pulsar" {
-			found = true
-		}
+	if len(connectors) != 0 {
+		t.Fatalf("expected no connectors (broken file skipped, bundled gated off), got %#v", connectors)
 	}
-	if !found {
-		t.Fatalf("bundled docker-pulsar missing alongside broken file: %#v", connectors)
+}
+
+func TestLoadConnectorsSkipsBundledWhenUserConnectorPresent(t *testing.T) {
+	// The user keeps their own connector source; built-in connectors must not
+	// appear as runnable options alongside it. Mirrors EnsureSeeded's gate.
+	connectorsDir := ConnectorsDir(t.TempDir())
+	if err := os.MkdirAll(connectorsDir, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	user := []byte(minimalConnectorHCL("my-cluster", "Mine"))
+	if err := os.WriteFile(filepath.Join(connectorsDir, "my-cluster.hcl"), user, 0o644); err != nil {
+		t.Fatalf("write user connector: %v", err)
+	}
+	connectors, err := LoadConnectors(connectorsDir)
+	if err != nil {
+		t.Fatalf("LoadConnectors() error = %v", err)
+	}
+	if len(connectors) != 1 || connectors[0].ID != "my-cluster" {
+		t.Fatalf("expected only the user connector, got %#v", connectors)
 	}
 }
 
