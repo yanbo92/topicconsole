@@ -188,19 +188,24 @@ func ConnectorsDir(connDir string) string {
 	return filepath.Join(connDir, "connectors")
 }
 
-// EnsureSeeded writes each bundled connector to the connectors directory when it is
-// not already present on disk. Existing files are never overwritten, so user edits win.
+// EnsureSeeded writes the bundled connectors to the connectors directory only when
+// it holds no connector sources yet. If the user already keeps any .hcl file there,
+// seeding is skipped so we never drop our built-in connectors alongside theirs.
 func EnsureSeeded(connectorsDir string) error {
 	if err := os.MkdirAll(connectorsDir, 0o755); err != nil {
 		return fmt.Errorf("create connectors dir: %w", err)
 	}
+	entries, err := os.ReadDir(connectorsDir)
+	if err != nil {
+		return fmt.Errorf("read connectors dir: %w", err)
+	}
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".hcl") {
+			return nil
+		}
+	}
 	for _, b := range bundledConnectors {
 		path := filepath.Join(connectorsDir, b.filename)
-		if _, err := os.Stat(path); err == nil {
-			continue
-		} else if !os.IsNotExist(err) {
-			return fmt.Errorf("stat connector %s: %w", path, err)
-		}
 		if err := os.WriteFile(path, b.data, 0o644); err != nil {
 			return fmt.Errorf("seed connector %s: %w", path, err)
 		}

@@ -37,6 +37,24 @@ func TestEnsureSeededWritesMissingThenPreservesExisting(t *testing.T) {
 	}
 }
 
+func TestEnsureSeededSkipsWhenUserConnectorPresent(t *testing.T) {
+	connectorsDir := ConnectorsDir(t.TempDir())
+	if err := os.MkdirAll(connectorsDir, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	// A user's own connector already occupies the directory; seeding must not add ours.
+	userPath := filepath.Join(connectorsDir, "my-cluster.hcl")
+	if err := os.WriteFile(userPath, []byte(minimalConnectorHCL("my-cluster", "Mine")), 0o644); err != nil {
+		t.Fatalf("write user connector: %v", err)
+	}
+	if err := EnsureSeeded(connectorsDir); err != nil {
+		t.Fatalf("EnsureSeeded() error = %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(connectorsDir, "docker-pulsar.hcl")); !os.IsNotExist(err) {
+		t.Fatalf("bundled connector was seeded despite existing user connector (stat err = %v)", err)
+	}
+}
+
 func TestConnectorsDirUsesConnectorsDirectory(t *testing.T) {
 	got := ConnectorsDir("/tmp/pulsardesk")
 	want := filepath.Join("/tmp/pulsardesk", "connectors")
