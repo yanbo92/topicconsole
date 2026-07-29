@@ -537,6 +537,22 @@ export namespace discovery {
 
 export namespace main {
 	
+	export class ImportSettingsResult {
+	    cancelled: boolean;
+	    imported: number;
+	    skipped: number;
+
+	    static createFrom(source: any = {}) {
+	        return new ImportSettingsResult(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cancelled = source["cancelled"];
+	        this.imported = source["imported"];
+	        this.skipped = source["skipped"];
+	    }
+	}
 	export class MessageExportFile {
 	    filename: string;
 	    content: string;
@@ -999,4 +1015,3 @@ export namespace updater {
 	}
 
 }
-

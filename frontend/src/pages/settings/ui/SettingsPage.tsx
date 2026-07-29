@@ -39,6 +39,7 @@ import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import { useMultiLineTabs } from '@/shared/lib/useMultiLineTabs'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 import { useJsonValueOnlyExport } from '@/shared/lib/useJsonValueOnlyExport'
+import { runSettingsImport } from '../lib/importSettings'
 
 interface Props {
   onBack: () => void
@@ -110,11 +111,12 @@ export function SettingsPage({ onBack }: Props) {
   const handleImport = async () => {
     setImporting(true)
     try {
-      await ImportSettings()
-      await loadProfiles()
-      toast.success('Settings imported')
-    } catch (err) {
-      toast.error('Import failed', { description: String(err) })
+      await runSettingsImport({
+        importSettings: ImportSettings,
+        loadProfiles,
+        notifySuccess: () => toast.success('Settings imported'),
+        notifyFailure: (error) => toast.error('Import failed', { description: String(error) }),
+      })
     } finally {
       setImporting(false)
     }

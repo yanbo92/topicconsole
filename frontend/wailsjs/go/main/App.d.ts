@@ -4,8 +4,8 @@ import {profile} from '../models';
 import {updater} from '../models';
 import {broker} from '../models';
 import {pulsarmeta} from '../models';
-import {discovery} from '../models';
 import {main} from '../models';
+import {discovery} from '../models';
 import {schema} from '../models';
 import {search} from '../models';
 
@@ -53,7 +53,7 @@ export function GetNamespaceTopicCount(arg1:string,arg2:string,arg3:string):Prom
 
 export function GetTopicStatsSummary(arg1:string,arg2:string):Promise<pulsarmeta.TopicStatsSummary>;
 
-export function ImportSettings():Promise<void>;
+export function ImportSettings():Promise<main.ImportSettingsResult>;
 
 export function InvalidateTopicsCache(arg1:string,arg2:string,arg3:string):Promise<void>;
 

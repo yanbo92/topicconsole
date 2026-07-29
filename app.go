@@ -237,6 +237,12 @@ type exportSettings struct {
 	Connections []exportProfile `json:"connections"`
 }
 
+type ImportSettingsResult struct {
+	Cancelled bool `json:"cancelled"`
+	Imported  int  `json:"imported"`
+	Skipped   int  `json:"skipped"`
+}
+
 type exportProfile struct {
 	ID                 string                      `json:"id"`
 	Name               string                      `json:"name"`
@@ -612,26 +618,39 @@ func (a *App) ValidateAvroSchemaMapping(profileID string, topicPattern string, s
 	return nil
 }
 
-// Emits "profiles:imported" on success.
-func (a *App) ImportSettings() error {
-	path, err := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{
+// Emits "profiles:imported" when at least one profile is imported.
+func (a *App) ImportSettings() (ImportSettingsResult, error) {
+	return a.importSettings(runtime.OpenFileDialog, func(name string, data any) {
+		runtime.EventsEmit(a.ctx, name, data)
+	})
+}
+
+func (a *App) importSettings(
+	openFileDialog func(context.Context, runtime.OpenDialogOptions) (string, error),
+	emitEvent func(string, any),
+) (ImportSettingsResult, error) {
+	path, err := openFileDialog(a.ctx, runtime.OpenDialogOptions{
 		Filters: []runtime.FileFilter{
 			{DisplayName: "JSON Files", Pattern: "*.json"},
 		},
 	})
-	if err != nil || path == "" {
-		return err
+	if err != nil {
+		return ImportSettingsResult{}, err
+	}
+	if path == "" {
+		return ImportSettingsResult{Cancelled: true}, nil
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return fmt.Errorf("read file: %w", err)
+		return ImportSettingsResult{}, fmt.Errorf("read file: %w", err)
 	}
 
 	var imported exportSettings
 	if err := json.Unmarshal(data, &imported); err != nil {
-		return fmt.Errorf("parse settings: %w", err)
+		return ImportSettingsResult{}, fmt.Errorf("parse settings: %w", err)
 	}
 
+	result := ImportSettingsResult{}
 	existing := a.profileStore.List()
 	existingIDs := make(map[string]bool, len(existing))
 	for _, p := range existing {
@@ -640,6 +659,7 @@ func (a *App) ImportSettings() error {
 
 	for _, ep := range imported.Connections {
 		if existingIDs[ep.ID] {
+			result.Skipped++
 			continue
 		}
 		newProfile := profile.Profile{
@@ -682,9 +702,12 @@ func (a *App) ImportSettings() error {
 			slog.Warn("import profile failed", "id", ep.ID, "err", err)
 			continue
 		}
+		result.Imported++
 	}
-	runtime.EventsEmit(a.ctx, "profiles:imported", nil)
-	return nil
+	if result.Imported > 0 {
+		emitEvent("profiles:imported", nil)
+	}
+	return result, nil
 }
 
 // RenameProfile updates only the name of a profile.
