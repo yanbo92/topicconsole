@@ -16,6 +16,12 @@ type Document struct {
 	Connections []Connection `json:"connections"`
 }
 
+// ImportPlan separates profiles that can be imported from existing-ID conflicts.
+type ImportPlan struct {
+	Connections []Connection
+	Skipped     int
+}
+
 // Connection contains one exported profile and optional embedded certificate data.
 type Connection struct {
 	profile.Profile
@@ -53,6 +59,25 @@ func DecodeLegacy(data []byte) (Document, error) {
 		return Document{}, err
 	}
 	return document, nil
+}
+
+// PlanImport keeps existing local profiles authoritative and returns only new
+// profiles for the import transaction.
+func PlanImport(document Document, existing []profile.Profile) ImportPlan {
+	existingIDs := make(map[string]struct{}, len(existing))
+	for _, existingProfile := range existing {
+		existingIDs[existingProfile.ID] = struct{}{}
+	}
+
+	plan := ImportPlan{Connections: make([]Connection, 0, len(document.Connections))}
+	for _, connection := range document.Connections {
+		if _, exists := existingIDs[connection.ID]; exists {
+			plan.Skipped++
+			continue
+		}
+		plan.Connections = append(plan.Connections, connection)
+	}
+	return plan
 }
 
 func validateIdentities(document *Document) error {

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/profile"
 )
 
 func TestDecodeLegacyAcceptsEmptyConnections(t *testing.T) {
@@ -79,5 +80,21 @@ func TestDecodeLegacyRejectsInvalidDocuments(t *testing.T) {
 				t.Fatalf("DecodeLegacy() error = %v, want validation error", err)
 			}
 		})
+	}
+}
+
+func TestPlanImportSeparatesExistingProfiles(t *testing.T) {
+	document := Document{Connections: []Connection{
+		{Profile: profile.Profile{ID: "conn-1", Name: "Existing backup"}},
+		{Profile: profile.Profile{ID: "conn-2", Name: "New"}},
+	}}
+
+	plan := PlanImport(document, []profile.Profile{{ID: "conn-1", Name: "Local"}})
+
+	if plan.Skipped != 1 {
+		t.Fatalf("skipped = %d, want 1", plan.Skipped)
+	}
+	if len(plan.Connections) != 1 || plan.Connections[0].ID != "conn-2" {
+		t.Fatalf("connections = %#v, want conn-2", plan.Connections)
 	}
 }

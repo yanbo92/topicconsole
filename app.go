@@ -26,6 +26,7 @@ import (
 	"pulsardesk/internal/pulsartopic"
 	"pulsardesk/internal/schema"
 	"pulsardesk/internal/search"
+	"pulsardesk/internal/settingsbackup"
 	"pulsardesk/internal/stream"
 	"pulsardesk/internal/updater"
 )
@@ -645,65 +646,31 @@ func (a *App) importSettings(
 		return ImportSettingsResult{}, fmt.Errorf("read file: %w", err)
 	}
 
-	var imported exportSettings
-	if err := json.Unmarshal(data, &imported); err != nil {
+	document, err := settingsbackup.DecodeLegacy(data)
+	if err != nil {
 		return ImportSettingsResult{}, fmt.Errorf("parse settings: %w", err)
 	}
 
-	result := ImportSettingsResult{}
-	existing := a.profileStore.List()
-	existingIDs := make(map[string]bool, len(existing))
-	for _, p := range existing {
-		existingIDs[p.ID] = true
-	}
-
-	for _, ep := range imported.Connections {
-		if existingIDs[ep.ID] {
-			result.Skipped++
-			continue
-		}
-		newProfile := profile.Profile{
-			ID:                 ep.ID,
-			Name:               ep.Name,
-			Pulsar:             ep.Pulsar,
-			Auth:               ep.Auth,
-			Token:              ep.Token,
-			TLS:                ep.TLS,
-			ActiveCredentialID: ep.ActiveCredentialID,
-			TopicGroups:        ep.TopicGroups,
-			PinnedTopics:       ep.PinnedTopics,
-			PinnedTenants:      ep.PinnedTenants,
-			CustomTenants:      ep.CustomTenants,
-			CustomNamespaces:   ep.CustomNamespaces,
-			AvroSchemas:        ep.AvroSchemas,
-			Discovery:          ep.Discovery,
-		}
-		for _, ec := range ep.Credentials {
-			newProfile.Credentials = append(newProfile.Credentials, profile.NamedCredential{
-				ID:            ec.ID,
-				Name:          ec.Name,
-				Auth:          ec.Auth,
-				Token:         ec.Token,
-				AdminAuthMode: ec.AdminAuthMode,
-				AdminAuth:     ec.AdminAuth,
-				AdminToken:    ec.AdminToken,
-			})
-		}
-		if p, err := writeCertFile(newProfile.ID, "ca.pem", ep.CACertPEM); err == nil && p != "" {
+	plan := settingsbackup.PlanImport(document, a.profileStore.List())
+	profiles := make([]profile.Profile, 0, len(plan.Connections))
+	for _, connection := range plan.Connections {
+		newProfile := connection.Profile
+		if p, err := writeCertFile(newProfile.ID, "ca.pem", connection.CACertPEM); err == nil && p != "" {
 			newProfile.TLS.CACertPath = p
 		}
-		if p, err := writeCertFile(newProfile.ID, "client-cert.pem", ep.ClientCertPEM); err == nil && p != "" {
+		if p, err := writeCertFile(newProfile.ID, "client-cert.pem", connection.ClientCertPEM); err == nil && p != "" {
 			newProfile.TLS.ClientCertPath = p
 		}
-		if p, err := writeCertFile(newProfile.ID, "client-key.pem", ep.ClientKeyPEM); err == nil && p != "" {
+		if p, err := writeCertFile(newProfile.ID, "client-key.pem", connection.ClientKeyPEM); err == nil && p != "" {
 			newProfile.TLS.ClientKeyPath = p
 		}
-		if _, err := a.profileStore.Create(newProfile); err != nil {
-			slog.Warn("import profile failed", "id", ep.ID, "err", err)
-			continue
-		}
-		result.Imported++
+		profiles = append(profiles, newProfile)
 	}
+	if err := a.profileStore.ImportBatch(profiles); err != nil {
+		return ImportSettingsResult{}, fmt.Errorf("import profiles: %w", err)
+	}
+
+	result := ImportSettingsResult{Imported: len(profiles), Skipped: plan.Skipped}
 	if result.Imported > 0 {
 		emitEvent("profiles:imported", nil)
 	}
