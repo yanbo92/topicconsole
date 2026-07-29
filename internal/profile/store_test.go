@@ -2,10 +2,13 @@ package profile
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"pulsardesk/internal/apperr"
 )
 
 func TestStorePersistsCredentialTokensInConnectionsJSON(t *testing.T) {
@@ -143,5 +146,112 @@ func TestStoreReorderRejectsIncompleteOrder(t *testing.T) {
 	got := store.List()
 	if got[0].ID != "conn-1" || got[1].ID != "conn-2" {
 		t.Fatalf("profile order changed after invalid reorder: %v, %v", got[0].ID, got[1].ID)
+	}
+}
+
+func TestStoreCreateRejectsDuplicateSuppliedID(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	store := &Store{path: path}
+	if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	if _, err := store.Create(Profile{ID: " conn-1 ", Name: "Duplicate"}); !errors.Is(err, apperr.ErrValidation) {
+		t.Fatalf("Create() error = %v, want validation error", err)
+	}
+	if got := store.List(); len(got) != 1 || got[0].Name != "One" {
+		t.Fatalf("profiles after duplicate create = %#v", got)
+	}
+}
+
+func TestStoreImportBatchPersistsAllProfiles(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	store := &Store{path: path}
+
+	err := store.ImportBatch([]Profile{
+		{ID: " conn-1 ", Name: " One "},
+		{ID: "conn-2", Name: "Two"},
+	})
+	if err != nil {
+		t.Fatalf("ImportBatch() error = %v", err)
+	}
+	got := store.List()
+	if len(got) != 2 || got[0].ID != "conn-1" || got[0].Name != "One" || got[1].ID != "conn-2" {
+		t.Fatalf("profiles = %#v", got)
+	}
+	if got[0].Credentials == nil || got[0].TopicGroups == nil || got[0].PinnedTopics == nil {
+		t.Fatalf("profile slices were not normalized: %#v", got[0])
+	}
+	if store.ActiveProfileID() != "conn-1" {
+		t.Fatalf("active profile ID = %q, want conn-1", store.ActiveProfileID())
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile() error = %v", err)
+	}
+	var persisted storeData
+	if err := json.Unmarshal(raw, &persisted); err != nil {
+		t.Fatalf("Unmarshal() error = %v", err)
+	}
+	if len(persisted.Profiles) != 2 || persisted.Profiles[1].ID != "conn-2" {
+		t.Fatalf("persisted profiles = %#v", persisted.Profiles)
+	}
+}
+
+func TestStoreImportBatchEmptyIsNoOp(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	store := &Store{path: path}
+	if err := store.ImportBatch(nil); err != nil {
+		t.Fatalf("ImportBatch(nil) error = %v", err)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("empty batch created backing file: %v", err)
+	}
+}
+
+func TestStoreImportBatchRejectsInvalidIDsWithoutMutation(t *testing.T) {
+	tests := []struct {
+		name     string
+		profiles []Profile
+	}{
+		{name: "empty", profiles: []Profile{{ID: " ", Name: "Empty"}}},
+		{name: "duplicate", profiles: []Profile{{ID: "conn-2", Name: "Two"}, {ID: " conn-2 ", Name: "Duplicate"}}},
+		{name: "existing conflict", profiles: []Profile{{ID: " conn-1 ", Name: "Conflict"}}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+			store := &Store{path: path}
+			if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
+				t.Fatalf("Create() error = %v", err)
+			}
+
+			if err := store.ImportBatch(tt.profiles); !errors.Is(err, apperr.ErrValidation) {
+				t.Fatalf("ImportBatch() error = %v, want validation error", err)
+			}
+			got := store.List()
+			if len(got) != 1 || got[0].ID != "conn-1" {
+				t.Fatalf("profiles changed after rejected batch: %#v", got)
+			}
+		})
+	}
+}
+
+func TestStoreImportBatchRollsBackMemoryOnSaveFailure(t *testing.T) {
+	tempDir := t.TempDir()
+	store := &Store{path: filepath.Join(tempDir, ".pulsardesk.json")}
+	if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	store.path = filepath.Join(tempDir, "missing", ".pulsardesk.json")
+
+	if err := store.ImportBatch([]Profile{{ID: "conn-2", Name: "Two"}}); err == nil {
+		t.Fatal("ImportBatch() error = nil, want save failure")
+	}
+	got := store.List()
+	if len(got) != 1 || got[0].ID != "conn-1" || store.ActiveProfileID() != "conn-1" {
+		t.Fatalf("store state after failed batch = profiles %#v, active %q", got, store.ActiveProfileID())
 	}
 }

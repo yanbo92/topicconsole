@@ -147,35 +147,21 @@ func (s *Store) ActiveProfileID() string {
 
 // Create adds a new profile. Assigns a UUID if ID is empty.
 func (s *Store) Create(p Profile) (Profile, error) {
-	if strings.TrimSpace(p.Name) == "" {
-		return Profile{}, apperr.Required("profile name")
+	var err error
+	p, err = normalizeProfile(p)
+	if err != nil {
+		return Profile{}, err
 	}
+	p.ID = strings.TrimSpace(p.ID)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	p.Name = strings.TrimSpace(p.Name)
 	if p.ID == "" {
 		p.ID = uuid.NewString()
 	}
-	if p.Credentials == nil {
-		p.Credentials = []NamedCredential{}
-	}
-	if p.TopicGroups == nil {
-		p.TopicGroups = []TopicGroup{}
-	}
-	if p.PinnedTopics == nil {
-		p.PinnedTopics = []string{}
-	}
-	if p.PinnedTenants == nil {
-		p.PinnedTenants = []string{}
-	}
-	if p.CustomTenants == nil {
-		p.CustomTenants = []string{}
-	}
-	if p.CustomNamespaces == nil {
-		p.CustomNamespaces = []string{}
-	}
-	if p.AvroSchemas == nil {
-		p.AvroSchemas = []AvroSchemaMapping{}
+	for _, existing := range s.data.Profiles {
+		if existing.ID == p.ID {
+			return Profile{}, apperr.Validation("profile ID", fmt.Sprintf("%q already exists", p.ID))
+		}
 	}
 	s.data.Profiles = append(s.data.Profiles, p)
 	if s.data.ActiveProfileID == "" {
@@ -184,14 +170,77 @@ func (s *Store) Create(p Profile) (Profile, error) {
 	return p, s.save()
 }
 
+// ImportBatch appends profiles with one save. The entire in-memory update is
+// rolled back if persistence fails.
+func (s *Store) ImportBatch(profiles []Profile) error {
+	if len(profiles) == 0 {
+		return nil
+	}
+
+	normalized := make([]Profile, len(profiles))
+	batchIDs := make(map[string]struct{}, len(profiles))
+	for i, p := range profiles {
+		var err error
+		normalized[i], err = normalizeProfile(p)
+		if err != nil {
+			return err
+		}
+		normalized[i].ID = strings.TrimSpace(normalized[i].ID)
+		if normalized[i].ID == "" {
+			return apperr.Required("profile ID")
+		}
+		if _, exists := batchIDs[normalized[i].ID]; exists {
+			return apperr.Validation("profile ID", fmt.Sprintf("duplicate %q", normalized[i].ID))
+		}
+		batchIDs[normalized[i].ID] = struct{}{}
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, existing := range s.data.Profiles {
+		if _, conflicts := batchIDs[existing.ID]; conflicts {
+			return apperr.Validation("profile ID", fmt.Sprintf("%q already exists", existing.ID))
+		}
+	}
+
+	previous := storeData{
+		ActiveProfileID: s.data.ActiveProfileID,
+		Profiles:        append([]Profile(nil), s.data.Profiles...),
+	}
+	s.data.Profiles = append(s.data.Profiles, normalized...)
+	if s.data.ActiveProfileID == "" {
+		s.data.ActiveProfileID = normalized[0].ID
+	}
+	if err := s.save(); err != nil {
+		s.data = previous
+		return err
+	}
+	return nil
+}
+
 // Update replaces the profile with matching ID.
 func (s *Store) Update(p Profile) error {
-	if strings.TrimSpace(p.Name) == "" {
-		return apperr.Required("profile name")
+	var err error
+	p, err = normalizeProfile(p)
+	if err != nil {
+		return err
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for i := range s.data.Profiles {
+		if s.data.Profiles[i].ID == p.ID {
+			s.data.Profiles[i] = p
+			return s.save()
+		}
+	}
+	return apperr.NotFound("profile", p.ID)
+}
+
+func normalizeProfile(p Profile) (Profile, error) {
 	p.Name = strings.TrimSpace(p.Name)
+	if p.Name == "" {
+		return Profile{}, apperr.Required("profile name")
+	}
 	if p.Credentials == nil {
 		p.Credentials = []NamedCredential{}
 	}
@@ -213,13 +262,7 @@ func (s *Store) Update(p Profile) error {
 	if p.AvroSchemas == nil {
 		p.AvroSchemas = []AvroSchemaMapping{}
 	}
-	for i := range s.data.Profiles {
-		if s.data.Profiles[i].ID == p.ID {
-			s.data.Profiles[i] = p
-			return s.save()
-		}
-	}
-	return apperr.NotFound("profile", p.ID)
+	return p, nil
 }
 
 // Delete removes a profile. If it was active, promotes the next profile.
