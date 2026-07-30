@@ -13,11 +13,28 @@ import (
 	"pulsardesk/internal/schema"
 )
 
+const (
+	DefaultReceiverQueueSize = 1_000
+	MinReceiverQueueSize     = 100
+	MaxReceiverQueueSize     = 10_000
+)
+
+// ValidateReceiverQueueSize keeps per-session message buffering within a
+// memory-safe range controlled by the frontend setting.
+func ValidateReceiverQueueSize(size int) error {
+	if size < MinReceiverQueueSize || size > MaxReceiverQueueSize {
+		return fmt.Errorf("receiver queue size must be between %d and %d", MinReceiverQueueSize, MaxReceiverQueueSize)
+	}
+	return nil
+}
+
 // EmitFunc is a goroutine-safe function that sends an event to the frontend.
 type EmitFunc func(eventName string, data any)
 
 // ObserverOpts configures a new observer session.
 type ObserverOpts struct {
+	// ReceiverQueueSize bounds broker messages buffered before the reader is consumed.
+	ReceiverQueueSize int
 	// StartPosition: "latest" (default) | "earliest"
 	StartPosition string
 	// StartTime, when set, seeks by Pulsar publish time before reading.
@@ -34,7 +51,9 @@ type ObserverOpts struct {
 
 // ConsumerOpts configures a new Pulsar subscription session.
 type ConsumerOpts struct {
-	SubscriptionName string
+	// ReceiverQueueSize bounds broker messages buffered before the consumer is consumed.
+	ReceiverQueueSize int
+	SubscriptionName  string
 	// StartPosition: "latest" (default) | "earliest"
 	// Applied only when the subscription cursor has no position yet.
 	StartPosition string
@@ -79,9 +98,16 @@ func NewManager(ctx context.Context, emit EmitFunc) *Manager {
 
 // StartObserver starts a new observer session and returns the session ID.
 func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts ObserverOpts) (string, error) {
+	receiverQueueSize := opts.ReceiverQueueSize
+	if receiverQueueSize == 0 {
+		receiverQueueSize = DefaultReceiverQueueSize
+	}
+	if err := ValidateReceiverQueueSize(receiverQueueSize); err != nil {
+		return "", err
+	}
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime,
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime, receiverQueueSize,
 		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeOptions, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -99,9 +125,16 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 
 // StartConsumer starts a new Pulsar subscription session and returns the session ID.
 func (m *Manager) StartConsumer(p profile.Profile, authToken, topic string, opts ConsumerOpts) (string, error) {
+	receiverQueueSize := opts.ReceiverQueueSize
+	if receiverQueueSize == 0 {
+		receiverQueueSize = DefaultReceiverQueueSize
+	}
+	if err := ValidateReceiverQueueSize(receiverQueueSize); err != nil {
+		return "", err
+	}
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime,
+	cons, err := newConsumer(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.SubscriptionName, opts.StartPosition, opts.StartTime, receiverQueueSize,
 		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeOptions, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -180,6 +213,24 @@ func (m *Manager) Stop(sessionID string) {
 		s.Stop()
 		delete(m.sessions, sessionID)
 	}
+	for profileID, sessionIDs := range m.profileSessions {
+		remaining := removeSessionID(sessionIDs, sessionID)
+		if len(remaining) == 0 {
+			delete(m.profileSessions, profileID)
+		} else {
+			m.profileSessions[profileID] = remaining
+		}
+	}
+}
+
+func removeSessionID(sessionIDs []string, sessionID string) []string {
+	remaining := make([]string, 0, len(sessionIDs))
+	for _, id := range sessionIDs {
+		if id != sessionID {
+			remaining = append(remaining, id)
+		}
+	}
+	return remaining
 }
 
 // StopProfile stops all sessions for the given profile ID.

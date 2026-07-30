@@ -1382,7 +1382,7 @@ func (a *App) resolveProducePayload(p profile.Profile, req broker.ProduceRequest
 }
 
 // StartObserverAtTimestamp starts an observer at the given Unix millisecond publish timestamp.
-func (a *App) StartObserverAtTimestamp(profileID, topic string, timestampMs int64, decodeOptions schema.DecodeOptions) (string, error) {
+func (a *App) StartObserverAtTimestamp(profileID, topic string, timestampMs int64, decodeOptions schema.DecodeOptions, receiverQueueSize int) (string, error) {
 	if timestampMs <= 0 {
 		return "", apperr.Positive("timestamp")
 	}
@@ -1400,10 +1400,11 @@ func (a *App) StartObserverAtTimestamp(profileID, topic string, timestampMs int6
 	a.notifyAvroSchemaResolved("observe", topic, schemaPath)
 	startTime := time.UnixMilli(timestampMs)
 	return a.streamMgr.StartObserver(resolved.profile, resolved.clientToken, topic, stream.ObserverOpts{
-		StartTime:     &startTime,
-		Codec:         a.avroCodec,
-		SchemaPath:    schemaPath,
-		DecodeOptions: &decodeOptions,
+		ReceiverQueueSize: receiverQueueSize,
+		StartTime:         &startTime,
+		Codec:             a.avroCodec,
+		SchemaPath:        schemaPath,
+		DecodeOptions:     &decodeOptions,
 	})
 }
 
@@ -1489,7 +1490,7 @@ func (a *App) DeleteTopic(profileID, topicName string) error {
 // StartObserver starts reading a topic without creating a durable subscription.
 // startPosition: "latest" (default) | "earliest"
 // Returns the session ID to subscribe to "stream:<sessionID>" events.
-func (a *App) StartObserver(profileID, topic, startPosition string, decodeOptions schema.DecodeOptions) (string, error) {
+func (a *App) StartObserver(profileID, topic, startPosition string, decodeOptions schema.DecodeOptions, receiverQueueSize int) (string, error) {
 	resolved, err := a.resolveProfileAuth(profileID)
 	if err != nil {
 		return "", err
@@ -1503,17 +1504,18 @@ func (a *App) StartObserver(profileID, topic, startPosition string, decodeOption
 	}
 	a.notifyAvroSchemaResolved("observe", topic, schemaPath)
 	return a.streamMgr.StartObserver(resolved.profile, resolved.clientToken, topic, stream.ObserverOpts{
-		StartPosition: startPosition,
-		Codec:         a.avroCodec,
-		SchemaPath:    schemaPath,
-		DecodeOptions: &decodeOptions,
+		ReceiverQueueSize: receiverQueueSize,
+		StartPosition:     startPosition,
+		Codec:             a.avroCodec,
+		SchemaPath:        schemaPath,
+		DecodeOptions:     &decodeOptions,
 	})
 }
 
 // StartConsumer joins a Pulsar subscription and starts reading a topic.
 // startPosition: "latest" (default) | "earliest" — initial position for new subscriptions.
 // Returns the session ID to subscribe to "stream:<sessionID>" events.
-func (a *App) StartConsumer(profileID, topic, subscriptionName, startPosition string, decodeOptions schema.DecodeOptions) (string, error) {
+func (a *App) StartConsumer(profileID, topic, subscriptionName, startPosition string, decodeOptions schema.DecodeOptions, receiverQueueSize int) (string, error) {
 	if strings.TrimSpace(subscriptionName) == "" {
 		return "", apperr.Required("subscription name")
 	}
@@ -1530,16 +1532,17 @@ func (a *App) StartConsumer(profileID, topic, subscriptionName, startPosition st
 	}
 	a.notifyAvroSchemaResolved("consume", topic, schemaPath)
 	return a.streamMgr.StartConsumer(resolved.profile, resolved.clientToken, topic, stream.ConsumerOpts{
-		SubscriptionName: subscriptionName,
-		StartPosition:    startPosition,
-		Codec:            a.avroCodec,
-		SchemaPath:       schemaPath,
-		DecodeOptions:    &decodeOptions,
+		ReceiverQueueSize: receiverQueueSize,
+		SubscriptionName:  subscriptionName,
+		StartPosition:     startPosition,
+		Codec:             a.avroCodec,
+		SchemaPath:        schemaPath,
+		DecodeOptions:     &decodeOptions,
 	})
 }
 
 // StartConsumerAtTimestamp joins a Pulsar subscription and seeks it to the given Unix millisecond publish timestamp.
-func (a *App) StartConsumerAtTimestamp(profileID, topic, subscriptionName string, timestampMs int64, decodeOptions schema.DecodeOptions) (string, error) {
+func (a *App) StartConsumerAtTimestamp(profileID, topic, subscriptionName string, timestampMs int64, decodeOptions schema.DecodeOptions, receiverQueueSize int) (string, error) {
 	if strings.TrimSpace(subscriptionName) == "" {
 		return "", apperr.Required("subscription name")
 	}
@@ -1560,11 +1563,12 @@ func (a *App) StartConsumerAtTimestamp(profileID, topic, subscriptionName string
 	a.notifyAvroSchemaResolved("consume", topic, schemaPath)
 	startTime := time.UnixMilli(timestampMs)
 	return a.streamMgr.StartConsumer(resolved.profile, resolved.clientToken, topic, stream.ConsumerOpts{
-		SubscriptionName: subscriptionName,
-		StartTime:        &startTime,
-		Codec:            a.avroCodec,
-		SchemaPath:       schemaPath,
-		DecodeOptions:    &decodeOptions,
+		ReceiverQueueSize: receiverQueueSize,
+		SubscriptionName:  subscriptionName,
+		StartTime:         &startTime,
+		Codec:             a.avroCodec,
+		SchemaPath:        schemaPath,
+		DecodeOptions:     &decodeOptions,
 	})
 }
 

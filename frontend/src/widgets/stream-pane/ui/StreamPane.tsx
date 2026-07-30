@@ -7,6 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { IconButton } from '@/shared/ui/icon-button'
 import { useI18n } from '@/shared/lib/i18n'
 import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
+import { useStreamBufferLimit } from '@/shared/lib/useStreamBufferLimit'
 import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import {
   DropdownMenu,
@@ -81,7 +82,13 @@ export function StreamPaneContent({ sessionId, searchId }: StreamPaneContentProp
 export function StreamEventBridge() {
   const sessions = useSessionStore((s) => s.sessions)
   const mergeMessages = useSessionStore((s) => s.mergeMessages)
+  const setMessageLimit = useSessionStore((s) => s.setMessageLimit)
+  const [streamBufferLimit] = useStreamBufferLimit()
   const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
+
+  useEffect(() => {
+    setMessageLimit(streamBufferLimit)
+  }, [setMessageLimit, streamBufferLimit])
 
   // Subscribe to every open stream session, not only the active tab, so
   // background observer/consumer tabs keep collecting messages.
@@ -128,6 +135,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const { t } = useI18n()
   const [readOnlyMode] = useReadOnlyMode()
   const { options: avroDecodeOptions } = useAvroDecodeOptions()
+  const [streamBufferLimit] = useStreamBufferLimit()
 
   const effectiveSessionId = sessionId === undefined ? activeSessionId : sessionId
   const session = effectiveSessionId ? sessions[effectiveSessionId] : null
@@ -204,8 +212,8 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
       let nextSessionId: string
       if (session.mode === 'observer') {
         nextSessionId = session.startMode === 'timestamp'
-          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs), avroDecodeOptions)
-          : await StartObserver(session.profileId, session.topic, session.startMode, avroDecodeOptions)
+          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs), avroDecodeOptions, streamBufferLimit)
+          : await StartObserver(session.profileId, session.topic, session.startMode, avroDecodeOptions, streamBufferLimit)
       } else {
         if (!session.subscriptionName) throw new Error('Subscription name is required')
         nextSessionId = session.startMode === 'timestamp'
@@ -215,8 +223,9 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             session.subscriptionName,
             requireStartTimestamp(session.startTimestampMs),
             avroDecodeOptions,
+            streamBufferLimit,
           )
-          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode, avroDecodeOptions)
+          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode, avroDecodeOptions, streamBufferLimit)
       }
       replaceSessionId(effectiveSessionId, nextSessionId)
     } catch (err) {

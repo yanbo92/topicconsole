@@ -5,8 +5,8 @@ import type {
   SortState,
 } from '@entities/message'
 import { DEFAULT_SORT, EMPTY_COLUMN_FILTER, getComparator } from '@entities/message'
+import { readStreamBufferLimit } from '@shared/lib/useStreamBufferLimit'
 
-const MAX_MESSAGES = 10_000
 const messageArrivalOrder = new WeakMap<PulsarMessage, number>()
 let nextArrivalOrder = 1
 
@@ -29,6 +29,7 @@ export interface StreamSession {
 interface SessionState {
   sessions: Record<string, StreamSession>
   activeSessionId: string | null
+  messageLimit: number
   sortByTopic: Record<string, SortState>
   filterByTopic: Record<string, ColumnFilterState>
 
@@ -37,6 +38,7 @@ interface SessionState {
   markSessionStopped: (id: string) => void
   replaceSessionId: (oldId: string, newId: string) => void
   mergeMessages: (sessionId: string, batch: PulsarMessage[]) => void
+  setMessageLimit: (messageLimit: number) => void
   setActiveSessionId: (id: string | null) => void
   clearMessages: (sessionId: string) => void
   getSort: (topic: string) => SortState
@@ -82,14 +84,15 @@ function arrivalOrder(message: PulsarMessage): number {
 function capMessages(
   messages: PulsarMessage[],
   compare: (a: PulsarMessage, b: PulsarMessage) => number,
+  messageLimit: number,
 ): PulsarMessage[] {
-  if (messages.length <= MAX_MESSAGES) return messages
+  if (messages.length <= messageLimit) return messages
 
   const keep = new Set(
     messages
       .slice()
       .sort((a, b) => arrivalOrder(b) - arrivalOrder(a))
-      .slice(0, MAX_MESSAGES),
+      .slice(0, messageLimit),
   )
   return messages.filter((message) => keep.has(message)).sort(compare)
 }
@@ -97,6 +100,7 @@ function capMessages(
 export const useSessionStore = create<SessionState>((set, get) => ({
   sessions: {},
   activeSessionId: null,
+  messageLimit: readStreamBufferLimit(),
   sortByTopic: {},
   filterByTopic: {},
 
@@ -149,10 +153,20 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       markArrivals(batch)
       const sortedBatch = batch.slice().sort(compare)
       const merged = mergeSorted(session.messages, sortedBatch, compare)
-      const capped = capMessages(merged, compare)
+      const capped = capMessages(merged, compare, state.messageLimit)
       return {
         sessions: { ...state.sessions, [sessionId]: { ...session, messages: capped } },
       }
+    }),
+
+  setMessageLimit: (messageLimit) =>
+    set((state) => {
+      if (state.messageLimit === messageLimit) return state
+      const sessions = Object.fromEntries(Object.entries(state.sessions).map(([id, session]) => {
+        const sort = state.sortByTopic[session.topic] ?? DEFAULT_SORT
+        return [id, { ...session, messages: capMessages(session.messages, getComparator(sort), messageLimit) }]
+      }))
+      return { messageLimit, sessions }
     }),
 
   setActiveSessionId: (id) => set({ activeSessionId: id }),

@@ -115,13 +115,13 @@ export function SetNamedCredentialAdminPassword(arg1:string,arg2:string,arg3:str
 
 export function SetNamedCredentialPassword(arg1:string,arg2:string,arg3:string):Promise<void>;
 
-export function StartConsumer(arg1:string,arg2:string,arg3:string,arg4:string,arg5:schema.DecodeOptions):Promise<string>;
+export function StartConsumer(arg1:string,arg2:string,arg3:string,arg4:string,arg5:schema.DecodeOptions,arg6:number):Promise<string>;
 
-export function StartConsumerAtTimestamp(arg1:string,arg2:string,arg3:string,arg4:number,arg5:schema.DecodeOptions):Promise<string>;
+export function StartConsumerAtTimestamp(arg1:string,arg2:string,arg3:string,arg4:number,arg5:schema.DecodeOptions,arg6:number):Promise<string>;
 
-export function StartObserver(arg1:string,arg2:string,arg3:string,arg4:schema.DecodeOptions):Promise<string>;
+export function StartObserver(arg1:string,arg2:string,arg3:string,arg4:schema.DecodeOptions,arg5:number):Promise<string>;
 
-export function StartObserverAtTimestamp(arg1:string,arg2:string,arg3:number,arg4:schema.DecodeOptions):Promise<string>;
+export function StartObserverAtTimestamp(arg1:string,arg2:string,arg3:number,arg4:schema.DecodeOptions,arg5:number):Promise<string>;
 
 export function StartSearch(arg1:string,arg2:search.SearchRequest):Promise<string>;
 

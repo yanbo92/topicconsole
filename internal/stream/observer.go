@@ -35,6 +35,7 @@ func newObserver(
 	topic string,
 	startPosition string,
 	startTime *time.Time,
+	receiverQueueSize int,
 	decode func([]byte) decodedPayload,
 	emit func(PulsarMessage),
 ) (*ObserverSession, error) {
@@ -54,6 +55,7 @@ func newObserver(
 		Topic:                   topic,
 		StartMessageID:          startMessageID,
 		StartMessageIDInclusive: startInclusive,
+		ReceiverQueueSize:       receiverQueueSize,
 	})
 	if err != nil {
 		client.Close()

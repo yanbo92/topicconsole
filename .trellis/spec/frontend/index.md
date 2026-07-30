@@ -125,5 +125,6 @@
 
 ## Related
 
+- [Stream Session Buffering](../backend/stream-session-buffering.md) — shared frontend retention and Go receiver-queue contract.
 - [Avro Local Schema Settings UI](./avro-local-schema-ui.md) — V1 UI contract for editing local `.avsc` schema mappings in `Edit Config`.
 - [Native Message Export](./message-export.md) — Wails Save As contract for JSON/CSV stream and search exports.

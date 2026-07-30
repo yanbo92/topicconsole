@@ -31,6 +31,7 @@ import {
   ReorderProfiles,
 } from '@shared/api'
 import { useProfileStore, type Profile } from '@entities/profile'
+import { useSessionStore } from '@entities/session'
 import { BrokerFormDialog } from '@features/broker-connect'
 import { DiscoveryConnectorDialog } from '@features/discovery-import'
 import { useI18n } from '@/shared/lib/i18n'
@@ -39,6 +40,12 @@ import { useReadOnlyMode } from '@/shared/lib/useReadOnlyMode'
 import { useMultiLineTabs } from '@/shared/lib/useMultiLineTabs'
 import { useSystemResourcesVisibility } from '@/shared/lib/useSystemResourcesVisibility'
 import { useJsonValueOnlyExport } from '@/shared/lib/useJsonValueOnlyExport'
+import {
+  MAX_STREAM_BUFFER_LIMIT,
+  MIN_STREAM_BUFFER_LIMIT,
+  normalizeStreamBufferLimit,
+  useStreamBufferLimit,
+} from '@/shared/lib/useStreamBufferLimit'
 import { runSettingsImport } from '../lib/importSettings'
 
 interface Props {
@@ -58,6 +65,9 @@ export function SettingsPage({ onBack }: Props) {
   const [multiLineTabs, setMultiLineTabs] = useMultiLineTabs()
   const [showSystemResources, setShowSystemResources] = useSystemResourcesVisibility()
   const [jsonValueOnlyExport, setJsonValueOnlyExport] = useJsonValueOnlyExport()
+  const [streamBufferLimit, setStreamBufferLimit] = useStreamBufferLimit()
+  const [streamBufferLimitInput, setStreamBufferLimitInput] = useState(() => String(streamBufferLimit))
+  const setMessageLimit = useSessionStore((s) => s.setMessageLimit)
   const {
     options: avroDecodeOptions,
     setAllowTrailingBytes,
@@ -78,6 +88,29 @@ export function SettingsPage({ onBack }: Props) {
   const [showAllProfiles, setShowAllProfiles] = useState(false)
 
   const visibleProfiles = showAllProfiles ? profiles : profiles.slice(0, PROFILE_COLLAPSE_THRESHOLD)
+
+  useEffect(() => {
+    setMessageLimit(streamBufferLimit)
+  }, [setMessageLimit, streamBufferLimit])
+
+  useEffect(() => {
+    setStreamBufferLimitInput(String(streamBufferLimit))
+  }, [streamBufferLimit])
+
+  const commitStreamBufferLimit = () => {
+    if (streamBufferLimitInput.trim() === '') {
+      setStreamBufferLimitInput(String(streamBufferLimit))
+      return
+    }
+    const value = Number(streamBufferLimitInput)
+    if (!Number.isFinite(value)) {
+      setStreamBufferLimitInput(String(streamBufferLimit))
+      return
+    }
+    const normalized = normalizeStreamBufferLimit(value)
+    setStreamBufferLimit(normalized)
+    setStreamBufferLimitInput(String(normalized))
+  }
 
   useEffect(() => {
     GetAppVersion().then(setAppVersion)
@@ -166,6 +199,39 @@ export function SettingsPage({ onBack }: Props) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm">{t('Stream Memory Limit')}</CardTitle>
+            <CardDescription className="text-xs">
+              {t('Limit memory used by messages kept per stream and pre-fetched by new stream sessions.')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+              <span className="space-y-1">
+                <span className="block text-sm font-medium">{t('Messages per stream')}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {t('Changing it immediately trims displayed messages to reduce memory use; it applies to the Pulsar receiver queue after sessions restart.')}
+                </span>
+              </span>
+              <input
+                type="number"
+                min={MIN_STREAM_BUFFER_LIMIT}
+                max={MAX_STREAM_BUFFER_LIMIT}
+                step={100}
+                value={streamBufferLimitInput}
+                onChange={(event) => setStreamBufferLimitInput(event.target.value)}
+                onBlur={commitStreamBufferLimit}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur()
+                }}
+                className="h-8 w-24 rounded-md border border-input bg-background px-2 text-right text-sm"
+                aria-label={t('Messages per stream')}
+              />
+            </label>
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">

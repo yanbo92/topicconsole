@@ -21,6 +21,7 @@ type ConsumerSession struct {
 	cancel       context.CancelFunc
 	mu           sync.Mutex
 	pending      []pulsar.MessageID
+	pendingSlots chan struct{}
 }
 
 func (s *ConsumerSession) ID() string { return s.id }
@@ -33,7 +34,8 @@ func (s *ConsumerSession) Commit(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if len(s.pending) == 0 {
+	pendingCount := len(s.pending)
+	if pendingCount == 0 {
 		return nil
 	}
 	if err := ctx.Err(); err != nil {
@@ -43,6 +45,9 @@ func (s *ConsumerSession) Commit(ctx context.Context) error {
 		return err
 	}
 	s.pending = nil
+	for i := 0; i < pendingCount; i++ {
+		<-s.pendingSlots
+	}
 	return nil
 }
 
@@ -57,6 +62,7 @@ func newConsumer(
 	subscription string,
 	startPosition string,
 	startTime *time.Time,
+	receiverQueueSize int,
 	decode func([]byte) decodedPayload,
 	emit func(PulsarMessage),
 ) (*ConsumerSession, error) {
@@ -75,6 +81,7 @@ func newConsumer(
 		SubscriptionName:            subscription,
 		Type:                        pulsar.Shared,
 		SubscriptionInitialPosition: initialPosition,
+		ReceiverQueueSize:           receiverQueueSize,
 	})
 	if err != nil {
 		client.Close()
@@ -95,6 +102,7 @@ func newConsumer(
 		client:       client,
 		consumer:     consumer,
 		cancel:       cancel,
+		pendingSlots: make(chan struct{}, receiverQueueSize),
 	}
 
 	go s.pollLoop(sessCtx, decode, emit)
@@ -106,11 +114,19 @@ func (s *ConsumerSession) pollLoop(ctx context.Context, decode func([]byte) deco
 	defer s.consumer.Close()
 
 	for {
+		select {
+		case s.pendingSlots <- struct{}{}:
+		case <-ctx.Done():
+			return
+		}
+
 		msg, err := s.consumer.Receive(ctx)
 		if ctx.Err() != nil {
+			<-s.pendingSlots
 			return
 		}
 		if err != nil {
+			<-s.pendingSlots
 			slog.Warn("consumer receive error", "subscription", s.subscription, "err", err)
 			continue
 		}

@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 
 import { useI18n } from '@/shared/lib/i18n'
 import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
+import { useStreamBufferLimit } from '@/shared/lib/useStreamBufferLimit'
 import { cn } from '@/shared/lib/utils'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -99,6 +100,7 @@ export function BatchOpenStreamsDialog({
 }: Props) {
   const { t } = useI18n()
   const { options: avroDecodeOptions } = useAvroDecodeOptions()
+  const [streamBufferLimit] = useStreamBufferLimit()
   const addSession = useSessionStore((s) => s.addSession)
 
   const [sources, setSources] = useState<StreamSource[]>([])
@@ -404,8 +406,8 @@ export function BatchOpenStreamsDialog({
     for (const source of sources) {
       try {
         const sessionId = startMode === 'timestamp'
-          ? await StartObserverAtTimestamp(source.profileId, source.topic, timestampMs!, avroDecodeOptions)
-          : await StartObserver(source.profileId, source.topic, startMode, avroDecodeOptions)
+          ? await StartObserverAtTimestamp(source.profileId, source.topic, timestampMs!, avroDecodeOptions, streamBufferLimit)
+          : await StartObserver(source.profileId, source.topic, startMode, avroDecodeOptions, streamBufferLimit)
         addSession({
           id: sessionId,
           profileId: source.profileId,
@@ -430,8 +432,8 @@ export function BatchOpenStreamsDialog({
     for (const source of sources) {
       try {
         const sessionId = startMode === 'timestamp'
-          ? await StartConsumerAtTimestamp(source.profileId, source.topic, subName, timestampMs!, avroDecodeOptions)
-          : await StartConsumer(source.profileId, source.topic, subName, startMode, avroDecodeOptions)
+          ? await StartConsumerAtTimestamp(source.profileId, source.topic, subName, timestampMs!, avroDecodeOptions, streamBufferLimit)
+          : await StartConsumer(source.profileId, source.topic, subName, startMode, avroDecodeOptions, streamBufferLimit)
         addSession({
           id: sessionId,
           profileId: source.profileId,

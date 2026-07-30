@@ -15,6 +15,7 @@ import { Label } from '@/shared/ui/label'
 import { StartObserver, StartObserverAtTimestamp } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
+import { useStreamBufferLimit } from '@/shared/lib/useStreamBufferLimit'
 import { useI18n } from '@/shared/lib/i18n'
 
 type StartMode = 'latest' | 'earliest' | 'timestamp'
@@ -40,6 +41,7 @@ export function ObserveDialog({
   const [error, setError] = useState<string | null>(null)
   const { t } = useI18n()
   const { options: avroDecodeOptions } = useAvroDecodeOptions()
+  const [streamBufferLimit] = useStreamBufferLimit()
 
   const addSession = useSessionStore((s) => s.addSession)
 
@@ -54,8 +56,8 @@ export function ObserveDialog({
       }
 
       const sessionId = startMode === 'timestamp'
-        ? await StartObserverAtTimestamp(profileId, topic, timestampMs!, avroDecodeOptions)
-        : await StartObserver(profileId, topic, startMode, avroDecodeOptions)
+        ? await StartObserverAtTimestamp(profileId, topic, timestampMs!, avroDecodeOptions, streamBufferLimit)
+        : await StartObserver(profileId, topic, startMode, avroDecodeOptions, streamBufferLimit)
 
       addSession({
         id: sessionId,

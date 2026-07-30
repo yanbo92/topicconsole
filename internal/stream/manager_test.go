@@ -34,6 +34,26 @@ func TestBuildDecodeUsesAvroSchema(t *testing.T) {
 	}
 }
 
+func TestValidateReceiverQueueSize(t *testing.T) {
+	for _, size := range []int{MinReceiverQueueSize, 1_000, MaxReceiverQueueSize} {
+		if err := ValidateReceiverQueueSize(size); err != nil {
+			t.Fatalf("ValidateReceiverQueueSize(%d) error = %v", size, err)
+		}
+	}
+	for _, size := range []int{MinReceiverQueueSize - 1, MaxReceiverQueueSize + 1} {
+		if err := ValidateReceiverQueueSize(size); err == nil {
+			t.Fatalf("ValidateReceiverQueueSize(%d) error = nil", size)
+		}
+	}
+}
+
+func TestRemoveSessionID(t *testing.T) {
+	got := removeSessionID([]string{"first", "removed", "last", "removed"}, "removed")
+	if len(got) != 2 || got[0] != "first" || got[1] != "last" {
+		t.Fatalf("removeSessionID() = %v, want [first last]", got)
+	}
+}
+
 func TestBuildDecodeFallsBackToSafeString(t *testing.T) {
 	schemaPath := writeStreamTestSchema(t)
 

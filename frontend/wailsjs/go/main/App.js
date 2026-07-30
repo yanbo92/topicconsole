@@ -214,20 +214,20 @@ export function SetNamedCredentialPassword(arg1, arg2, arg3) {
   return window['go']['main']['App']['SetNamedCredentialPassword'](arg1, arg2, arg3);
 }
 
-export function StartConsumer(arg1, arg2, arg3, arg4, arg5) {
-  return window['go']['main']['App']['StartConsumer'](arg1, arg2, arg3, arg4, arg5);
+export function StartConsumer(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['StartConsumer'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
-export function StartConsumerAtTimestamp(arg1, arg2, arg3, arg4, arg5) {
-  return window['go']['main']['App']['StartConsumerAtTimestamp'](arg1, arg2, arg3, arg4, arg5);
+export function StartConsumerAtTimestamp(arg1, arg2, arg3, arg4, arg5, arg6) {
+  return window['go']['main']['App']['StartConsumerAtTimestamp'](arg1, arg2, arg3, arg4, arg5, arg6);
 }
 
-export function StartObserver(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['StartObserver'](arg1, arg2, arg3, arg4);
+export function StartObserver(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['StartObserver'](arg1, arg2, arg3, arg4, arg5);
 }
 
-export function StartObserverAtTimestamp(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['StartObserverAtTimestamp'](arg1, arg2, arg3, arg4);
+export function StartObserverAtTimestamp(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['StartObserverAtTimestamp'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function StartSearch(arg1, arg2) {
