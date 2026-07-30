@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 14
-- **Last Active**: 2026-07-28
+- **Total Sessions**: 15
+- **Last Active**: 2026-07-30
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~476 | Active |
+| `journal-1.md` | ~512 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 15 | 2026-07-30 | Configurable stream buffer limit | `5856105` | `main` |
 | 14 | 2026-07-28 | Publish v0.2.0 | `9970cff` | `main` |
 | 13 | 2026-07-28 | JSON value-only message exports | `b16730d` | `main` |
 | 12 | 2026-07-27 | Three message export modes | `4275cac` | `main` |

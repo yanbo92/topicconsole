@@ -479,3 +479,39 @@ Validated the release workflow and all five platform artifacts, then published v
 ### Next Steps
 
 - None - task complete
+
+
+## Session 15: Configurable stream buffer limit
+
+**Date**: 2026-07-30
+**Task**: Configurable stream buffer limit
+**Branch**: `main`
+
+### Summary
+
+Added one persisted 100-10000 stream-memory limit (default 1000) across frontend retention, Wails start RPCs, Pulsar receiver queues, consumer pending acknowledgements, and session cleanup. Added cross-layer task artifacts and buffering code-spec, then committed the completed implementation.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5856105` | feat(settings): add stream memory limit |
+
+### Testing
+
+- `npm --prefix frontend run lint`
+- `npm --prefix frontend run build`
+- `npm --prefix frontend test`
+- The prior full `make verify` result remains recorded in the task artifact.
+
+### Status
+
+[OK] **Completed** — implementation committed and task archived.
+
+### Next Steps
+
+- None - task complete.
