@@ -5,10 +5,12 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"pulsardesk/internal/apperr"
+	"pulsardesk/internal/config"
 	"pulsardesk/internal/profile"
 )
 
@@ -105,10 +107,17 @@ func TestImportSettingsImportsNewProfilesAndSkipsExistingIDs(t *testing.T) {
       "pulsar":{"serviceURL":"pulsar://localhost:6650"},
       "auth":{"mode":"TOKEN"},
       "token":"profile-token",
-      "tls":{"enabled":true},
-      "credentials":[{"id":"cred-1","name":"Admin","auth":{"mode":"TOKEN"},"token":"credential-token"}],
-      "activeCredentialID":"cred-1",
-      "caCertPEM":"test-ca"
+	      "tls":{
+	        "enabled":true,
+	        "caCertPath":"/untrusted/ca.pem",
+	        "clientCertPath":"/untrusted/client-cert.pem",
+	        "clientKeyPath":"/untrusted/client-key.pem"
+	      },
+	      "credentials":[{"id":"cred-1","name":"Admin","auth":{"mode":"TOKEN"},"token":"credential-token"}],
+	      "activeCredentialID":"cred-1",
+	      "caCertPEM":"test-ca",
+	      "clientCertPEM":"test-client-cert",
+	      "clientKeyPEM":"test-client-key"
     }
   ]
 }`)
@@ -133,12 +142,12 @@ func TestImportSettingsImportsNewProfilesAndSkipsExistingIDs(t *testing.T) {
 	if imported.Token != "profile-token" || imported.ActiveCredentialID != "cred-1" || len(imported.Credentials) != 1 {
 		t.Fatalf("imported profile data = %#v", imported)
 	}
-	certificate, readErr := os.ReadFile(imported.TLS.CACertPath)
-	if readErr != nil {
-		t.Fatalf("ReadFile(imported CA certificate) error = %v", readErr)
-	}
-	if string(certificate) != "test-ca" {
-		t.Fatalf("imported CA certificate = %q, want test-ca", certificate)
+	certificateRoot := importCertificateRoot(t)
+	assertImportedCertificate(t, certificateRoot, imported.TLS.CACertPath, "ca.pem", "test-ca")
+	assertImportedCertificate(t, certificateRoot, imported.TLS.ClientCertPath, "client-cert.pem", "test-client-cert")
+	assertImportedCertificate(t, certificateRoot, imported.TLS.ClientKeyPath, "client-key.pem", "test-client-key")
+	if filepath.Base(filepath.Dir(imported.TLS.CACertPath)) == imported.ID {
+		t.Fatalf("certificate directory uses imported profile ID: %q", imported.TLS.CACertPath)
 	}
 }
 
@@ -198,7 +207,12 @@ func TestImportSettingsAllExistingProfilesAreSkippedWithoutEvent(t *testing.T) {
 
 func TestImportSettingsPropagatesBatchPersistenceFailure(t *testing.T) {
 	app, root := newImportTestApp(t)
-	path := writeImportFixture(t, root, `{"connections":[{"id":"conn-1","name":"One"}]}`)
+	path := writeImportFixture(t, root, `{"connections":[{"id":"conn-1","name":"One","caCertPEM":"test-ca"}]}`)
+	certificateRoot := importCertificateRoot(t)
+	preExistingDirectory := filepath.Join(certificateRoot, "pre-existing")
+	if err := os.MkdirAll(preExistingDirectory, 0o700); err != nil {
+		t.Fatalf("MkdirAll(pre-existing certificate directory) error = %v", err)
+	}
 	if err := os.Mkdir(app.profileStore.Path()+".tmp", 0o700); err != nil {
 		t.Fatalf("Mkdir() error = %v", err)
 	}
@@ -218,11 +232,151 @@ func TestImportSettingsPropagatesBatchPersistenceFailure(t *testing.T) {
 	if eventCalled {
 		t.Fatal("import event emitted after persistence failure")
 	}
+	entries, readErr := os.ReadDir(certificateRoot)
+	if readErr != nil {
+		t.Fatalf("ReadDir(certificate root) error = %v", readErr)
+	}
+	if len(entries) != 1 || entries[0].Name() != "pre-existing" || !entries[0].IsDir() {
+		t.Fatalf("certificate artifacts remain after persistence failure: %#v", entries)
+	}
+}
+
+func TestImportSettingsPropagatesCertificateRestoreFailure(t *testing.T) {
+	app, root := newImportTestApp(t)
+	path := writeImportFixture(t, root, `{"connections":[{"id":"conn-1","name":"One","caCertPEM":"test-ca"}]}`)
+	certificateRoot := importCertificateRoot(t)
+	if err := os.WriteFile(certificateRoot, []byte("not a directory"), 0o600); err != nil {
+		t.Fatalf("WriteFile(certificate root) error = %v", err)
+	}
+	eventCalled := false
+
+	result, err := runImportSettings(app, path, func(string, any) { eventCalled = true })
+
+	if err == nil {
+		t.Fatal("importSettings() error = nil, want certificate restore failure")
+	}
+	if result != (ImportSettingsResult{}) {
+		t.Fatalf("importSettings() result = %#v, want zero result", result)
+	}
+	if profiles := app.profileStore.List(); len(profiles) != 0 {
+		t.Fatalf("profiles after certificate failure = %#v", profiles)
+	}
+	if eventCalled {
+		t.Fatal("import event emitted after certificate restore failure")
+	}
+	if info, statErr := os.Stat(certificateRoot); statErr != nil || !info.Mode().IsRegular() {
+		t.Fatalf("unowned certificate root marker changed: info %#v, error %v", info, statErr)
+	}
+}
+
+func TestImportSettingsClearsUntrustedCertificatePathsWithoutEmbeddedMaterial(t *testing.T) {
+	app, root := newImportTestApp(t)
+	path := writeImportFixture(t, root, `{
+  "connections": [{
+    "id":"conn-1",
+    "name":"One",
+    "tls":{
+      "enabled":true,
+      "caCertPath":"/untrusted/ca.pem",
+      "clientCertPath":"/untrusted/client-cert.pem",
+      "clientKeyPath":"/untrusted/client-key.pem"
+    }
+  }]
+}`)
+
+	result, err := runImportSettings(app, path, func(string, any) {})
+
+	if err != nil {
+		t.Fatalf("importSettings() error = %v", err)
+	}
+	if result.Imported != 1 {
+		t.Fatalf("importSettings() result = %#v, want one import", result)
+	}
+	profiles := app.profileStore.List()
+	if len(profiles) != 1 {
+		t.Fatalf("profiles = %#v", profiles)
+	}
+	tls := profiles[0].TLS
+	if tls.CACertPath != "" || tls.ClientCertPath != "" || tls.ClientKeyPath != "" {
+		t.Fatalf("untrusted certificate paths were persisted: %#v", tls)
+	}
+	if _, statErr := os.Stat(filepath.Join(mustConfigDir(t), "certs")); !os.IsNotExist(statErr) {
+		t.Fatalf("certificate root created without embedded material: %v", statErr)
+	}
+}
+
+func TestImportSettingsKeepsExecutableDirectoryConfigSelected(t *testing.T) {
+	app, root, executableConfigPath := newExecutableConfigImportTestApp(t)
+	path := writeImportFixture(t, root, `{"connections":[{"id":"conn-1","name":"One","caCertPEM":"test-ca"}]}`)
+
+	result, err := runImportSettings(app, path, func(string, any) {})
+
+	if err != nil {
+		t.Fatalf("importSettings() error = %v", err)
+	}
+	if result.Imported != 1 || app.profileStore.Path() != executableConfigPath {
+		t.Fatalf("result = %#v, profile path = %q", result, app.profileStore.Path())
+	}
+	reloaded, err := profile.NewStore()
+	if err != nil {
+		t.Fatalf("profile.NewStore() after import error = %v", err)
+	}
+	profiles := reloaded.List()
+	if reloaded.Path() != executableConfigPath || len(profiles) != 1 || profiles[0].ID != "conn-1" {
+		t.Fatalf("reloaded store path = %q, profiles = %#v", reloaded.Path(), profiles)
+	}
+	assertImportedCertificate(t, importCertificateRoot(t), profiles[0].TLS.CACertPath, "ca.pem", "test-ca")
 }
 
 func newImportTestApp(t *testing.T) (*App, string) {
 	t.Helper()
 	root := t.TempDir()
+	work := configureImportTestEnvironment(t, root)
+	if err := os.WriteFile(filepath.Join(work, ".pulsardesk.json"), []byte("{}"), 0o600); err != nil {
+		t.Fatalf("WriteFile(empty profile store) error = %v", err)
+	}
+
+	store, err := profile.NewStore()
+	if err != nil {
+		t.Fatalf("profile.NewStore() error = %v", err)
+	}
+	return &App{ctx: context.Background(), profileStore: store}, root
+}
+
+func newExecutableConfigImportTestApp(t *testing.T) (*App, string, string) {
+	t.Helper()
+	root := t.TempDir()
+	configureImportTestEnvironment(t, root)
+	executablePath, err := os.Executable()
+	if err != nil {
+		t.Fatalf("os.Executable() error = %v", err)
+	}
+	configPath := filepath.Join(filepath.Dir(executablePath), ".pulsardesk.json")
+	if _, err := os.Stat(configPath); err == nil {
+		t.Skipf("executable config already exists at %q", configPath)
+	} else if !os.IsNotExist(err) {
+		t.Fatalf("Stat(executable config) error = %v", err)
+	}
+	if err := os.WriteFile(configPath, []byte("{}"), 0o600); err != nil {
+		t.Fatalf("WriteFile(executable config) error = %v", err)
+	}
+	t.Cleanup(func() {
+		_ = os.Remove(configPath)
+		_ = os.Remove(configPath + ".tmp")
+	})
+
+	store, err := profile.NewStore()
+	if err != nil {
+		t.Fatalf("profile.NewStore() error = %v", err)
+	}
+	if store.Path() != configPath {
+		t.Fatalf("profile store path = %q, want executable config %q", store.Path(), configPath)
+	}
+	return &App{ctx: context.Background(), profileStore: store}, root, configPath
+}
+
+func configureImportTestEnvironment(t *testing.T, root string) string {
+	t.Helper()
 	home := filepath.Join(root, "home")
 	work := filepath.Join(root, "work")
 	for _, directory := range []string{home, work} {
@@ -235,15 +389,39 @@ func newImportTestApp(t *testing.T) (*App, string) {
 	t.Setenv("APPDATA", filepath.Join(home, "AppData", "Roaming"))
 	t.Setenv("USERPROFILE", home)
 	t.Chdir(work)
-	if err := os.WriteFile(filepath.Join(work, ".pulsardesk.json"), []byte("{}"), 0o600); err != nil {
-		t.Fatalf("WriteFile(empty profile store) error = %v", err)
-	}
+	return work
+}
 
-	store, err := profile.NewStore()
+func mustConfigDir(t *testing.T) string {
+	t.Helper()
+	directory, err := config.Dir()
 	if err != nil {
-		t.Fatalf("profile.NewStore() error = %v", err)
+		t.Fatalf("config.Dir() error = %v", err)
 	}
-	return &App{ctx: context.Background(), profileStore: store}, root
+	return directory
+}
+
+func importCertificateRoot(t *testing.T) string {
+	t.Helper()
+	return filepath.Join(mustConfigDir(t), "certs")
+}
+
+func assertImportedCertificate(t *testing.T, root, path, wantName, wantContent string) {
+	t.Helper()
+	relative, err := filepath.Rel(root, path)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(os.PathSeparator)) || filepath.IsAbs(relative) {
+		t.Fatalf("certificate path %q escapes root %q: relative %q, error %v", path, root, relative, err)
+	}
+	if filepath.Base(path) != wantName {
+		t.Fatalf("certificate path = %q, want filename %q", path, wantName)
+	}
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("ReadFile(%q) error = %v", path, err)
+	}
+	if string(content) != wantContent {
+		t.Fatalf("certificate %q = %q, want %q", path, content, wantContent)
+	}
 }
 
 func writeImportFixture(t *testing.T, root, content string) string {

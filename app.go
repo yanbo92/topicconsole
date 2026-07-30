@@ -652,25 +652,26 @@ func (a *App) importSettings(
 	}
 
 	plan := settingsbackup.PlanImport(document, a.profileStore.List())
-	profiles := make([]profile.Profile, 0, len(plan.Connections))
-	for _, connection := range plan.Connections {
-		newProfile := connection.Profile
-		if p, err := writeCertFile(newProfile.ID, "ca.pem", connection.CACertPEM); err == nil && p != "" {
-			newProfile.TLS.CACertPath = p
+	certificateRoot := ""
+	if settingsbackup.HasEmbeddedCertificates(plan.Connections) {
+		configDirectory, err := config.Dir()
+		if err != nil {
+			return ImportSettingsResult{}, fmt.Errorf("restore certificates: %w", err)
 		}
-		if p, err := writeCertFile(newProfile.ID, "client-cert.pem", connection.ClientCertPEM); err == nil && p != "" {
-			newProfile.TLS.ClientCertPath = p
-		}
-		if p, err := writeCertFile(newProfile.ID, "client-key.pem", connection.ClientKeyPEM); err == nil && p != "" {
-			newProfile.TLS.ClientKeyPath = p
-		}
-		profiles = append(profiles, newProfile)
+		certificateRoot = filepath.Join(configDirectory, "certs")
 	}
-	if err := a.profileStore.ImportBatch(profiles); err != nil {
+	restored, err := settingsbackup.RestoreCertificates(certificateRoot, plan.Connections)
+	if err != nil {
+		return ImportSettingsResult{}, fmt.Errorf("restore certificates: %w", err)
+	}
+	if err := a.profileStore.ImportBatch(restored.Profiles); err != nil {
+		if cleanupErr := restored.Cleanup(); cleanupErr != nil {
+			return ImportSettingsResult{}, fmt.Errorf("import profiles: %w; cleanup certificates: %v", err, cleanupErr)
+		}
 		return ImportSettingsResult{}, fmt.Errorf("import profiles: %w", err)
 	}
 
-	result := ImportSettingsResult{Imported: len(profiles), Skipped: plan.Skipped}
+	result := ImportSettingsResult{Imported: len(restored.Profiles), Skipped: plan.Skipped}
 	if result.Imported > 0 {
 		emitEvent("profiles:imported", nil)
 	}
@@ -730,27 +731,6 @@ func copyCertToAppData(profileID, filename, srcPath string) (string, error) {
 	dst := filepath.Join(certsDir, filename)
 	if err := os.WriteFile(dst, data, 0o600); err != nil {
 		return srcPath, fmt.Errorf("write cert %s: %w", dst, err)
-	}
-	return dst, nil
-}
-
-// writeCertFile writes PEM content directly to the app config directory.
-// Returns the new path, or empty string if content is empty.
-func writeCertFile(profileID, filename, pemContent string) (string, error) {
-	if pemContent == "" {
-		return "", nil
-	}
-	dir, err := config.Dir()
-	if err != nil {
-		return "", fmt.Errorf("config dir: %w", err)
-	}
-	certsDir := filepath.Join(dir, "certs", profileID)
-	if err := os.MkdirAll(certsDir, 0o755); err != nil {
-		return "", fmt.Errorf("create certs dir: %w", err)
-	}
-	dst := filepath.Join(certsDir, filename)
-	if err := os.WriteFile(dst, []byte(pemContent), 0o600); err != nil {
-		return "", fmt.Errorf("write cert %s: %w", dst, err)
 	}
 	return dst, nil
 }
