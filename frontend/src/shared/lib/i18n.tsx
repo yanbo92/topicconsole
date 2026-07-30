@@ -27,6 +27,8 @@ const zhCN: Record<string, string> = {
   'Click + to add one.': '点击 + 添加一个。',
   'Add broker': '添加 Broker',
   'Add config': '添加配置',
+  'Show all configs': '展开全部配置',
+  'Show fewer configs': '收起配置列表',
   'Collapse sidebar': '收起侧边栏',
   'Expand sidebar': '展开侧边栏',
   'Search tenants across configs...': '搜索所有配置的租户...',

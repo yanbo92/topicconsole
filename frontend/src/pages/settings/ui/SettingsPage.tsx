@@ -49,6 +49,8 @@ const ConnectorSourceDialog = lazy(() => import('@features/connector-source-edit
   default: module.ConnectorSourceDialog,
 })))
 
+const PROFILE_COLLAPSE_THRESHOLD = 3
+
 export function SettingsPage({ onBack }: Props) {
   const { t } = useI18n()
   const { profiles, setProfiles, upsertProfile, removeProfile, loadProfiles, activeProfileId, setActiveProfileId } = useProfileStore()
@@ -73,6 +75,9 @@ export function SettingsPage({ onBack }: Props) {
   const [importing, setImporting] = useState(false)
   const [reorderingProfileId, setReorderingProfileId] = useState<string | null>(null)
   const [appVersion, setAppVersion] = useState('')
+  const [showAllProfiles, setShowAllProfiles] = useState(false)
+
+  const visibleProfiles = showAllProfiles ? profiles : profiles.slice(0, PROFILE_COLLAPSE_THRESHOLD)
 
   useEffect(() => {
     GetAppVersion().then(setAppVersion)
@@ -186,7 +191,7 @@ export function SettingsPage({ onBack }: Props) {
             {profiles.length === 0 ? (
               <p className="text-xs text-muted-foreground">{t('No configs yet.')}</p>
             ) : (
-              profiles.map((profile, index) => (
+              visibleProfiles.map((profile, index) => (
                 <div
                   key={profile.id}
                   className="flex items-center justify-between rounded-md px-2 py-1.5 hover:bg-accent/50"
@@ -250,6 +255,18 @@ export function SettingsPage({ onBack }: Props) {
                   </div>
                 </div>
               ))
+            )}
+            {profiles.length > PROFILE_COLLAPSE_THRESHOLD && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-xs"
+                aria-expanded={showAllProfiles}
+                onClick={() => setShowAllProfiles((current) => !current)}
+              >
+                {showAllProfiles ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                {t(showAllProfiles ? 'Show fewer configs' : 'Show all configs')}
+              </Button>
             )}
           </CardContent>
         </Card>
