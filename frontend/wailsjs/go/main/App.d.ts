@@ -3,8 +3,8 @@
 import {profile} from '../models';
 import {updater} from '../models';
 import {broker} from '../models';
-import {pulsarmeta} from '../models';
 import {main} from '../models';
+import {pulsarmeta} from '../models';
 import {discovery} from '../models';
 import {schema} from '../models';
 import {search} from '../models';
@@ -43,7 +43,7 @@ export function DeleteTopic(arg1:string,arg2:string):Promise<void>;
 
 export function DeleteTopicGroup(arg1:string,arg2:string):Promise<void>;
 
-export function ExportSettings(arg1:boolean):Promise<void>;
+export function ExportSettings(arg1:boolean):Promise<main.ExportSettingsResult>;
 
 export function GetActiveProfile():Promise<profile.Profile>;
 

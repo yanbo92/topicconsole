@@ -537,6 +537,18 @@ export namespace discovery {
 
 export namespace main {
 	
+	export class ExportSettingsResult {
+	    cancelled: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new ExportSettingsResult(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.cancelled = source["cancelled"];
+	    }
+	}
 	export class ImportSettingsResult {
 	    cancelled: boolean;
 	    imported: number;

@@ -19,7 +19,7 @@ export async function runSettingsImport({
 }: SettingsImportDependencies): Promise<void> {
   try {
     const result = await importSettings()
-    if (result.cancelled) return
+    if (result.cancelled || result.imported === 0) return
 
     await loadProfiles()
     notifySuccess()

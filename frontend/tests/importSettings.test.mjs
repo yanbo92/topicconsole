@@ -75,6 +75,22 @@ test('completed import reloads profiles and shows success', async () => {
   })
 })
 
+test('completed import with no imported profiles does not reload or show success', async () => {
+  const { calls, dependencies } = effects(async () => ({
+    cancelled: false,
+    imported: 0,
+    skipped: 1,
+  }))
+
+  await runSettingsImport(dependencies)
+
+  assert.deepEqual(calls, {
+    loadProfiles: 0,
+    success: 0,
+    failure: 0,
+  })
+})
+
 test('failed import shows failure without reloading profiles', async () => {
   const { calls, dependencies } = effects(async () => {
     throw new Error('invalid backup')

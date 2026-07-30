@@ -46,6 +46,7 @@ import {
   normalizeStreamBufferLimit,
   useStreamBufferLimit,
 } from '@/shared/lib/useStreamBufferLimit'
+import { runSettingsExport } from '../lib/exportSettings'
 import { runSettingsImport } from '../lib/importSettings'
 
 interface Props {
@@ -138,12 +139,11 @@ export function SettingsPage({ onBack }: Props) {
 
   const doExport = async () => {
     setShowExportWarning(false)
-    try {
-      await ExportSettings(includeSecrets)
-      toast.success('Settings exported')
-    } catch (err) {
-      toast.error('Export failed', { description: String(err) })
-    }
+    await runSettingsExport({
+      exportSettings: () => ExportSettings(includeSecrets),
+      notifySuccess: () => toast.success('Settings exported'),
+      notifyFailure: (error) => toast.error('Export failed', { description: String(error) }),
+    })
   }
 
   const handleImport = async () => {

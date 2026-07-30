@@ -234,8 +234,12 @@ func (a *App) ApplyDiscoveryRefresh(refreshID string) (profile.Profile, error) {
 
 // ── Export/Import structures ──────────────────────────────────────────────────
 
-type exportSettings struct {
+type settingsExportDocument struct {
 	Connections []exportProfile `json:"connections"`
+}
+
+type ExportSettingsResult struct {
+	Cancelled bool `json:"cancelled"`
 }
 
 type ImportSettingsResult struct {
@@ -283,19 +287,30 @@ type avroSchemaResolvedEvent struct {
 
 // ExportSettings saves all profiles to a user-chosen JSON file.
 // When includeSecrets is false, tokens and saved discovery SSH auth are omitted.
-func (a *App) ExportSettings(includeSecrets bool) error {
-	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+func (a *App) ExportSettings(includeSecrets bool) (ExportSettingsResult, error) {
+	return a.exportSettings(includeSecrets, runtime.SaveFileDialog, os.WriteFile)
+}
+
+func (a *App) exportSettings(
+	includeSecrets bool,
+	choosePath saveFileDialogFunc,
+	writeFile writeFileFunc,
+) (ExportSettingsResult, error) {
+	path, err := choosePath(a.ctx, runtime.SaveDialogOptions{
 		DefaultFilename: "pulsardesk-backup.json",
 		Filters: []runtime.FileFilter{
 			{DisplayName: "JSON Files", Pattern: "*.json"},
 		},
 	})
-	if err != nil || path == "" {
-		return err
+	if err != nil {
+		return ExportSettingsResult{}, err
+	}
+	if path == "" {
+		return ExportSettingsResult{Cancelled: true}, nil
 	}
 
 	profiles := a.profileStore.List()
-	export := exportSettings{Connections: make([]exportProfile, 0, len(profiles))}
+	export := settingsExportDocument{Connections: make([]exportProfile, 0, len(profiles))}
 
 	for _, p := range profiles {
 		ep := exportProfile{
@@ -359,9 +374,12 @@ func (a *App) ExportSettings(includeSecrets bool) error {
 
 	data, err := json.MarshalIndent(export, "", "  ")
 	if err != nil {
-		return fmt.Errorf("marshal: %w", err)
+		return ExportSettingsResult{}, fmt.Errorf("marshal: %w", err)
 	}
-	return os.WriteFile(path, data, 0o600)
+	if err := writeFile(path, data, 0o600); err != nil {
+		return ExportSettingsResult{}, err
+	}
+	return ExportSettingsResult{}, nil
 }
 
 type saveFileDialogFunc func(context.Context, runtime.SaveDialogOptions) (string, error)
