@@ -16,6 +16,15 @@ The `Build` workflow has two entry points:
     or `all`.
   - `windows_package`: `exe`, `installer`, or `both`; default `both`.
 
+The local Windows builder entry point is:
+
+```bash
+./scripts/package-win-amd64.sh
+```
+
+It requires Docker and `rsync`, builds `pulsardesk-win-builder:latest` when
+absent, and calls the container-only `make build-win` target.
+
 ## 3. Contracts
 
 - `WINDOWS_PACKAGE` must resolve from
@@ -40,9 +49,9 @@ The `Build` workflow has two entry points:
   `main.Version` through `-ldflags`.
 - `wails.json` must not contain a fixed `productVersion`. Manual Actions builds
   use `0.0.<run number>`; local non-tag builds use `0.0.<commit count>`.
-- Windows executables and installers are produced only by this workflow; the
-  repository does not maintain a local Windows packaging target or builder
-  image.
+- GitHub Actions is the release build path. Local Windows packages use the
+  Docker builder image and the same `scripts/wails-build.sh` entry point; its
+  Go and Wails versions must match `go.mod` and the Wails dependency.
 
 ## 4. Validation & Error Matrix
 
@@ -55,6 +64,8 @@ The `Build` workflow has two entry points:
 | Non-Windows target | Ignore the Windows selection |
 | Invalid manual value | Rejected by the GitHub Actions `choice` input |
 | Tag is not `vX.Y.Z` | Fail before Wails builds invalid package metadata |
+| Local Docker or `rsync` missing | `package-win-amd64.sh` exits before building |
+| Local builder image absent | Build it from `build/Dockerfile.win-builder` |
 
 ## 5. Good / Base / Bad Cases
 
@@ -63,6 +74,8 @@ The `Build` workflow has two entry points:
 - Base: a `v*` tag push builds all targets and exposes both Windows artifacts.
 - Bad: testing `inputs.windows_package` directly without an explicit fallback
   makes tag-triggered behavior depend on an empty input value.
+- Good: the local builder emits only `build/bin/pulsardesk.exe` with a PE
+  x86-64 header.
 
 ## 6. Tests Required
 
@@ -74,6 +87,9 @@ The `Build` workflow has two entry points:
 - Assertions must verify that every platform uses `scripts/wails-build.sh`,
   the source `wails.json` has no fixed version, and tag/package/application
   versions resolve to the same numeric value.
+- For local Windows-builder changes, run `sh -n scripts/package-win-amd64.sh`,
+  `make -n build-win`, and a Docker build; verify the generated executable with
+  `file build/bin/pulsardesk.exe`.
 - `make verify` must pass before commit.
 - When GitHub Actions execution is available, verify all three manual Windows
   selections and one tag build through uploaded artifact names.
@@ -100,6 +116,23 @@ steps:
 
 The fallback makes the tag-build contract explicit and reusable across build
 and upload steps.
+
+### Wrong
+
+```bash
+wails build -platform windows/amd64
+```
+
+Running the Windows target directly on a development Mac or Linux host assumes
+the required MinGW tools are installed.
+
+### Correct
+
+```bash
+./scripts/package-win-amd64.sh
+```
+
+The script supplies those dependencies in the version-aligned Docker builder.
 
 ## 8. Pull request verification workflow
 

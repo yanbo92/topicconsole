@@ -177,10 +177,17 @@ make build-mac-arm   # macOS Apple Silicon(darwin/arm64)
 make build-linux     # Linux amd64
 ```
 
-Windows executables and NSIS installers are built only by
-[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml).
-Use the workflow's manual dispatch for a selected target, or push a `v*` tag
-to build the full release matrix.
+To build a Windows amd64 executable locally from macOS or Linux, use Docker:
+
+```bash
+./scripts/package-win-amd64.sh
+```
+
+The script requires Docker and `rsync`; it writes `pulsardesk.exe` to
+`build/bin/`. GitHub Actions remains the release build path: use
+[the workflow](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
+manual dispatch for a selected target, or push a `v*` tag to build the full
+release matrix.
 
 Output lands in `build/bin/`. See `make help` for the full target list, and
 [`ARCHITECTURE.md`](./ARCHITECTURE.md) for how the pieces fit together.

@@ -1,0 +1,20 @@
+FROM golang:1.25-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PATH=/usr/local/go/bin:/go/bin:${PATH}
+
+RUN apt-get -o Acquire::Retries=5 update \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+      curl ca-certificates gnupg make \
+      binutils-mingw-w64-x86-64 \
+      gcc-mingw-w64-x86-64-posix \
+      g++-mingw-w64-x86-64-posix \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get -o Acquire::Retries=5 install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
+
+WORKDIR /workspace

@@ -1,4 +1,4 @@
-.PHONY: dev build build-mac build-mac-arm build-linux \
+.PHONY: dev build build-mac build-mac-arm build-win build-linux \
         test vet check lint frontend-test frontend-lint frontend-build frontend-install \
         harness-check verify website-dev website-build website-check \
         pulsar-up pulsar-bootstrap pulsar-smoke pulsar-seed \
@@ -30,6 +30,11 @@ build-mac: ## Build for macOS Intel (darwin/amd64)
 build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
 	./scripts/wails-build.sh -platform darwin/arm64
 	codesign --force --deep -s - build/bin/PulsarDesk.app
+
+# For local Windows packaging, run scripts/package-win-amd64.sh. This target is
+# intended for the Docker builder image.
+build-win: ## Build Windows amd64 executable
+	./scripts/wails-build.sh -platform windows/amd64
 
 build-linux: ## Build for Linux amd64
 	./scripts/wails-build.sh -platform linux/amd64 -tags webkit2_41

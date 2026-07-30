@@ -176,9 +176,16 @@ make build-mac-arm   # macOS Apple Silicon(darwin/arm64)
 make build-linux     # Linux amd64
 ```
 
-Windows 可执行文件和 NSIS 安装包只通过
-[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
-构建。可以手动运行 workflow 选择目标，或推送 `v*` tag 构建完整发布矩阵。
+在 macOS 或 Linux 上本地构建 Windows amd64 可执行文件时，使用 Docker：
+
+```bash
+./scripts/package-win-amd64.sh
+```
+
+该脚本依赖 Docker 与 `rsync`，会将 `pulsardesk.exe` 写入 `build/bin/`。
+GitHub Actions 仍是发布构建路径：可以手动运行
+[workflow](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
+选择目标，或推送 `v*` tag 构建完整发布矩阵。
 
 产物输出到 `build/bin/`。运行 `make help` 查看全部目标；了解各模块如何协作请看
 [`ARCHITECTURE.md`](./ARCHITECTURE.md)。
