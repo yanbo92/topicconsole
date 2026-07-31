@@ -1,0 +1,29 @@
+{
+  "id": "settings-certificate-restore-safety",
+  "name": "settings-certificate-restore-safety",
+  "title": "Make settings certificate restore reliable",
+  "description": "Restore embedded certificate material reliably, propagate failures, clean owned artifacts, and prevent imported metadata from controlling paths.",
+  "status": "completed",
+  "dev_type": "bugfix",
+  "scope": "backend",
+  "package": null,
+  "priority": "P1",
+  "creator": "yanbo92",
+  "assignee": "yanbo92",
+  "createdAt": "2026-07-30",
+  "completedAt": "2026-07-31",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "7f0a2d4",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "07-30-settings-import-hardening",
+  "relatedFiles": [
+    "app.go",
+    "internal/settingsbackup/"
+  ],
+  "notes": "Second child in the settings-import-hardening sequence. Certificate restore containment, private permissions, error propagation, owned cleanup, P0 regression coverage, and executable-directory JSON compatibility were verified and published to origin/main in 7f0a2d4. Archived without an automatic commit and later included in the authorized Trellis cleanup.",
+  "meta": {}
+}

@@ -1,0 +1,31 @@
+{
+  "id": "settings-import-atomicity",
+  "name": "settings-import-atomicity",
+  "title": "Validate settings imports and persist profiles atomically",
+  "description": "Make the core import workflow validate complete input, persist profiles atomically, report truthful results, and handle cancellation without reload or toast.",
+  "status": "completed",
+  "dev_type": "bugfix",
+  "scope": "backend,frontend",
+  "package": null,
+  "priority": "P0",
+  "creator": "yanbo92",
+  "assignee": "yanbo92",
+  "createdAt": "2026-07-30",
+  "completedAt": "2026-07-30",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "07-30-settings-import-hardening",
+  "relatedFiles": [
+    "app.go",
+    "internal/profile/store.go",
+    "internal/settingsbackup/",
+    "frontend/src/pages/settings/ui/SettingsPage.tsx"
+  ],
+  "notes": "First child in the settings-import-hardening sequence. Cancellation was pushed in 16294a3. Store uniqueness, atomic batch persistence, strict legacy decoding, and identity validation were pushed in 0023d31. Core import orchestration and the remaining P0 regression coverage were verified and pushed in 0138a25.",
+  "meta": {}
+}

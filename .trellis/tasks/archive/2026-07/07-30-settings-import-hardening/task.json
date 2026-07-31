@@ -1,0 +1,35 @@
+{
+  "id": "settings-import-hardening",
+  "name": "settings-import-hardening",
+  "title": "Harden settings import and restore",
+  "description": "Make settings import atomic and path-safe, and handle cancellation and no-op results accurately.",
+  "status": "completed",
+  "dev_type": "feature",
+  "scope": "backend,frontend",
+  "package": null,
+  "priority": "P0",
+  "creator": "yanbo92",
+  "assignee": "yanbo92",
+  "createdAt": "2026-07-30",
+  "completedAt": "2026-07-31",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "02bd6ad",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "07-30-settings-import-atomicity",
+    "07-30-settings-certificate-restore-safety",
+    "07-30-settings-backup-contract-ux"
+  ],
+  "parent": null,
+  "relatedFiles": [
+    "app.go",
+    "internal/profile/store.go",
+    "frontend/src/pages/settings/ui/SettingsPage.tsx",
+    "frontend/src/shared/lib/i18n.tsx"
+  ],
+  "notes": "Parent orchestration task completed across 0138a25, 7f0a2d4, and 02bd6ad. The user explicitly closed the sequence after P2 cancellation/no-op handling; versioning, strict export, count/no-change localization, busy state, portability guidance, documentation, and full round-trip coverage remain recorded as deferred.",
+  "meta": {}
+}

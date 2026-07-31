@@ -1,0 +1,30 @@
+{
+  "id": "settings-backup-contract-ux",
+  "name": "settings-backup-contract-ux",
+  "title": "Handle settings backup cancellation and no-op UX",
+  "description": "Return explicit export cancellation, suppress cancellation feedback, and avoid profile refresh or success feedback for zero-import results.",
+  "status": "completed",
+  "dev_type": "feature",
+  "scope": "backend,frontend",
+  "package": null,
+  "priority": "P2",
+  "creator": "yanbo92",
+  "assignee": "yanbo92",
+  "createdAt": "2026-07-30",
+  "completedAt": "2026-07-31",
+  "branch": null,
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": "02bd6ad",
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": "07-30-settings-import-hardening",
+  "relatedFiles": [
+    "app.go",
+    "frontend/src/pages/settings/ui/SettingsPage.tsx",
+    "frontend/wailsjs/"
+  ],
+  "notes": "Third child in the settings-import-hardening sequence. The user closed P2 after the cancellation/no-op slice published in 02bd6ad. Versioning, strict export, count/no-change localization, busy state, portability guidance, documentation, and full round-trip coverage are recorded as deferred and do not block completion.",
+  "meta": {}
+}

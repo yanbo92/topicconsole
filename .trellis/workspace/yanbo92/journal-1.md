@@ -515,3 +515,107 @@ Added one persisted 100-10000 stream-memory limit (default 1000) across frontend
 ### Next Steps
 
 - None - task complete.
+
+
+## Session 16: Complete atomic settings import P0
+
+**Date**: 2026-07-30
+**Task**: Complete atomic settings import P0
+**Branch**: `main`
+
+### Summary
+
+Completed silent import cancellation, strict legacy validation, unique and atomic profile persistence, core import orchestration, and backend/frontend regression coverage; full verification passed.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `16294a3` | (see git log) |
+| `0023d31` | (see git log) |
+| `0138a25` | (see git log) |
+
+### Testing
+
+- Focused Go/frontend regressions, race tests, `make generate`, `make check`, `make verify`,
+  `make harness-check`, and `git diff --check` passed.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
+
+
+## Session 17: Harden certificate restore during settings import
+
+**Date**: 2026-07-31
+**Task**: Harden certificate restore during settings import
+**Branch**: `main`
+
+### Summary
+
+Restored embedded TLS material into private application-owned paths, propagated restore failures, cleaned owned artifacts on batch failure, preserved executable-directory config behavior, verified P0/P1 regressions, and pushed the product commit to origin/main.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `7f0a2d4` | (see git log) |
+
+### Testing
+
+- Focused Go and race regressions, `make check`, `make verify`, `make harness-check`, and
+  `git diff --check` passed.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
+
+
+## Session 18: Handle settings backup cancellation and no-op results
+
+**Date**: 2026-07-31
+**Task**: Handle settings backup cancellation and no-op results
+**Branch**: `main`
+
+### Summary
+
+Added explicit export cancellation results, suppressed export-cancellation feedback, prevented zero-import profile reload/success feedback, generated Wails bindings, and added backend/frontend regressions. Published to origin/main. Remaining backup versioning, strict export, localized count/no-change UX, busy state, portability guidance, documentation, and round-trip coverage were recorded as deferred by user decision.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `02bd6ad` | (see git log) |
+
+### Testing
+
+- Backend/frontend regressions, focused race coverage, `make verify`, Trellis validation, and
+  `git diff --check` passed.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete

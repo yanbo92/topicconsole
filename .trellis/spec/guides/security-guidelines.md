@@ -23,6 +23,9 @@
 - Discovery metadata must not persist SSH passwords, private keys, or private-key passphrases.
 - If you change import/export behavior, preserve explicit handling for plaintext Pulsar tokens.
 - If `ExportSettings(includeSecrets=true)` is touched, treat the resulting JSON as sensitive output and review that path carefully.
+- Settings import must restore embedded certificate material through application-generated paths,
+  private permissions, and import-owned cleanup. Follow the executable contract in
+  [`../backend/settings-certificate-restore.md`](../backend/settings-certificate-restore.md).
 
 ## Product Security Expectations
 

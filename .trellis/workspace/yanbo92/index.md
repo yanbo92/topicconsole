@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 15
-- **Last Active**: 2026-07-30
+- **Total Sessions**: 18
+- **Last Active**: 2026-07-31
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~512 | Active |
+| `journal-1.md` | ~618 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,9 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 18 | 2026-07-31 | Handle settings backup cancellation and no-op results | `02bd6ad` | `main` |
+| 17 | 2026-07-31 | Harden certificate restore during settings import | `7f0a2d4` | `main` |
+| 16 | 2026-07-30 | Complete atomic settings import P0 | `16294a3`, `0023d31`, `0138a25` | `main` |
 | 15 | 2026-07-30 | Configurable stream buffer limit | `5856105` | `main` |
 | 14 | 2026-07-28 | Publish v0.2.0 | `9970cff` | `main` |
 | 13 | 2026-07-28 | JSON value-only message exports | `b16730d` | `main` |
