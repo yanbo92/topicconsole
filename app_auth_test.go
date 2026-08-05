@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/pulsarauth"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/pulsarauth"
 )
 
 func TestCredentialAuthTokensUsesClientTokenForSameAdminAuth(t *testing.T) {

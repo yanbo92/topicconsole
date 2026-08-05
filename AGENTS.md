@@ -1,6 +1,6 @@
-# PulsarDesk — Repository Guide
+# TopicConsole — Repository Guide
 
-PulsarDesk is a cross-platform Wails v2 desktop client for Apache Pulsar: a Go
+TopicConsole is a cross-platform Wails v2 desktop client for Apache Pulsar: a Go
 backend (`app.go` + `internal/`) exposing RPC to a React 18 + TypeScript
 frontend (`frontend/src/`).
 
@@ -32,7 +32,7 @@ invariants, and "common change routing" — read it before backend or cross-laye
 
 ## Must-know constraints
 
-- Public repo, plaintext secrets: `.pulsardesk.json` stores tokens in plaintext;
+- Public repo, plaintext secrets: `.topicconsole.json` stores tokens in plaintext;
   never commit secrets, credentials, or private endpoints. See
   [`CONTRIBUTING.md`](./CONTRIBUTING.md) and [`SECURITY.md`](./SECURITY.md).
 - `App` orchestrates; business logic lives in `internal/*`.

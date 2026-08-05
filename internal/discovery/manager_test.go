@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const testSchema = `{

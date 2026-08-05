@@ -13,22 +13,22 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/config"
-	"pulsardesk/internal/discovery"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsarauth"
-	"pulsardesk/internal/pulsarconn"
-	"pulsardesk/internal/pulsarmeta"
-	"pulsardesk/internal/pulsarproduce"
-	"pulsardesk/internal/pulsartopic"
-	"pulsardesk/internal/schema"
-	"pulsardesk/internal/search"
-	"pulsardesk/internal/settingsbackup"
-	"pulsardesk/internal/stream"
-	"pulsardesk/internal/updater"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/config"
+	"github.com/yanbo92/topicconsole/internal/discovery"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsarauth"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/pulsarmeta"
+	"github.com/yanbo92/topicconsole/internal/pulsarproduce"
+	"github.com/yanbo92/topicconsole/internal/pulsartopic"
+	"github.com/yanbo92/topicconsole/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/search"
+	"github.com/yanbo92/topicconsole/internal/settingsbackup"
+	"github.com/yanbo92/topicconsole/internal/stream"
+	"github.com/yanbo92/topicconsole/internal/updater"
 )
 
 // App is the Wails-bound struct. All public methods become frontend RPCs.
@@ -297,7 +297,7 @@ func (a *App) exportSettings(
 	writeFile writeFileFunc,
 ) (ExportSettingsResult, error) {
 	path, err := choosePath(a.ctx, runtime.SaveDialogOptions{
-		DefaultFilename: "pulsardesk-backup.json",
+		DefaultFilename: "topicconsole-backup.json",
 		Filters: []runtime.FileFilter{
 			{DisplayName: "JSON Files", Pattern: "*.json"},
 		},
@@ -780,12 +780,12 @@ func (a *App) AddProfileCredential(profileID string, cred profile.NamedCredentia
 	return a.profileStore.AddCredential(profileID, cred)
 }
 
-// SetNamedCredentialPassword stores a named credential token in .pulsardesk.json.
+// SetNamedCredentialPassword stores a named credential token in .topicconsole.json.
 func (a *App) SetNamedCredentialPassword(profileID, credentialID, password string) error {
 	return a.profileStore.SetCredentialToken(profileID, credentialID, password)
 }
 
-// SetNamedCredentialAdminPassword stores a named credential admin token in .pulsardesk.json.
+// SetNamedCredentialAdminPassword stores a named credential admin token in .topicconsole.json.
 func (a *App) SetNamedCredentialAdminPassword(profileID, credentialID, password string) error {
 	return a.profileStore.SetCredentialAdminToken(profileID, credentialID, password)
 }

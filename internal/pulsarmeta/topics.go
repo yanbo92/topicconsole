@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsartopic"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsartopic"
 )
 
 type listedTopic struct {

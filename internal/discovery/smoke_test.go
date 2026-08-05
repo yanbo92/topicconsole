@@ -7,14 +7,14 @@ import (
 	"slices"
 	"testing"
 
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 func TestLocalPulsarDockerConnectorSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar integration tests")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar integration tests")
 	}
 
 	root := t.TempDir()
@@ -92,7 +92,7 @@ func TestLocalPulsarDockerConnectorSmoke(t *testing.T) {
 	if err != nil {
 		t.Fatalf("authenticated ListTopics() error = %v", err)
 	}
-	if !slices.Contains(topics, "persistent://public/default/pulsardesk-demo") {
+	if !slices.Contains(topics, "persistent://public/default/topicconsole-demo") {
 		t.Fatalf("seeded demo topic missing from %v", topics)
 	}
 }

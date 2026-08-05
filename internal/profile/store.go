@@ -8,8 +8,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/config"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/config"
 )
 
 type storeData struct {

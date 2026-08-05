@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 func TestListTopicsMapsAndSortsTopicNames(t *testing.T) {

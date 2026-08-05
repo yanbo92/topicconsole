@@ -3,7 +3,7 @@ package pulsarauth
 import (
 	"testing"
 
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 func TestStaticTokenAllowsNoAuth(t *testing.T) {

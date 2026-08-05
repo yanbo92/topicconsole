@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 type Subscription struct {

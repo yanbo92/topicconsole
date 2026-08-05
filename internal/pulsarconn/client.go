@@ -13,7 +13,7 @@ import (
 
 const DefaultServiceURL = "pulsar://localhost:6650"
 
-const DefaultProbeTopic = "persistent://public/default/pulsardesk-connection-probe"
+const DefaultProbeTopic = "persistent://public/default/topicconsole-connection-probe"
 
 type Config struct {
 	ServiceURL        string
@@ -128,10 +128,10 @@ func (l *captureLogger) record(level, msg string) {
 	l.mu.Unlock()
 }
 
-func (l *captureLogger) SubLogger(_ pulsarlog.Fields) pulsarlog.Logger { return l }
-func (l *captureLogger) WithFields(_ pulsarlog.Fields) pulsarlog.Entry { return l }
+func (l *captureLogger) SubLogger(_ pulsarlog.Fields) pulsarlog.Logger     { return l }
+func (l *captureLogger) WithFields(_ pulsarlog.Fields) pulsarlog.Entry     { return l }
 func (l *captureLogger) WithField(_ string, _ interface{}) pulsarlog.Entry { return l }
-func (l *captureLogger) WithError(_ error) pulsarlog.Entry { return l }
+func (l *captureLogger) WithError(_ error) pulsarlog.Entry                 { return l }
 
 func (l *captureLogger) Debug(args ...interface{})         { l.record("DEBUG", fmt.Sprint(args...)) }
 func (l *captureLogger) Info(args ...interface{})          { l.record("INFO", fmt.Sprint(args...)) }

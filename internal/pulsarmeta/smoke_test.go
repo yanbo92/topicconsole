@@ -9,17 +9,17 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
 )
 
 func TestLocalPulsarMetaSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar metadata integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar metadata integration test")
 	}
 
-	adminURL := os.Getenv("PULSARDESK_PULSAR_ADMIN_URL")
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	adminURL := os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 	client := pulsaradmin.NewClientWithToken(adminURL, authToken)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -40,15 +40,15 @@ func TestLocalPulsarMetaSmoke(t *testing.T) {
 }
 
 func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar metadata integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar metadata integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -58,7 +58,7 @@ func TestLocalPulsarSubscriptionsSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	subscriptionName := fmt.Sprintf("codex-sub-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)

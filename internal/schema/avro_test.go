@@ -149,7 +149,7 @@ func TestCodecDecodeValueIncludesTrailingBytesOnlyInDetail(t *testing.T) {
 	if display != `{"body":"hello","id":42}` {
 		t.Fatalf("DecodeValue() display = %q", display)
 	}
-	wantDetail := `{"_pulsardesk":{"avroTrailingBytes":{"base64":"dGFpbA==","length":4,"utf8":"tail"}},"body":"hello","id":42}`
+	wantDetail := `{"_topicconsole":{"avroTrailingBytes":{"base64":"dGFpbA==","length":4,"utf8":"tail"}},"body":"hello","id":42}`
 	if detail != wantDetail {
 		t.Fatalf("DecodeValue() detail = %q, want %q", detail, wantDetail)
 	}

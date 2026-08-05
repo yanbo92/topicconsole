@@ -502,14 +502,14 @@ func attachTrailingBytes(decoded any, tail []byte) any {
 	}
 
 	if obj, ok := decoded.(map[string]any); ok {
-		obj["_pulsardesk"] = map[string]any{
+		obj["_topicconsole"] = map[string]any{
 			"avroTrailingBytes": meta,
 		}
 		return obj
 	}
 
 	return map[string]any{
-		"_pulsardesk": map[string]any{
+		"_topicconsole": map[string]any{
 			"avroTrailingBytes": meta,
 		},
 		"value": decoded,

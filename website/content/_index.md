@@ -3,14 +3,14 @@ title: Lightweight Apache Pulsar desktop client
 description: Inspect, search, and manage Apache Pulsar from a lightweight cross-platform desktop app with observer mode and direct broker connectivity.
 layout: hextra-home
 images:
-  - images/pulsardesk-social-card.en.png
+  - images/topicconsole-social-card.en.png
 locale: en_US
 ---
 
-{{< pulsardesk/hero-container
-  image="images/pulsardesk-window.en.png"
-  darkImage="images/pulsardesk-window.en.dark.png"
-  imageTitle="PulsarDesk browsing topics and inspecting Pulsar messages"
+{{< topicconsole/hero-container
+  image="images/topicconsole-window.en.png"
+  darkImage="images/topicconsole-window.en.dark.png"
+  imageTitle="TopicConsole browsing topics and inspecting Pulsar messages"
   class="hero-stage"
 >}}
 
@@ -29,15 +29,15 @@ locale: en_US
 </div>
 
 <div class="hero-actions centered-actions">
-  {{< hextra/hero-button text="Download PulsarDesk" link="https://github.com/yanbo92/pulsardesk/releases" >}}
-  <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk">View source on GitHub</a>
+  {{< hextra/hero-button text="Download TopicConsole" link="https://github.com/yanbo92/topicconsole/releases" >}}
+  <a class="secondary-button" href="https://github.com/yanbo92/topicconsole">View source on GitHub</a>
 </div>
 
 <p class="hero-note">Free · Open source · macOS · Windows · Linux · No companion server</p>
 
-{{< /pulsardesk/hero-container >}}
+{{< /topicconsole/hero-container >}}
 
-<div class="proof-strip" aria-label="PulsarDesk product principles">
+<div class="proof-strip" aria-label="TopicConsole product principles">
   <span><strong>Direct</strong> broker and admin connections</span>
   <span><strong>Local</strong> credentials stay on your machine</span>
   <span><strong>Lightweight</strong> no Docker or JVM required</span>
@@ -118,7 +118,7 @@ locale: en_US
   </div>
   <div class="boundary-points">
     <article><strong>01</strong><h3>Bring your endpoints</h3><p>Use the Pulsar service and admin URLs you already operate.</p></article>
-    <article><strong>02</strong><h3>Keep credentials local</h3><p>No hosted control plane or PulsarDesk account sits in the middle.</p></article>
+    <article><strong>02</strong><h3>Keep credentials local</h3><p>No hosted control plane or TopicConsole account sits in the middle.</p></article>
     <article><strong>03</strong><h3>Start in read mode</h3><p>Observe first; producing and administration remain explicit actions.</p></article>
   </div>
 </section>
@@ -128,13 +128,13 @@ locale: en_US
   <h2 id="download-heading">Put a clear window on your Pulsar cluster.</h2>
   <p>Download current builds for Apple Silicon and Intel macOS, Windows amd64, and Linux amd64. Source and issue tracking stay public under AGPL-3.0.</p>
   <div class="hero-actions centered-actions">
-    {{< hextra/hero-button text="Open GitHub Releases" link="https://github.com/yanbo92/pulsardesk/releases" >}}
-    <a class="secondary-button" href="https://github.com/yanbo92/pulsardesk/issues">Feedback and issues</a>
+    {{< hextra/hero-button text="Open GitHub Releases" link="https://github.com/yanbo92/topicconsole/releases" >}}
+    <a class="secondary-button" href="https://github.com/yanbo92/topicconsole/issues">Feedback and issues</a>
   </div>
   <nav class="project-links" aria-label="Project links">
-    <a href="https://github.com/yanbo92/pulsardesk">Source</a>
-    <a href="https://github.com/yanbo92/pulsardesk/releases">Releases</a>
-    <a href="https://github.com/yanbo92/pulsardesk/issues">Issues</a>
-    <a href="https://github.com/yanbo92/pulsardesk/blob/main/LICENSE">AGPL-3.0</a>
+    <a href="https://github.com/yanbo92/topicconsole">Source</a>
+    <a href="https://github.com/yanbo92/topicconsole/releases">Releases</a>
+    <a href="https://github.com/yanbo92/topicconsole/issues">Issues</a>
+    <a href="https://github.com/yanbo92/topicconsole/blob/main/LICENSE">AGPL-3.0</a>
   </nav>
 </section>

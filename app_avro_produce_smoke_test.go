@@ -10,11 +10,11 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsarconn"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const appProduceSmokeAvroSchema = `{
@@ -27,16 +27,16 @@ const appProduceSmokeAvroSchema = `{
 }`
 
 func TestLocalPulsarAppAvroProduceSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar app Avro produce integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar app Avro produce integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
-	adminURL := os.Getenv("PULSARDESK_PULSAR_ADMIN_URL")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
+	adminURL := os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL")
 	if adminURL == "" {
 		adminURL = "http://localhost:18081"
 	}

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/shlex"
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 type localRunner struct {

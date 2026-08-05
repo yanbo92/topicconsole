@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 const StaticTokenMode = profile.AuthModeToken

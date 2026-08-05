@@ -260,7 +260,7 @@ export function ConsumeDialog({
                   </>
                 ) : (
                   <>
-                    <p>{t('PulsarDesk could not confirm whether "{name}" already exists.').replace('{name}', pendingWarning?.subscriptionName ?? '')}</p>
+                    <p>{t('TopicConsole could not confirm whether "{name}" already exists.').replace('{name}', pendingWarning?.subscriptionName ?? '')}</p>
                     <p>{t('If it does, starting from a publish time will move that subscription cursor.')}</p>
                   </>
                 )}

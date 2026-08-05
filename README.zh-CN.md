@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="build/appicon.png" width="128" height="128" alt="PulsarDesk 图标" />
+  <img src="build/appicon.png" width="128" height="128" alt="TopicConsole 图标" />
 
-  # PulsarDesk
+  # TopicConsole
 
   **一个跨平台的 Apache Pulsar® 桌面客户端。**
   为追求清晰、而非繁杂的开发者而生。
 
-  <a href="https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml"><img src="https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml/badge.svg" alt="构建" /></a>
-  <a href="https://github.com/yanbo92/pulsardesk/releases"><img src="https://img.shields.io/github/v/release/yanbo92/pulsardesk?include_prereleases" alt="发布" /></a>
+  <a href="https://github.com/yanbo92/topicconsole/actions/workflows/build.yml"><img src="https://github.com/yanbo92/topicconsole/actions/workflows/build.yml/badge.svg" alt="构建" /></a>
+  <a href="https://github.com/yanbo92/topicconsole/releases"><img src="https://img.shields.io/github/v/release/yanbo92/topicconsole?include_prereleases" alt="发布" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--v3-blue" alt="许可证：AGPLv3" /></a>
   <img src="https://img.shields.io/badge/平台-macOS%20%7C%20Windows%20%7C%20Linux-blue" alt="平台" />
-  <img src="https://img.shields.io/github/downloads/yanbo92/pulsardesk/total?color=blue" alt="下载量" />
+  <img src="https://img.shields.io/github/downloads/yanbo92/topicconsole/total?color=blue" alt="下载量" />
   <img src="https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/Wails-v2-00b395" alt="Wails" />
@@ -20,12 +20,12 @@
 
 ---
 
-> **当前状态：** PulsarDesk 处于 `v0.1.x` 阶段——项目早期，正在积极开发中。
+> **当前状态：** TopicConsole 处于 `v0.1.x` 阶段——项目早期，正在积极开发中。
 > 在 `1.0` 之前，接口与界面都可能调整。欢迎反馈与提交 bug。
 
 ## 目录
 
-- [为什么选择 PulsarDesk？](#为什么选择-pulsardesk)
+- [为什么选择 TopicConsole？](#为什么选择-topicconsole)
 - [功能特性](#功能特性)
 - [界面截图](#界面截图)
 - [安装](#安装)
@@ -37,13 +37,13 @@
 - [参与贡献](#参与贡献)
 - [许可证](#许可证)
 
-## 为什么选择 PulsarDesk？
+## 为什么选择 TopicConsole？
 
-大多数流数据 GUI 又重、又慢，还往往需要先跑一个服务。PulsarDesk 是一个
+大多数流数据 GUI 又重、又慢，还往往需要先跑一个服务。TopicConsole 是一个
 **自包含的单文件二进制（约 15 MB）**，直连你的 Pulsar broker——无需 Docker、
 无需 JVM、无需云账号。
 
-|  | PulsarDesk | 常见的同类工具 |
+|  | TopicConsole | 常见的同类工具 |
 |---|---|---|
 | 安装体积 | 约 15 MB 单文件 | 200–500 MB + JVM / Docker |
 | 启动速度 | 即开即用 | 5–30 秒 |
@@ -86,24 +86,24 @@
 
 ## 界面截图
 
-![PulsarDesk 从本地演示主题观察消息](website/assets/images/pulsardesk-window.zh-cn.png)
+![TopicConsole 从本地演示主题观察消息](website/assets/images/topicconsole-window.zh-cn.png)
 
 ## 安装
 
-从 [Releases](https://github.com/yanbo92/pulsardesk/releases) 页面下载最新构建。
+从 [Releases](https://github.com/yanbo92/topicconsole/releases) 页面下载最新构建。
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
-| macOS（Apple Silicon） | `pulsardesk-darwin-arm64.zip` | 将 `PulsarDesk.app` 拖入**应用程序** |
-| macOS（Intel） | `pulsardesk-darwin-amd64.zip` | 将 `PulsarDesk.app` 拖入**应用程序** |
-| Windows | `pulsardesk-amd64-installer.exe` | 需要 WebView2（Windows 11 已预装） |
-| Linux | `pulsardesk-linux-amd64.tar.gz` | 见下方 Linux 说明 |
+| macOS（Apple Silicon） | `topicconsole-darwin-arm64.zip` | 将 `TopicConsole.app` 拖入**应用程序** |
+| macOS（Intel） | `topicconsole-darwin-amd64.zip` | 将 `TopicConsole.app` 拖入**应用程序** |
+| Windows | `topicconsole-amd64-installer.exe` | 需要 WebView2（Windows 11 已预装） |
+| Linux | `topicconsole-linux-amd64.tar.gz` | 见下方 Linux 说明 |
 
 **macOS 首次启动：** 若被 Gatekeeper 拦截，右键点击应用 → _打开_。
-若提示 _"PulsarDesk.app 已损坏，无法打开"_，清除隔离属性即可：
+若提示 _"TopicConsole.app 已损坏，无法打开"_，清除隔离属性即可：
 
 ```bash
-xattr -cr /path/to/PulsarDesk.app
+xattr -cr /path/to/TopicConsole.app
 ```
 
 **发布版 Linux 运行时依赖：**
@@ -117,7 +117,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 
 ## 快速上手
 
-1. 启动 PulsarDesk——主窗口打开时侧边栏为空。
+1. 启动 TopicConsole——主窗口打开时侧边栏为空。
 2. 按 <kbd>⌘,</kbd>（macOS）或 <kbd>Ctrl+,</kbd>（Windows/Linux）打开**设置**。
 3. 点击**添加 Broker**，填入 Pulsar service / admin URL，然后点**测试连接**。
 4. 保存并关闭设置——配置会出现在顶栏。
@@ -135,9 +135,9 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 
 | 文件 | 位置 |
 |---|---|
-| `.pulsardesk.json` | 若当前工作目录下已存在该文件则用它；否则使用 `$HOME/.pulsardesk.json` |
+| `.topicconsole.json` | 若当前工作目录下已存在该文件则用它；否则使用 `$HOME/.topicconsole.json` |
 
-`.pulsardesk.json` 以**明文**存储 Pulsar broker URL、连接元数据、topic 分组、
+`.topicconsole.json` 以**明文**存储 Pulsar broker URL、连接元数据、topic 分组、
 置顶 topic 以及 Pulsar bearer token。你可以随意备份或查看——但请注意：
 任何能读到该文件的人，也就能读到你的 token。
 
@@ -158,8 +158,8 @@ go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 
 ```bash
 # 2. 克隆并运行
-git clone https://github.com/yanbo92/pulsardesk.git
-cd pulsardesk
+git clone https://github.com/yanbo92/topicconsole.git
+cd topicconsole
 
 make dev        # 开发模式，带热重载（等价于：wails dev）
 make build      # 为当前平台做生产构建
@@ -177,7 +177,7 @@ make build-linux     # Linux amd64
 ```
 
 Windows 可执行文件和 NSIS 安装包只通过
-[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml)
+[GitHub Actions](https://github.com/yanbo92/topicconsole/actions/workflows/build.yml)
 构建。可以手动运行 workflow 选择目标，或推送 `v*` tag 构建完整发布矩阵。
 
 产物输出到 `build/bin/`。运行 `make help` 查看全部目标；了解各模块如何协作请看
@@ -230,7 +230,7 @@ make verify
 
 ## 许可证
 
-PulsarDesk 基于 **GNU Affero General Public License v3.0**（[AGPLv3](./LICENSE)）授权。
+TopicConsole 基于 **GNU Affero General Public License v3.0**（[AGPLv3](./LICENSE)）授权。
 
 本项目衍生自 [kafkalet](https://github.com/sneiko/kafkalet)，后者采用 MIT 许可证。
 源自 kafkalet 的代码与文档仍保持 MIT 许可；完整的归属声明与第三方许可证文本请见
@@ -238,5 +238,5 @@ PulsarDesk 基于 **GNU Affero General Public License v3.0**（[AGPLv3](./LICENS
 
 ---
 
-<sub>Apache Pulsar® 是 Apache 软件基金会的注册商标。PulsarDesk 是一个独立项目，
+<sub>Apache Pulsar® 是 Apache 软件基金会的注册商标。TopicConsole 是一个独立项目，
 与 ASF 无隶属关系，也未获得其认可或背书。</sub>

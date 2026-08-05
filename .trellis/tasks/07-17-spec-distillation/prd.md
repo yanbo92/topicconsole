@@ -45,7 +45,7 @@ deliverable; they should not be tracked twice.
      logger yet, say so honestly rather than invent rules).
    - `quality-guidelines.md` — idioms: explicit context deadlines, goroutine ownership/shutdown,
      cache rebuild-from-source, derived `wailsjs` output (cross-ref `reliability-guidelines.md`).
-3. **database-guidelines** — this is a desktop app persisting JSON in `.pulsardesk.json`
+3. **database-guidelines** — this is a desktop app persisting JSON in `.topicconsole.json`
    (`internal/profile`, `internal/config`); there is **no SQL database**. Per scenario 2
    ("不要填满所有模板：错误模板比空模板危害更大"), do NOT fabricate DB rules. Either replace this
    file with a "persistence/local-storage" guideline grounded in the JSON profile model, or drop

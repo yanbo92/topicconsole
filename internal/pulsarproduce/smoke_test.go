@@ -8,21 +8,21 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
 )
 
 func TestLocalPulsarProduceSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar produce integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar produce integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -32,7 +32,7 @@ func TestLocalPulsarProduceSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	payload := fmt.Sprintf("codex-pulsar-produce-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 // SubscriptionExists reports whether a subscription exists on the exact topic.

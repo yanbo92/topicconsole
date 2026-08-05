@@ -5,7 +5,7 @@
 ## Runtime Location and Precedence
 
 - Connector source files use native HCL2 syntax and the `.hcl` extension.
-- The runtime directory is `<connDir>/connectors/`, next to the active `.pulsardesk.json`.
+- The runtime directory is `<connDir>/connectors/`, next to the active `.topicconsole.json`.
 - Bundled connectors live under `internal/discovery/connectors/` and are embedded in the binary.
 - `EnsureSeeded` writes a bundled connector only when its exact filename is missing. Existing user edits are never overwritten.
 - `LoadConnectors` loads valid on-disk `.hcl` files first and uses a bundled connector only when its ID is missing from disk.
@@ -55,7 +55,7 @@ Shell `${...}` sequences inside HCL templates must be escaped as `$${...}` so HC
 - Profile output: name, Pulsar service/admin URLs, auth, token, credentials
 - Schema mapping: source state field, filename regex, and Go-regexp replacement pattern such as `$1`
 
-PulsarDesk continues to own command execution, parsing semantics, secret redaction, schema validation/storage, profile persistence, and refresh scopes. HCL supplies structure, diagnostics, and expression evaluation; it is not an executable plugin runtime.
+TopicConsole continues to own command execution, parsing semantics, secret redaction, schema validation/storage, profile persistence, and refresh scopes. HCL supplies structure, diagnostics, and expression evaluation; it is not an executable plugin runtime.
 
 The `local` runtime splits one executable plus arguments with `google/shlex` and
 runs it directly with `os/exec`. It does not invoke a host shell and therefore

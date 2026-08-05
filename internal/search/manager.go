@@ -6,8 +6,8 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 // Manager owns all active search sessions and handles their lifecycle.

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 // failOnStats is a shared default branch for the count-only tests: it fails the

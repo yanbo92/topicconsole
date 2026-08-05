@@ -1,4 +1,4 @@
-module pulsardesk
+module github.com/yanbo92/topicconsole
 
 go 1.25.0
 

@@ -32,7 +32,7 @@ These notes pin the external Pulsar facts used by the migration plan.
 - Create topic: `bin/pulsar-admin topics create persistent://codex/default/smoke`
 - List topics: `bin/pulsar-admin topics list codex/default`
 
-`make pulsar-seed` creates `persistent://public/default/pulsardesk-demo` with
+`make pulsar-seed` creates `persistent://public/default/topicconsole-demo` with
 sample messages. It is idempotent and leaves the topic available for browsing
 in the desktop app.
 

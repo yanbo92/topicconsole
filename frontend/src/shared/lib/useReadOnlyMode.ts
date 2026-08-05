@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'read-only-mode'
-const CHANGE_EVENT = 'pulsardesk:read-only-mode-changed'
+const CHANGE_EVENT = 'topicconsole:read-only-mode-changed'
 
 function readReadOnlyMode(): boolean {
   return localStorage.getItem(STORAGE_KEY) !== 'false'

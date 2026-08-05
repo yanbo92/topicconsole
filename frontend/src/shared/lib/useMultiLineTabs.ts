@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'multi-line-tabs'
-const CHANGE_EVENT = 'pulsardesk:multi-line-tabs-changed'
+const CHANGE_EVENT = 'topicconsole:multi-line-tabs-changed'
 
 function readMultiLineTabs(): boolean {
   // Multi-line is the default; only an explicit 'false' turns it off.

@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"pulsardesk/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/apperr"
 )
 
 func TestStorePersistsCredentialTokensInConnectionsJSON(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	p, err := store.Create(Profile{
@@ -86,7 +86,7 @@ func TestStorePersistsCredentialTokensInConnectionsJSON(t *testing.T) {
 }
 
 func TestStoreReorderPersistsProfileOrder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	for _, p := range []Profile{
@@ -127,7 +127,7 @@ func TestStoreReorderPersistsProfileOrder(t *testing.T) {
 }
 
 func TestStoreReorderRejectsIncompleteOrder(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	for _, p := range []Profile{
@@ -150,7 +150,7 @@ func TestStoreReorderRejectsIncompleteOrder(t *testing.T) {
 }
 
 func TestStoreCreateRejectsDuplicateSuppliedID(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 	if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
 		t.Fatalf("Create() error = %v", err)
@@ -165,7 +165,7 @@ func TestStoreCreateRejectsDuplicateSuppliedID(t *testing.T) {
 }
 
 func TestStoreImportBatchPersistsAllProfiles(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	err := store.ImportBatch([]Profile{
@@ -200,7 +200,7 @@ func TestStoreImportBatchPersistsAllProfiles(t *testing.T) {
 }
 
 func TestStoreImportBatchEmptyIsNoOp(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 	if err := store.ImportBatch(nil); err != nil {
 		t.Fatalf("ImportBatch(nil) error = %v", err)
@@ -222,7 +222,7 @@ func TestStoreImportBatchRejectsInvalidIDsWithoutMutation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+			path := filepath.Join(t.TempDir(), ".topicconsole.json")
 			store := &Store{path: path}
 			if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
 				t.Fatalf("Create() error = %v", err)
@@ -241,11 +241,11 @@ func TestStoreImportBatchRejectsInvalidIDsWithoutMutation(t *testing.T) {
 
 func TestStoreImportBatchRollsBackMemoryOnSaveFailure(t *testing.T) {
 	tempDir := t.TempDir()
-	store := &Store{path: filepath.Join(tempDir, ".pulsardesk.json")}
+	store := &Store{path: filepath.Join(tempDir, ".topicconsole.json")}
 	if _, err := store.Create(Profile{ID: "conn-1", Name: "One"}); err != nil {
 		t.Fatalf("Create() error = %v", err)
 	}
-	store.path = filepath.Join(tempDir, "missing", ".pulsardesk.json")
+	store.path = filepath.Join(tempDir, "missing", ".topicconsole.json")
 
 	if err := store.ImportBatch([]Profile{{ID: "conn-2", Name: "Two"}}); err == nil {
 		t.Fatal("ImportBatch() error = nil, want save failure")

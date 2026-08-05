@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 type emittedEvent struct {

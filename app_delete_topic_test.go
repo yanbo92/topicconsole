@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 func TestDeleteTopicUsesPartitionedEndpointForPartitionedTopic(t *testing.T) {

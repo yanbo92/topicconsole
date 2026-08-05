@@ -1,5 +1,5 @@
-PulsarDesk
-Copyright (C) 2025 PulsarDesk <https://github.com/yanbo92/pulsardesk>
+TopicConsole
+Copyright (C) 2025 TopicConsole <https://github.com/yanbo92/topicconsole>
 
 This program is free software: you can redistribute it and/or modify it under
 the terms of the GNU Affero General Public License as published by the Free
@@ -41,11 +41,11 @@ applies to the kafkalet and Hextra portions.
 This repository also includes project workflow scaffolding and generated files
 from Trellis:
 
-    @mindfoldhq/trellis 0.6.7
-    @mindfoldhq/trellis-core 0.6.7
+    @mindfoldhq/trellis 0.6.12
+    @mindfoldhq/trellis-core 0.6.12
     Author: Mindfold LLC
     https://github.com/mindfold-ai/trellis
-    Upstream tag: v0.6.7
+    Upstream tag: v0.6.12
 
 Both Trellis packages are licensed under the GNU Affero General Public License,
 version 3 only (AGPL-3.0-only). The full GNU Affero General Public License

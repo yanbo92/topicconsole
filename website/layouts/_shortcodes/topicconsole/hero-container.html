@@ -4,11 +4,11 @@
 {{- $imageTitle := .Get "imageTitle" -}}
 {{- $lightSource := resources.Get $imagePath -}}
 {{- if not $lightSource -}}
-  {{- errorf "PulsarDesk hero image not found: %s" $imagePath -}}
+  {{- errorf "TopicConsole hero image not found: %s" $imagePath -}}
 {{- end -}}
 {{- $darkSource := resources.Get $darkImagePath -}}
 {{- if not $darkSource -}}
-  {{- errorf "PulsarDesk dark hero image not found: %s" $darkImagePath -}}
+  {{- errorf "TopicConsole dark hero image not found: %s" $darkImagePath -}}
 {{- end -}}
 {{- $lightLarge := $lightSource.Resize "2560x png" -}}
 {{- $lightMedium := $lightSource.Resize "1280x png" -}}

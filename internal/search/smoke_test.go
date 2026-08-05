@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/hamba/avro/v2"
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/pulsaradmin"
-	"pulsardesk/internal/pulsarconn"
-	"pulsardesk/internal/pulsarproduce"
-	pdschema "pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/pulsarproduce"
+	pdschema "github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const searchSmokeAvroSchema = `{
@@ -27,15 +27,15 @@ const searchSmokeAvroSchema = `{
 }`
 
 func TestLocalPulsarSearchSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -45,7 +45,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	target := fmt.Sprintf("codex-pulsar-search-target-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
@@ -98,7 +98,7 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 		ID: "search-smoke",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
-			AdminURL:   os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"),
+			AdminURL:   os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"),
 		},
 	}
 	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{
@@ -133,15 +133,15 @@ func TestLocalPulsarSearchSmoke(t *testing.T) {
 }
 
 func TestLocalPulsarSearchAvroDecodeSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -152,7 +152,7 @@ func TestLocalPulsarSearchAvroDecodeSmoke(t *testing.T) {
 	schemaPath := writeSearchSmokeAvroSchema(t)
 	payload := encodeSearchSmokeAvroPayload(t, map[string]any{"id": int64(202), "body": "decoded-search"})
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
@@ -179,7 +179,7 @@ func TestLocalPulsarSearchAvroDecodeSmoke(t *testing.T) {
 		ID: "search-avro-smoke",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
-			AdminURL:   os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"),
+			AdminURL:   os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"),
 		},
 	}
 	sessionID, err := manager.StartSearch(b, authToken, SearchRequest{
@@ -204,15 +204,15 @@ func TestLocalPulsarSearchAvroDecodeSmoke(t *testing.T) {
 }
 
 func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run local Pulsar search integration test")
 	}
 
-	serviceURL := os.Getenv("PULSARDESK_PULSAR_URL")
+	serviceURL := os.Getenv("TOPICCONSOLE_PULSAR_URL")
 	if serviceURL == "" {
 		serviceURL = pulsarconn.DefaultServiceURL
 	}
-	authToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	authToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -222,7 +222,7 @@ func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
 	topic := "persistent://codex/default/" + topicName
 	target := fmt.Sprintf("json-filter-target-%d", runID)
 
-	admin := pulsaradmin.NewClientWithToken(os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"), authToken)
+	admin := pulsaradmin.NewClientWithToken(os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"), authToken)
 	defer func() {
 		if err := admin.DeleteTopic(context.Background(), "codex", "default", topicName); err != nil {
 			t.Logf("delete topic %s: %v", topicName, err)
@@ -248,7 +248,7 @@ func TestLocalPulsarSearchJSONValueModesSmoke(t *testing.T) {
 		ID: "search-json-smoke",
 		Pulsar: profile.PulsarConfig{
 			ServiceURL: serviceURL,
-			AdminURL:   os.Getenv("PULSARDESK_PULSAR_ADMIN_URL"),
+			AdminURL:   os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL"),
 		},
 	}
 

@@ -45,7 +45,7 @@ type PendingAction =
   | { type: 'restore' }
 
 const VALIDATION_DELAY_MS = 450
-const MARKER_OWNER = 'pulsardesk-connector-validation'
+const MARKER_OWNER = 'topicconsole-connector-validation'
 
 export function ConnectorSourceDialog({ open, onOpenChange }: Props) {
   const { t } = useI18n()

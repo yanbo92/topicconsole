@@ -14,8 +14,8 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/apache/pulsar-client-go/pulsar"
 	"github.com/jmespath/go-jmespath"
-	"pulsardesk/internal/pulsarconn"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const progressInterval = 1000

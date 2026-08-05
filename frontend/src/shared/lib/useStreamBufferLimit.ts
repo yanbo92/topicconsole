@@ -5,7 +5,7 @@ export const MIN_STREAM_BUFFER_LIMIT = 100
 export const MAX_STREAM_BUFFER_LIMIT = 10_000
 
 const STORAGE_KEY = 'stream-buffer-limit'
-const CHANGE_EVENT = 'pulsardesk:stream-buffer-limit-changed'
+const CHANGE_EVENT = 'topicconsole:stream-buffer-limit-changed'
 
 export function normalizeStreamBufferLimit(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_STREAM_BUFFER_LIMIT

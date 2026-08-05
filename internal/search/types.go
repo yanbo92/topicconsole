@@ -3,7 +3,7 @@ package search
 import (
 	"time"
 
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 // SearchRequest describes what and how to search in a Pulsar topic.

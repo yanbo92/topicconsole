@@ -8,7 +8,7 @@ import (
 )
 
 func TestStoreCustomTenantAddDedupesAndPersists(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	p, err := store.Create(Profile{ID: "c1", Name: "Local"})
@@ -51,7 +51,7 @@ func TestStoreCustomTenantAddDedupesAndPersists(t *testing.T) {
 }
 
 func TestStoreCustomTenantRemove(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	p, err := store.Create(Profile{ID: "c1", Name: "Local"})
@@ -91,7 +91,7 @@ func TestStoreCustomTenantRemove(t *testing.T) {
 }
 
 func TestStoreCustomNamespaceAddRemovePersists(t *testing.T) {
-	path := filepath.Join(t.TempDir(), ".pulsardesk.json")
+	path := filepath.Join(t.TempDir(), ".topicconsole.json")
 	store := &Store{path: path}
 
 	p, err := store.Create(Profile{ID: "c1", Name: "Local"})

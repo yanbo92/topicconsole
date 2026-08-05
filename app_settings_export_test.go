@@ -15,7 +15,7 @@ func TestExportSettingsCancellationReturnsCancelledWithoutWrite(t *testing.T) {
 	result, err := app.exportSettings(
 		false,
 		func(_ context.Context, options runtime.SaveDialogOptions) (string, error) {
-			if options.DefaultFilename != "pulsardesk-backup.json" {
+			if options.DefaultFilename != "topicconsole-backup.json" {
 				t.Fatalf("default filename = %q", options.DefaultFilename)
 			}
 			return "", nil

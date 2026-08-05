@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 func TestRestoreCertificatesUsesGeneratedPrivatePathsForHostileIDs(t *testing.T) {

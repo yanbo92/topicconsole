@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "PulsarDesk",
+      "name": "TopicConsole",
       "type": "node-terminal",
       "request": "launch",
       "command": "wails dev",

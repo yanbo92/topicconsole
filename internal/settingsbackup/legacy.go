@@ -7,8 +7,8 @@ import (
 	"io"
 	"strings"
 
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 // Document is the legacy settings backup envelope.

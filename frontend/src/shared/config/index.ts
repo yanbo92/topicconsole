@@ -1,1 +1,1 @@
-export const APP_NAME = 'PulsarDesk'
+export const APP_NAME = 'TopicConsole'

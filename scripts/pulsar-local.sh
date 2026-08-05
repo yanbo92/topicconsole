@@ -9,10 +9,10 @@ TENANT="${PULSAR_TENANT:-codex}"
 NAMESPACE="${PULSAR_NAMESPACE:-default}"
 TOPIC_NAME="${PULSAR_TOPIC:-smoke}"
 TOPIC="persistent://$TENANT/$NAMESPACE/$TOPIC_NAME"
-DEMO_TOPIC="persistent://public/default/pulsardesk-demo"
+DEMO_TOPIC="persistent://public/default/topicconsole-demo"
 
 compose() {
-  docker compose -p pulsardesk -f "$COMPOSE_FILE" "$@"
+  docker compose -p topicconsole -f "$COMPOSE_FILE" "$@"
 }
 
 exec_pulsar() {
@@ -110,7 +110,7 @@ seed() {
 
   exec_pulsar bin/pulsar-admin topics create "$DEMO_TOPIC"
   for sequence in 1 2 3; do
-    payload="{\"event\":\"pulsardesk-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
+    payload="{\"event\":\"topicconsole-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
     exec_pulsar bin/pulsar-client produce "$DEMO_TOPIC" -m "$payload" -n 1 >/dev/null
   done
 

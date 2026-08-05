@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 func TestSubscriptionExistsOnNonPartitionedTopic(t *testing.T) {

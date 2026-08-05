@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 const certificateDirectoryPattern = "import-*"

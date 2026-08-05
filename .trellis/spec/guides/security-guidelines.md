@@ -2,14 +2,14 @@
 
 ## Secret Handling
 
-- Pulsar client bearer tokens and optional separate Pulsar admin bearer tokens are stored in plaintext in `.pulsardesk.json`.
-- The app uses `./.pulsardesk.json` when it already exists in the current working directory, then checks for `.pulsardesk.json` beside the executable, then falls back to `$HOME/.pulsardesk.json`.
+- Pulsar client bearer tokens and optional separate Pulsar admin bearer tokens are stored in plaintext in `.topicconsole.json`.
+- The app uses `./.topicconsole.json` when it already exists in the current working directory, then checks for `.topicconsole.json` beside the executable, then falls back to `$HOME/.topicconsole.json`.
 
 ## Pulsar Authentication
 
 - The first supported Pulsar auth modes are no-auth and static bearer token.
-- Static client tokens are stored as named credentials with `auth.mode: "TOKEN"` and `token` in `.pulsardesk.json`.
-- A named credential may use the same token for admin APIs, no admin auth, or a separate static admin bearer token stored as `adminToken` in `.pulsardesk.json`.
+- Static client tokens are stored as named credentials with `auth.mode: "TOKEN"` and `token` in `.topicconsole.json`.
+- A named credential may use the same token for admin APIs, no admin auth, or a separate static admin bearer token stored as `adminToken` in `.topicconsole.json`.
 - Discovery connectors may read Pulsar tokens from remote environments and save them through the same plaintext profile and credential fields after user confirmation.
 - Discovery connectors may also run direct local commands after explicit user
   action. Local execution must not invoke a host shell implicitly, and connector

@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const appTestSchema = `{
@@ -69,7 +69,7 @@ func TestResolveReadableAvroSchemaPathSupportsPathRelativeToConfigJSON(t *testin
 	wd := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Chdir(wd)
-	if err := os.WriteFile(filepath.Join(wd, ".pulsardesk.json"), []byte("{}"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(wd, ".topicconsole.json"), []byte("{}"), 0o600); err != nil {
 		t.Fatalf("WriteFile() config error = %v", err)
 	}
 
@@ -96,8 +96,8 @@ func TestResolveReadableAvroSchemaPathSupportsPathRelativeToConfigJSON(t *testin
 
 func TestResolveRelativeAvroSchemaPathFallsBackToExecutableDirectory(t *testing.T) {
 	root := t.TempDir()
-	configPath := filepath.Join(root, "config", ".pulsardesk.json")
-	executablePath := filepath.Join(root, "app", "pulsardesk.exe")
+	configPath := filepath.Join(root, "config", ".topicconsole.json")
+	executablePath := filepath.Join(root, "app", "topicconsole.exe")
 	schemaPath := filepath.Join(root, "app", "schemas", "message.avsc")
 	writeAppTestSchemaAt(t, schemaPath)
 
@@ -112,8 +112,8 @@ func TestResolveRelativeAvroSchemaPathFallsBackToExecutableDirectory(t *testing.
 
 func TestRelativeAvroSchemaPickerPathPrefersConfigDirectory(t *testing.T) {
 	root := t.TempDir()
-	configPath := filepath.Join(root, ".pulsardesk.json")
-	executablePath := filepath.Join(root, "bin", "pulsardesk.exe")
+	configPath := filepath.Join(root, ".topicconsole.json")
+	executablePath := filepath.Join(root, "bin", "topicconsole.exe")
 	selectedPath := filepath.Join(root, "schemas", "message.avro")
 
 	got := relativeAvroSchemaPickerPath(selectedPath, configPath, executablePath)
@@ -125,8 +125,8 @@ func TestRelativeAvroSchemaPickerPathPrefersConfigDirectory(t *testing.T) {
 
 func TestRelativeAvroSchemaPickerPathFallsBackToExecutableDirectory(t *testing.T) {
 	root := t.TempDir()
-	configPath := filepath.Join(root, "config", ".pulsardesk.json")
-	executablePath := filepath.Join(root, "app", "pulsardesk.exe")
+	configPath := filepath.Join(root, "config", ".topicconsole.json")
+	executablePath := filepath.Join(root, "app", "topicconsole.exe")
 	selectedPath := filepath.Join(root, "app", "schemas", "message.avro")
 
 	got := relativeAvroSchemaPickerPath(selectedPath, configPath, executablePath)
@@ -139,8 +139,8 @@ func TestRelativeAvroSchemaPickerPathFallsBackToExecutableDirectory(t *testing.T
 func TestRelativeAvroSchemaPickerPathKeepsExternalAbsolutePath(t *testing.T) {
 	root := t.TempDir()
 	other := t.TempDir()
-	configPath := filepath.Join(root, ".pulsardesk.json")
-	executablePath := filepath.Join(root, "pulsardesk.exe")
+	configPath := filepath.Join(root, ".topicconsole.json")
+	executablePath := filepath.Join(root, "topicconsole.exe")
 	selectedPath := filepath.Join(other, "schema.avsc")
 
 	got := relativeAvroSchemaPickerPath(selectedPath, configPath, executablePath)

@@ -1,6 +1,6 @@
-# Contributing to PulsarDesk
+# Contributing to TopicConsole
 
-Thanks for helping improve PulsarDesk. The project is still evolving, so
+Thanks for helping improve TopicConsole. The project is still evolving, so
 focused changes and small, reproducible examples are especially useful.
 
 ## Before you start

@@ -74,7 +74,7 @@ export function AvroSchemasTab({
       <div className="min-h-0 flex-1 overflow-y-auto">
         {mappings.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-            {t('No schema mappings. Add topic patterns in .pulsardesk.json first.')}
+            {t('No schema mappings. Add topic patterns in .topicconsole.json first.')}
           </p>
         ) : (
           <div className="space-y-2">

@@ -9,15 +9,15 @@ TENANT="${PULSAR_TENANT:-codex}"
 NAMESPACE="${PULSAR_NAMESPACE:-default}"
 TOPIC_NAME="${PULSAR_TOPIC:-smoke}"
 TOPIC="persistent://$TENANT/$NAMESPACE/$TOPIC_NAME"
-DEMO_TOPIC="persistent://public/default/pulsardesk-demo"
-TOKEN_DIR="${PULSAR_TOKEN_DIR:-/tmp/pulsardesk-pulsar-token}"
+DEMO_TOPIC="persistent://public/default/topicconsole-demo"
+TOKEN_DIR="${PULSAR_TOKEN_DIR:-/tmp/topicconsole-pulsar-token}"
 TOKEN_FILE="$TOKEN_DIR/admin-token"
 SECRET_FILE="$TOKEN_DIR/secret.key"
 
 export PULSAR_TOKEN_DIR="$TOKEN_DIR"
 
 compose() {
-  docker compose -p pulsardesk-token -f "$COMPOSE_FILE" "$@"
+  docker compose -p topicconsole-token -f "$COMPOSE_FILE" "$@"
 }
 
 generate_token() {
@@ -133,7 +133,7 @@ seed() {
 
   exec_pulsar bin/pulsar-admin topics create "$DEMO_TOPIC"
   for sequence in 1 2 3; do
-    payload="{\"event\":\"pulsardesk-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
+    payload="{\"event\":\"topicconsole-demo\",\"sequence\":$sequence,\"status\":\"ready\"}"
     exec_pulsar bin/pulsar-client produce "$DEMO_TOPIC" -m "$payload" -n 1 >/dev/null
   done
 
@@ -193,7 +193,7 @@ Environment:
   PULSAR_TOPIC              Topic name, default smoke
   PULSAR_TOKEN_BROKER_PORT  Host broker port, default 16650
   PULSAR_TOKEN_ADMIN_PORT   Host admin port, default 18082
-  PULSAR_TOKEN_DIR          Token dir, default /tmp/pulsardesk-pulsar-token
+  PULSAR_TOKEN_DIR          Token dir, default /tmp/topicconsole-pulsar-token
 USAGE
     exit 2
     ;;

@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const (

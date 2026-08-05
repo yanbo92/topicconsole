@@ -1,6 +1,6 @@
 {
-  "name": "PulsarDesk",
-  "short_name": "PulsarDesk",
+  "name": "TopicConsole",
+  "short_name": "TopicConsole",
   "description": "A lightweight Apache Pulsar desktop client.",
   "start_url": "./",
   "display": "standalone",

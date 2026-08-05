@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/hamba/avro/v2"
-	pdschema "pulsardesk/internal/schema"
+	pdschema "github.com/yanbo92/topicconsole/internal/schema"
 )
 
 const searchTestSchema = `{

@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"pulsardesk/internal/broker"
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 const (

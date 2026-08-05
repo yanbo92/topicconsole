@@ -1,5 +1,5 @@
-baseURL: https://pulsardesk.vercel.app/
-title: PulsarDesk
+baseURL: https://topicconsole.vercel.app/
+title: TopicConsole
 enableRobotsTXT: true
 enableGitInfo: false
 hasCJKLanguage: true
@@ -30,16 +30,16 @@ languages:
     label: English
     locale: en
     weight: 1
-    title: PulsarDesk · Apache Pulsar Desktop Client
+    title: TopicConsole · Apache Pulsar Desktop Client
     params:
       description: Inspect, search, and manage Apache Pulsar from a lightweight cross-platform desktop app.
     menu:
       main:
         - name: Download
-          url: https://github.com/yanbo92/pulsardesk/releases
+          url: https://github.com/yanbo92/topicconsole/releases
           weight: 1
         - name: GitHub
-          url: https://github.com/yanbo92/pulsardesk
+          url: https://github.com/yanbo92/topicconsole
           weight: 2
           params:
             icon: github
@@ -55,16 +55,16 @@ languages:
     label: 简体中文
     locale: zh-CN
     weight: 2
-    title: PulsarDesk · Apache Pulsar 桌面客户端
+    title: TopicConsole · Apache Pulsar 桌面客户端
     params:
       description: 用轻量跨平台桌面应用检查、搜索并管理 Apache Pulsar。
     menu:
       main:
         - name: 下载
-          url: https://github.com/yanbo92/pulsardesk/releases
+          url: https://github.com/yanbo92/topicconsole/releases
           weight: 1
         - name: GitHub
-          url: https://github.com/yanbo92/pulsardesk
+          url: https://github.com/yanbo92/topicconsole
           weight: 2
           params:
             icon: github
@@ -81,7 +81,7 @@ params:
   description: A lightweight cross-platform Apache Pulsar desktop client.
   defaultLanguage: en
   images:
-    - images/pulsardesk-social-card.en.png
+    - images/topicconsole-social-card.en.png
   externalLinkDecoration: true
   navbar:
     displayTitle: false
@@ -105,11 +105,11 @@ params:
   page:
     width: wide
   project:
-    name: PulsarDesk
-    githubURL: https://github.com/yanbo92/pulsardesk
-    releasesURL: https://github.com/yanbo92/pulsardesk/releases
-    issuesURL: https://github.com/yanbo92/pulsardesk/issues
-    licenseURL: https://github.com/yanbo92/pulsardesk/blob/main/LICENSE
+    name: TopicConsole
+    githubURL: https://github.com/yanbo92/topicconsole
+    releasesURL: https://github.com/yanbo92/topicconsole/releases
+    issuesURL: https://github.com/yanbo92/topicconsole/issues
+    licenseURL: https://github.com/yanbo92/topicconsole/blob/main/LICENSE
 
 sitemap:
   changeFreq: weekly

@@ -56,8 +56,8 @@ func TestEnsureSeededSkipsWhenUserConnectorPresent(t *testing.T) {
 }
 
 func TestConnectorsDirUsesConnectorsDirectory(t *testing.T) {
-	got := ConnectorsDir("/tmp/pulsardesk")
-	want := filepath.Join("/tmp/pulsardesk", "connectors")
+	got := ConnectorsDir("/tmp/topicconsole")
+	want := filepath.Join("/tmp/topicconsole", "connectors")
 	if got != want {
 		t.Fatalf("ConnectorsDir() = %q, want %q", got, want)
 	}

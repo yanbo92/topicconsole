@@ -1,6 +1,6 @@
 package discovery
 
-import "pulsardesk/internal/profile"
+import "github.com/yanbo92/topicconsole/internal/profile"
 
 const (
 	RefreshCredentials = "credentials"

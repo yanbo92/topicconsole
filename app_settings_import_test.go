@@ -9,9 +9,9 @@ import (
 	"testing"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/config"
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/config"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 func TestImportSettingsCancellationReturnsCancelledWithoutEvent(t *testing.T) {
@@ -332,7 +332,7 @@ func newImportTestApp(t *testing.T) (*App, string) {
 	t.Helper()
 	root := t.TempDir()
 	work := configureImportTestEnvironment(t, root)
-	if err := os.WriteFile(filepath.Join(work, ".pulsardesk.json"), []byte("{}"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(work, ".topicconsole.json"), []byte("{}"), 0o600); err != nil {
 		t.Fatalf("WriteFile(empty profile store) error = %v", err)
 	}
 
@@ -351,7 +351,7 @@ func newExecutableConfigImportTestApp(t *testing.T) (*App, string, string) {
 	if err != nil {
 		t.Fatalf("os.Executable() error = %v", err)
 	}
-	configPath := filepath.Join(filepath.Dir(executablePath), ".pulsardesk.json")
+	configPath := filepath.Join(filepath.Dir(executablePath), ".topicconsole.json")
 	if _, err := os.Stat(configPath); err == nil {
 		t.Skipf("executable config already exists at %q", configPath)
 	} else if !os.IsNotExist(err) {

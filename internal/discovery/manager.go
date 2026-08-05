@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"pulsardesk/internal/profile"
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 type Manager struct {
@@ -339,7 +339,7 @@ func (m *Manager) executeConnector(connector Connector, inputs map[string]string
 		if !ok {
 			return executedConnector{}, fmt.Errorf("schema mapping source %q is not a string list", connector.Outputs.SchemaMappings.From)
 		}
-		temp, err := os.MkdirTemp("", "pulsardesk-discovery-*")
+		temp, err := os.MkdirTemp("", "topicconsole-discovery-*")
 		if err != nil {
 			return executedConnector{}, fmt.Errorf("create temp schema dir: %w", err)
 		}

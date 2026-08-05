@@ -9,15 +9,15 @@ import (
 var executablePath = os.Executable
 
 // Dir returns the app config directory, creating it if needed.
-// macOS: ~/Library/Application Support/pulsardesk
-// Windows: %AppData%\pulsardesk
-// Linux: ~/.config/pulsardesk
+// macOS: ~/Library/Application Support/topicconsole
+// Windows: %AppData%\topicconsole
+// Linux: ~/.config/topicconsole
 func Dir() (string, error) {
 	base, err := os.UserConfigDir()
 	if err != nil {
 		return "", fmt.Errorf("user config dir: %w", err)
 	}
-	dir := filepath.Join(base, "pulsardesk")
+	dir := filepath.Join(base, "topicconsole")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", fmt.Errorf("create config dir: %w", err)
 	}
@@ -25,11 +25,11 @@ func Dir() (string, error) {
 }
 
 // ConnectionsFilePath returns the path to the connection config file.
-// If the current working directory already has .pulsardesk.json, use it for
+// If the current working directory already has .topicconsole.json, use it for
 // both reads and writes. Otherwise use the executable directory when it has the
-// file, then fall back to $HOME/.pulsardesk.json.
+// file, then fall back to $HOME/.topicconsole.json.
 func ConnectionsFilePath() (string, error) {
-	return localFirstHomeFallbackPath(".pulsardesk.json")
+	return localFirstHomeFallbackPath(".topicconsole.json")
 }
 
 func localFirstHomeFallbackPath(filename string) (string, error) {

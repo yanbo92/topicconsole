@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 // TestCustomTenantEndToEnd exercises the full custom-tenant fallback against
@@ -21,21 +21,21 @@ import (
 // Run with:
 //
 //	./scripts/pulsar-token-local.sh up && ./scripts/pulsar-token-local.sh bootstrap
-//	PULSARDESK_PULSAR_INTEGRATION=1 \
-//	PULSARDESK_PULSAR_ADMIN_URL=http://localhost:18082 \
-//	PULSARDESK_PULSAR_TOKEN="$(./scripts/pulsar-token-local.sh token)" \
+//	TOPICCONSOLE_PULSAR_INTEGRATION=1 \
+//	TOPICCONSOLE_PULSAR_ADMIN_URL=http://localhost:18082 \
+//	TOPICCONSOLE_PULSAR_TOKEN="$(./scripts/pulsar-token-local.sh token)" \
 //	go test . -run TestCustomTenantEndToEnd -count=1
 func TestCustomTenantEndToEnd(t *testing.T) {
-	if os.Getenv("PULSARDESK_PULSAR_INTEGRATION") != "1" {
-		t.Skip("set PULSARDESK_PULSAR_INTEGRATION=1 to run the custom-tenant e2e test")
+	if os.Getenv("TOPICCONSOLE_PULSAR_INTEGRATION") != "1" {
+		t.Skip("set TOPICCONSOLE_PULSAR_INTEGRATION=1 to run the custom-tenant e2e test")
 	}
-	adminURL := os.Getenv("PULSARDESK_PULSAR_ADMIN_URL")
+	adminURL := os.Getenv("TOPICCONSOLE_PULSAR_ADMIN_URL")
 	if adminURL == "" {
 		adminURL = "http://localhost:18082"
 	}
-	superUserToken := os.Getenv("PULSARDESK_PULSAR_TOKEN")
+	superUserToken := os.Getenv("TOPICCONSOLE_PULSAR_TOKEN")
 	if superUserToken == "" {
-		t.Skip("set PULSARDESK_PULSAR_TOKEN to a super-user token")
+		t.Skip("set TOPICCONSOLE_PULSAR_TOKEN to a super-user token")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

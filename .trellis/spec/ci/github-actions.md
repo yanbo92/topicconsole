@@ -22,10 +22,10 @@ The `Build` workflow has two entry points:
   `${{ inputs.windows_package || 'both' }}` so tag pushes retain both Windows
   outputs even though `workflow_dispatch` inputs are absent.
 - `exe` runs Wails without `-nsis` and uploads
-  `pulsardesk-windows-amd64` from `build/bin/pulsardesk.exe`.
+  `topicconsole-windows-amd64` from `build/bin/topicconsole.exe`.
 - `installer` runs Wails with `-nsis` and uploads only
-  `pulsardesk-windows-amd64-installer` from
-  `build/bin/pulsardesk-amd64-installer.exe`.
+  `topicconsole-windows-amd64-installer` from
+  `build/bin/topicconsole-amd64-installer.exe`.
 - `both` runs Wails with `-nsis` and uploads both artifacts.
 - Non-Windows matrix jobs ignore `windows_package`.
 - Release file globs use the same artifact names as the upload steps.
@@ -37,7 +37,8 @@ The `Build` workflow has two entry points:
 - `scripts/wails-build.sh` is the single entry point for Wails production
   builds. It normalizes a `vX.Y.Z` tag to `X.Y.Z`, temporarily injects that
   value into `wails.json` package metadata, and passes the same value to
-  `main.Version` through `-ldflags`.
+  `main.Version` through `-ldflags`. It always enables Wails `-trimpath` so
+  release binaries do not embed local checkout paths.
 - `wails.json` must not contain a fixed `productVersion`. Manual Actions builds
   use `0.0.<run number>`; local non-tag builds use `0.0.<commit count>`.
 - Windows executables and installers are produced only by this workflow; the

@@ -7,7 +7,7 @@
         pulsar-token-clean generate clean help
 
 HUGO ?= hugo
-WEBSITE_BASE_URL ?= https://example.test/pulsardesk/
+WEBSITE_BASE_URL ?= https://example.test/topicconsole/
 
 # ── Dev ────────────────────────────────────────────────────────────────────────
 
@@ -18,18 +18,18 @@ dev: ## Start development server with hot reload
 
 build: ## Build for current platform
 	./scripts/wails-build.sh
-	@if [ "$$(uname)" = "Darwin" ] && [ -d build/bin/PulsarDesk.app ]; then \
-		codesign --force --deep -s - build/bin/PulsarDesk.app; \
-		echo "✓ ad-hoc signed: build/bin/PulsarDesk.app"; \
+	@if [ "$$(uname)" = "Darwin" ] && [ -d build/bin/TopicConsole.app ]; then \
+		codesign --force --deep -s - build/bin/TopicConsole.app; \
+		echo "✓ ad-hoc signed: build/bin/TopicConsole.app"; \
 	fi
 
 build-mac: ## Build for macOS Intel (darwin/amd64)
 	./scripts/wails-build.sh -platform darwin/amd64
-	codesign --force --deep -s - build/bin/PulsarDesk.app
+	codesign --force --deep -s - build/bin/TopicConsole.app
 
 build-mac-arm: ## Build for macOS Apple Silicon (darwin/arm64)
 	./scripts/wails-build.sh -platform darwin/arm64
-	codesign --force --deep -s - build/bin/PulsarDesk.app
+	codesign --force --deep -s - build/bin/TopicConsole.app
 
 build-linux: ## Build for Linux amd64
 	./scripts/wails-build.sh -platform linux/amd64 -tags webkit2_41
@@ -83,8 +83,8 @@ pulsar-seed: ## Create persistent demo data for local Pulsar UI testing
 	./scripts/pulsar-local.sh seed
 
 pulsar-go-smoke: pulsar-bootstrap ## Run Go Pulsar client integration smoke test
-	PULSARDESK_PULSAR_INTEGRATION=1 \
-	PULSARDESK_PULSAR_ADMIN_URL=$${PULSARDESK_PULSAR_ADMIN_URL:-http://localhost:18081} \
+	TOPICCONSOLE_PULSAR_INTEGRATION=1 \
+	TOPICCONSOLE_PULSAR_ADMIN_URL=$${TOPICCONSOLE_PULSAR_ADMIN_URL:-http://localhost:18081} \
 	go test . ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-token-up: ## Start local token-auth Pulsar standalone with Docker
@@ -100,10 +100,10 @@ pulsar-token-seed: ## Create persistent demo data for token-auth local Pulsar UI
 	./scripts/pulsar-token-local.sh seed
 
 pulsar-token-go-smoke: pulsar-token-seed ## Run Go integration smoke test against token-auth local Pulsar
-	PULSARDESK_PULSAR_INTEGRATION=1 \
-	PULSARDESK_PULSAR_URL=$${PULSARDESK_PULSAR_URL:-pulsar://localhost:16650} \
-	PULSARDESK_PULSAR_ADMIN_URL=$${PULSARDESK_PULSAR_ADMIN_URL:-http://localhost:18082} \
-	PULSARDESK_PULSAR_TOKEN="$$(./scripts/pulsar-token-local.sh token)" \
+	TOPICCONSOLE_PULSAR_INTEGRATION=1 \
+	TOPICCONSOLE_PULSAR_URL=$${TOPICCONSOLE_PULSAR_URL:-pulsar://localhost:16650} \
+	TOPICCONSOLE_PULSAR_ADMIN_URL=$${TOPICCONSOLE_PULSAR_ADMIN_URL:-http://localhost:18082} \
+	TOPICCONSOLE_PULSAR_TOKEN="$$(./scripts/pulsar-token-local.sh token)" \
 	go test . ./internal/discovery ./internal/pulsarconn ./internal/pulsaradmin ./internal/pulsarmeta ./internal/pulsarproduce ./internal/search ./internal/stream -run 'TestLocalPulsar.*Smoke' -count=1
 
 pulsar-down: ## Stop local Pulsar standalone

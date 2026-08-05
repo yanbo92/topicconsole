@@ -29,6 +29,8 @@ website/resources/_gen/
 website/.hugo_build.lock
 
 # Environment / secrets
+.topicconsole.json
+# TopicConsole does not load this legacy file, but it can still contain secrets.
 .pulsardesk.json
 .env
 .env.*

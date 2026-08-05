@@ -183,7 +183,7 @@ type schemaMappingsOutputBlock struct {
 }
 
 // ConnectorsDir returns the connectors directory that sits next to the connections
-// config file (the active .pulsardesk.json).
+// config file (the active .topicconsole.json).
 func ConnectorsDir(connDir string) string {
 	return filepath.Join(connDir, "connectors")
 }

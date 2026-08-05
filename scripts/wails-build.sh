@@ -3,7 +3,7 @@
 set -euo pipefail
 
 resolve_version() {
-  local version="${PULSARDESK_VERSION:-}"
+  local version="${TOPICCONSOLE_VERSION:-}"
 
   if [[ -z "$version" && "${GITHUB_REF_TYPE:-}" == "tag" ]]; then
     version="${GITHUB_REF_NAME:-}"
@@ -32,7 +32,7 @@ resolve_version() {
 
 version="$(resolve_version)"
 config_path="wails.json"
-config_backup="$(mktemp "${TMPDIR:-/tmp}/pulsardesk-wails.XXXXXX")"
+config_backup="$(mktemp "${TMPDIR:-/tmp}/topicconsole-wails.XXXXXX")"
 
 cp "$config_path" "$config_backup"
 restore_config() {
@@ -53,5 +53,5 @@ config.info.productVersion = process.env.BUILD_VERSION
 fs.writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`)
 NODE
 
-echo "Building PulsarDesk version $version"
-wails build "$@" -ldflags "-X main.Version=$version"
+echo "Building TopicConsole version $version"
+wails build "$@" -trimpath -ldflags "-X main.Version=$version"

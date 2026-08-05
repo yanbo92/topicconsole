@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'show-system-resources'
-const CHANGE_EVENT = 'pulsardesk:system-resources-visibility-changed'
+const CHANGE_EVENT = 'topicconsole:system-resources-visibility-changed'
 
 function readShowSystemResources(): boolean {
   return localStorage.getItem(STORAGE_KEY) === 'true'

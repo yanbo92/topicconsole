@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"pulsardesk/internal/schema"
+	"github.com/yanbo92/topicconsole/internal/schema"
 )
 
 var renameSchemaDir = os.Rename

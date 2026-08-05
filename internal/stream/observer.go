@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/apache/pulsar-client-go/pulsar"
-	"pulsardesk/internal/pulsarconn"
+	"github.com/yanbo92/topicconsole/internal/pulsarconn"
 )
 
 // ObserverSession reads a Pulsar topic without creating a durable subscription.

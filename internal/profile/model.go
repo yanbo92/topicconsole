@@ -67,7 +67,7 @@ type DiscoveryMetadata struct {
 }
 
 // DiscoverySSHAuth records the SSH auth used for discovery refreshes. Like
-// Pulsar tokens, this is stored plainly in the user's PulsarDesk config file.
+// Pulsar tokens, this is stored plainly in the user's TopicConsole config file.
 type DiscoverySSHAuth struct {
 	Mode           string `json:"mode,omitempty"`
 	Password       string `json:"password,omitempty"`

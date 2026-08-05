@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'message-export-json-value-only'
-const CHANGE_EVENT = 'pulsardesk:message-export-json-value-only-changed'
+const CHANGE_EVENT = 'topicconsole:message-export-json-value-only-changed'
 
 export function readJsonValueOnlyExport(): boolean {
   return localStorage.getItem(STORAGE_KEY) !== 'false'

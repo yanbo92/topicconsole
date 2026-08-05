@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 func TestListSubscriptionsMapsAndSortsByTopic(t *testing.T) {

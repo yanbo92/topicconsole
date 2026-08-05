@@ -18,7 +18,7 @@ func writeMessageExportAtomicWithReplace(
 	perm os.FileMode,
 	replace replaceMessageExportFunc,
 ) error {
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".pulsardesk-export-*.tmp")
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".topicconsole-export-*.tmp")
 	if err != nil {
 		return fmt.Errorf("create temporary export file: %w", err)
 	}

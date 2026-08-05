@@ -2,7 +2,7 @@
 
 ## Goal
 
-Make local Avro schema file paths editable from the existing config settings UI for mappings already defined in `.pulsardesk.json`.
+Make local Avro schema file paths editable from the existing config settings UI for mappings already defined in `.topicconsole.json`.
 
 Success means:
 
@@ -33,7 +33,7 @@ Each row displays the existing persisted shape:
 }
 ```
 
-`topicPattern` is read-only in v1 and must still be defined in `.pulsardesk.json`. Supported topic patterns stay aligned with `internal/profile.Profile.ResolveAvroSchemaPath`:
+`topicPattern` is read-only in v1 and must still be defined in `.topicconsole.json`. Supported topic patterns stay aligned with `internal/profile.Profile.ResolveAvroSchemaPath`:
 
 - Exact topic: `persistent://tenant/ns/topic`
 - Namespace wildcard: `persistent://tenant/ns/*`
@@ -47,10 +47,10 @@ physical partition topic may fall back to a mapping for its logical topic.
 Schema paths may be:
 
 - Absolute paths.
-- Relative to `.pulsardesk.json`.
+- Relative to `.topicconsole.json`.
 - Relative to the app executable directory.
 
-The `schemaPath` field is editable. When the file picker selects a file under the `.pulsardesk.json` directory, save the path relative to `.pulsardesk.json`. If it is not under that directory but is under the app executable directory, save the path relative to the executable. Otherwise keep the absolute path. Users can still manually enter either absolute or relative paths.
+The `schemaPath` field is editable. When the file picker selects a file under the `.topicconsole.json` directory, save the path relative to `.topicconsole.json`. If it is not under that directory but is under the app executable directory, save the path relative to the executable. Otherwise keep the absolute path. Users can still manually enter either absolute or relative paths.
 
 ## UI Behavior
 
@@ -68,7 +68,7 @@ Actions:
 
 Empty state:
 
-- Show `No schema mappings. Add topic patterns in .pulsardesk.json first.`
+- Show `No schema mappings. Add topic patterns in .topicconsole.json first.`
 
 Editing rules:
 

@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-const releasesURL = "https://api.github.com/repos/yanbo92/pulsardesk/releases/latest"
+const releasesURL = "https://api.github.com/repos/yanbo92/topicconsole/releases/latest"
 
 // Release holds information about a GitHub release.
 type Release struct {

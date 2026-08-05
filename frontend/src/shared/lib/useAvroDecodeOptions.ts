@@ -3,7 +3,7 @@ import type { schema } from '@shared/api'
 
 const TRAILING_BYTES_KEY = 'avro-allow-trailing-bytes'
 const TRAILING_DEFAULTS_KEY = 'avro-apply-trailing-field-defaults'
-const CHANGE_EVENT = 'pulsardesk:avro-decode-options-changed'
+const CHANGE_EVENT = 'topicconsole:avro-decode-options-changed'
 
 function readBoolean(key: string, defaultValue: boolean): boolean {
   const value = localStorage.getItem(key)

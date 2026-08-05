@@ -1,4 +1,4 @@
 ---
 title: Blog
-description: PulsarDesk release notes and technical articles.
+description: TopicConsole release notes and technical articles.
 ---

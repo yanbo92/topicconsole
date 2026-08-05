@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"pulsardesk/internal/broker"
+	"github.com/yanbo92/topicconsole/internal/broker"
 )
 
 func TestPropertiesFromHeaders(t *testing.T) {

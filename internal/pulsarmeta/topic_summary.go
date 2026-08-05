@@ -3,7 +3,7 @@ package pulsarmeta
 import (
 	"context"
 
-	"pulsardesk/internal/pulsaradmin"
+	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 )
 
 type TopicStatsSummary struct {

@@ -5,7 +5,7 @@
 Please do not disclose a suspected vulnerability in a public GitHub issue,
 pull request, Trellis task, journal, or commit. Use GitHub's private
 vulnerability reporting or Security Advisories for
-[`yanbo92/pulsardesk`](https://github.com/yanbo92/pulsardesk/security). If the
+[`yanbo92/topicconsole`](https://github.com/yanbo92/topicconsole/security). If the
 private reporting form is unavailable, contact the maintainers privately
 through GitHub before sharing technical details.
 
@@ -24,8 +24,8 @@ When safe to do so, include:
 
 ## Local configuration and credentials
 
-PulsarDesk can store broker URLs, bearer tokens, and related connection data in
-`.pulsardesk.json`. The file is plaintext and must never be committed, attached
+TopicConsole can store broker URLs, bearer tokens, and related connection data in
+`.topicconsole.json`. The file is plaintext and must never be committed, attached
 to a public issue, or shared in an unredacted support bundle. If it may have
 been exposed, revoke the affected broker tokens and replace them before
 investigating further.

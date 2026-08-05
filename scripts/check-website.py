@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate generated PulsarDesk website output using the Python standard library."""
+"""Validate generated TopicConsole website output using the Python standard library."""
 
 from __future__ import annotations
 
@@ -13,9 +13,14 @@ from urllib.parse import urlparse
 from xml.etree import ElementTree
 
 
-RELEASES_URL = "https://github.com/yanbo92/pulsardesk/releases"
-LICENSE_URL = "https://github.com/yanbo92/pulsardesk/blob/main/LICENSE"
-STALE_MARKERS = ("sneiko.github.io", "kafkalet", "screenshots/Screenshot")
+RELEASES_URL = "https://github.com/yanbo92/topicconsole/releases"
+LICENSE_URL = "https://github.com/yanbo92/topicconsole/blob/main/LICENSE"
+STALE_MARKERS = (
+    "pulsardesk",
+    "sneiko.github.io",
+    "kafkalet",
+    "screenshots/Screenshot",
+)
 
 
 class HeadParser(HTMLParser):
@@ -135,14 +140,14 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
 
     og_image = one(meta_values(parser, "property", "og:image"), f"og:image in {path}")
     twitter_image = one(meta_values(parser, "name", "twitter:image"), f"twitter:image in {path}")
-    expected_social_card = f"/images/pulsardesk-social-card.{language}.png"
+    expected_social_card = f"/images/topicconsole-social-card.{language}.png"
     if og_image != twitter_image or not og_image.endswith(expected_social_card):
         fail(f"{path}: social metadata must use {expected_social_card}")
 
     product_alt = (
-        "PulsarDesk browsing topics and inspecting Pulsar messages"
+        "TopicConsole browsing topics and inspecting Pulsar messages"
         if language == "en"
-        else "PulsarDesk 浏览主题并检查 Pulsar 消息"
+        else "TopicConsole 浏览主题并检查 Pulsar 消息"
     )
     product_image = one(
         [item.get("src", "") for item in parser.images if item.get("alt") == product_alt],
@@ -150,7 +155,7 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
     )
     if not product_image.endswith(".png"):
         fail(f"{path}: product image must use lossless PNG output")
-    expected_light_marker = f"pulsardesk-window.{language}_hu_"
+    expected_light_marker = f"topicconsole-window.{language}_hu_"
     if expected_light_marker not in Path(urlparse(product_image).path).name:
         fail(f"{path}: product image must come from the {language} screenshot")
     product_srcset = one(
@@ -162,7 +167,7 @@ def validate_home(path: Path, language: str) -> dict[str, str]:
         [item.get("data-dark-src", "") for item in parser.images if item.get("alt") == product_alt],
         f"dark product image in {path}",
     )
-    expected_dark_marker = f"pulsardesk-window.{language}.dark_hu_"
+    expected_dark_marker = f"topicconsole-window.{language}.dark_hu_"
     if expected_dark_marker not in Path(urlparse(product_dark_image).path).name:
         fail(f"{path}: dark product image must come from the {language} screenshot")
     product_dark_srcset = one(
@@ -239,8 +244,8 @@ def url_to_local_file(site_dir: Path, url: str) -> Path:
     parsed = urlparse(url)
     path = parsed.path.strip("/")
     parts = path.split("/") if path else []
-    if "pulsardesk" in parts:
-        parts = parts[parts.index("pulsardesk") + 1 :]
+    if "topicconsole" in parts:
+        parts = parts[parts.index("topicconsole") + 1 :]
     relative = Path(*parts) if parts else Path("index.html")
     if not relative.suffix:
         relative = relative / "index.html"
@@ -358,8 +363,8 @@ def main() -> int:
         fail("localized social cards must contain different artwork")
 
     for stale_image in (
-        "pulsardesk-window.png",
-        "pulsardesk-social-card.png",
+        "topicconsole-window.png",
+        "topicconsole-social-card.png",
     ):
         if (site_dir / "images" / stale_image).exists():
             fail(f"shared language-neutral image must not be published: {stale_image}")

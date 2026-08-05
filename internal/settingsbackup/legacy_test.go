@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"pulsardesk/internal/apperr"
-	"pulsardesk/internal/profile"
+	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/profile"
 )
 
 func TestDecodeLegacyAcceptsEmptyConnections(t *testing.T) {

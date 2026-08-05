@@ -1,4 +1,4 @@
-module github.com/yanbo92/pulsardesk/website
+module github.com/yanbo92/topicconsole/website
 
 go 1.24.0
 

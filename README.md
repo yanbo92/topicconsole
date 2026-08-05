@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="build/appicon.png" width="128" height="128" alt="PulsarDesk logo" />
+  <img src="build/appicon.png" width="128" height="128" alt="TopicConsole logo" />
 
-  # PulsarDesk
+  # TopicConsole
 
   **A cross-platform desktop client for Apache Pulsar®.**
   Built for developers who want clarity, not complexity.
 
-  <a href="https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml"><img src="https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
-  <a href="https://github.com/yanbo92/pulsardesk/releases"><img src="https://img.shields.io/github/v/release/yanbo92/pulsardesk?include_prereleases" alt="Release" /></a>
+  <a href="https://github.com/yanbo92/topicconsole/actions/workflows/build.yml"><img src="https://github.com/yanbo92/topicconsole/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
+  <a href="https://github.com/yanbo92/topicconsole/releases"><img src="https://img.shields.io/github/v/release/yanbo92/topicconsole?include_prereleases" alt="Release" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-AGPL--v3-blue" alt="License: AGPLv3" /></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-blue" alt="Platforms" />
-  <img src="https://img.shields.io/github/downloads/yanbo92/pulsardesk/total?color=blue" alt="Downloads" />
+  <img src="https://img.shields.io/github/downloads/yanbo92/topicconsole/total?color=blue" alt="Downloads" />
   <img src="https://img.shields.io/badge/Go-1.24+-00ADD8?logo=go&logoColor=white" alt="Go" />
   <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React" />
   <img src="https://img.shields.io/badge/Wails-v2-00b395" alt="Wails" />
@@ -20,12 +20,12 @@
 
 ---
 
-> **Status:** PulsarDesk is `v0.1.x` — early and actively developed. APIs and UI
+> **Status:** TopicConsole is `v0.1.x` — early and actively developed. APIs and UI
 > may change before `1.0`. Feedback and bug reports are very welcome.
 
 ## Table of Contents
 
-- [Why PulsarDesk?](#why-pulsardesk)
+- [Why TopicConsole?](#why-topicconsole)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Installation](#installation)
@@ -37,13 +37,13 @@
 - [Contributing](#contributing)
 - [License](#license)
 
-## Why PulsarDesk?
+## Why TopicConsole?
 
-Most streaming GUIs are heavy, slow, or require a running server. PulsarDesk is a
+Most streaming GUIs are heavy, slow, or require a running server. TopicConsole is a
 **single self-contained binary (~15 MB)** that connects directly to your Pulsar
 brokers — no Docker, no JVM, no cloud account.
 
-| | PulsarDesk | Typical alternatives |
+| | TopicConsole | Typical alternatives |
 |---|---|---|
 | Install size | ~15 MB binary | 200–500 MB + JVM / Docker |
 | Startup | Instant | 5–30 seconds |
@@ -86,25 +86,25 @@ brokers — no Docker, no JVM, no cloud account.
 
 ## Screenshots
 
-![PulsarDesk observing messages from a local demo topic](website/assets/images/pulsardesk-window.en.png)
+![TopicConsole observing messages from a local demo topic](website/assets/images/topicconsole-window.en.png)
 
 ## Installation
 
-Download the latest build from the [Releases](https://github.com/yanbo92/pulsardesk/releases) page.
+Download the latest build from the [Releases](https://github.com/yanbo92/topicconsole/releases) page.
 
 | Platform | File | Notes |
 |---|---|---|
-| macOS (Apple Silicon) | `pulsardesk-darwin-arm64.zip` | Drag `PulsarDesk.app` to **Applications** |
-| macOS (Intel) | `pulsardesk-darwin-amd64.zip` | Drag `PulsarDesk.app` to **Applications** |
-| Windows | `pulsardesk-amd64-installer.exe` | Requires WebView2 (pre-installed on Windows 11) |
-| Linux | `pulsardesk-linux-amd64.tar.gz` | See Linux notes below |
+| macOS (Apple Silicon) | `topicconsole-darwin-arm64.zip` | Drag `TopicConsole.app` to **Applications** |
+| macOS (Intel) | `topicconsole-darwin-amd64.zip` | Drag `TopicConsole.app` to **Applications** |
+| Windows | `topicconsole-amd64-installer.exe` | Requires WebView2 (pre-installed on Windows 11) |
+| Linux | `topicconsole-linux-amd64.tar.gz` | See Linux notes below |
 
 **macOS — first launch:** right-click the app → _Open_ if blocked by Gatekeeper.
-If you see _"PulsarDesk.app is damaged and can't be opened"_, clear the quarantine
+If you see _"TopicConsole.app is damaged and can't be opened"_, clear the quarantine
 attribute:
 
 ```bash
-xattr -cr /path/to/PulsarDesk.app
+xattr -cr /path/to/TopicConsole.app
 ```
 
 **Linux runtime dependencies for the published build:**
@@ -118,7 +118,7 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 
 ## Quick Start
 
-1. Launch PulsarDesk — the main window opens with an empty sidebar.
+1. Launch TopicConsole — the main window opens with an empty sidebar.
 2. Press <kbd>⌘,</kbd> (macOS) or <kbd>Ctrl+,</kbd> (Windows/Linux) to open **Settings**.
 3. Click **Add Broker**, fill in the Pulsar service / admin URLs, then **Test Connection**.
 4. Save and close Settings — your config appears in the top bar.
@@ -136,9 +136,9 @@ sudo apt-get install libgtk-3-0 libwebkit2gtk-4.1-0 libsecret-1-0
 
 | File | Location |
 |---|---|
-| `.pulsardesk.json` | The current working directory if the file already exists there; otherwise `$HOME/.pulsardesk.json` |
+| `.topicconsole.json` | The current working directory if the file already exists there; otherwise `$HOME/.topicconsole.json` |
 
-`.pulsardesk.json` stores Pulsar broker URLs, connection metadata, topic groups,
+`.topicconsole.json` stores Pulsar broker URLs, connection metadata, topic groups,
 pinned topics, and Pulsar bearer tokens **in plaintext**. Back it up or inspect it
 freely — and keep in mind that anyone with read access to the file can read your tokens.
 
@@ -159,8 +159,8 @@ Platform prerequisites:
 
 ```bash
 # 2. Clone and run
-git clone https://github.com/yanbo92/pulsardesk.git
-cd pulsardesk
+git clone https://github.com/yanbo92/topicconsole.git
+cd topicconsole
 
 make dev        # development with hot reload  (equivalent to: wails dev)
 make build      # production build for the current platform
@@ -178,7 +178,7 @@ make build-linux     # Linux amd64
 ```
 
 Windows executables and NSIS installers are built only by
-[GitHub Actions](https://github.com/yanbo92/pulsardesk/actions/workflows/build.yml).
+[GitHub Actions](https://github.com/yanbo92/topicconsole/actions/workflows/build.yml).
 Use the workflow's manual dispatch for a selected target, or push a `v*` tag
 to build the full release matrix.
 
@@ -233,7 +233,7 @@ make verify
 
 ## License
 
-PulsarDesk is licensed under the **GNU Affero General Public License v3.0**
+TopicConsole is licensed under the **GNU Affero General Public License v3.0**
 ([AGPLv3](./LICENSE)).
 
 This project is derived from [kafkalet](https://github.com/sneiko/kafkalet),
@@ -244,5 +244,5 @@ and the third-party license text.
 ---
 
 <sub>Apache Pulsar® is a registered trademark of the Apache Software Foundation.
-PulsarDesk is an independent project and is not affiliated with or endorsed by
+TopicConsole is an independent project and is not affiliated with or endorsed by
 the ASF.</sub>
