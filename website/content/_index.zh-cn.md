@@ -81,12 +81,12 @@ locale: zh_CN
     <div class="callout"><strong>观察者模式</strong><span>先看清现状，再决定是否消费、生产或管理。</span></div>
   </div>
   <div class="product-panel stream-panel" aria-hidden="true">
-    <div class="panel-toolbar"><i></i><i></i><i></i><span>orders · live</span></div>
-    <div class="stream-status"><span class="live-dot"></span> 正在观察</div>
-    <div class="message-row"><b>12:42:08.314</b><code>order.created</code><span>1.2 KB</span></div>
-    <div class="message-row selected"><b>12:42:08.126</b><code>payment.authorized</code><span>864 B</span></div>
-    <div class="message-row"><b>12:42:07.982</b><code>inventory.reserved</code><span>932 B</span></div>
-    <pre>{ "orderId": "PD-1042", "status": "authorized" }</pre>
+    <div class="panel-toolbar"><i></i><i></i><i></i><span>orders · 读取</span></div>
+    <div class="stream-toolbar"><strong>Local demo</strong><span>·</span><code>persistent://public/default/orders</code><span>·</span><span>最新</span><small>（3）</small></div>
+    <div class="stream-columns"><span>发布时间 ↑</span><span>值</span></div>
+    <div class="message-row"><time>12:42:08.314</time><code>{ "event": "order.created", "orderId": "PD-1042" }</code></div>
+    <div class="message-row"><time>12:42:08.126</time><code>{ "event": "payment.authorized", "orderId": "PD-1042" }</code></div>
+    <div class="message-row"><time>12:42:07.982</time><code>{ "event": "inventory.reserved", "orderId": "PD-1042" }</code></div>
   </div>
 </section>
 
