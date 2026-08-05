@@ -619,3 +619,25 @@ Added explicit export cancellation results, suppressed export-cancellation feedb
 ### Next Steps
 
 - None - task complete
+
+
+## Session 19: Rename product to TopicConsole
+
+**Date**: 2026-08-05
+**Task**: Rename product to TopicConsole
+**Branch**: `main`
+
+### Summary
+
+Renamed the desktop app, runtime identifiers, storage paths, build and release outputs, documentation, website, and visual identity to TopicConsole; renamed the GitHub repository and Vercel project, cut production over to topicconsole.vercel.app, and verified local gates plus live endpoints.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `b8c828d` | (see git log) |
+| `a40eda4` | (see git log) |
+
+### Status
+
+[OK] **Completed**
