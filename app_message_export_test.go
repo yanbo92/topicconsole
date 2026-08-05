@@ -98,6 +98,9 @@ func TestWriteMessageExportAtomicReplaceFailurePreservesDestination(t *testing.T
 	if err := os.WriteFile(destination, []byte("known good"), 0o644); err != nil {
 		t.Fatalf("write existing export: %v", err)
 	}
+	if err := os.Chmod(destination, 0o644); err != nil {
+		t.Fatalf("set existing export permissions: %v", err)
+	}
 	wantErr := errors.New("replace unavailable")
 
 	err := writeMessageExportAtomicWithReplace(
