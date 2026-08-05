@@ -8,29 +8,27 @@
     </filter>
   </defs>
 
-  <rect x="80" y="74" width="864" height="864" rx="204" fill="#f7faf9" filter="url(#tile-shadow)"/>
-  <rect x="80" y="74" width="864" height="864" rx="204" fill="none" stroke="#c7d2cf" stroke-width="12"/>
-  <rect x="96" y="90" width="832" height="832" rx="190" fill="none" stroke="#ffffff" stroke-width="8"/>
+  <rect x="80" y="74" width="864" height="864" rx="204" fill="#f5f7f6" filter="url(#tile-shadow)"/>
+  <rect x="80" y="74" width="864" height="864" rx="204" fill="none" stroke="#bac8c5" stroke-width="12"/>
 
-  <rect x="202" y="202" width="620" height="620" rx="142" fill="#17272b"/>
-  <circle cx="288" cy="282" r="13" fill="#f26b4f"/>
-  <circle cx="332" cy="282" r="13" fill="#f3c75f"/>
-  <circle cx="376" cy="282" r="13" fill="#55bea9"/>
+  <circle cx="250" cy="254" r="15" fill="#f26b4f"/>
+  <circle cx="300" cy="254" r="15" fill="#f3c75f"/>
+  <circle cx="350" cy="254" r="15" fill="#55bea9"/>
 
   <g>
-    <rect x="274" y="350" width="476" height="90" rx="28" fill="#25383c"/>
-    <circle cx="328" cy="395" r="15" fill="#91aaa6"/>
-    <rect x="370" y="380" width="252" height="30" rx="15" fill="#b8c9c6"/>
+    <rect x="220" y="318" width="584" height="104" rx="32" fill="#25383c"/>
+    <circle cx="280" cy="370" r="16" fill="#91aaa6"/>
+    <rect x="328" y="353" width="292" height="34" rx="17" fill="#c0cfcc"/>
 
-    <rect x="254" y="466" width="516" height="104" rx="32" fill="#18a58f"/>
-    <circle cx="316" cy="518" r="16" fill="#ffffff"/>
-    <rect x="362" y="502" width="310" height="32" rx="16" fill="#ffffff"/>
+    <rect x="196" y="456" width="632" height="118" rx="36" fill="#18a58f"/>
+    <circle cx="272" cy="515" r="18" fill="#ffffff"/>
+    <rect x="324" y="497" width="376" height="36" rx="18" fill="#ffffff"/>
 
-    <rect x="274" y="596" width="476" height="90" rx="28" fill="#25383c"/>
-    <circle cx="328" cy="641" r="15" fill="#91aaa6"/>
-    <rect x="370" y="626" width="208" height="30" rx="15" fill="#b8c9c6"/>
+    <rect x="220" y="608" width="584" height="104" rx="32" fill="#25383c"/>
+    <circle cx="280" cy="660" r="16" fill="#91aaa6"/>
+    <rect x="328" y="643" width="250" height="34" rx="17" fill="#c0cfcc"/>
   </g>
 
-  <path d="M310 728l36 30-36 30" fill="none" stroke="#f26b4f" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="370" y="775" width="92" height="20" rx="10" fill="#f26b4f"/>
+  <path d="M250 754l42 34-42 34" fill="none" stroke="#f26b4f" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="324" y="807" width="118" height="22" rx="11" fill="#f26b4f"/>
 </svg>
