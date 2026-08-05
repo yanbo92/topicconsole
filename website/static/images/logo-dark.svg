@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 64" role="img" aria-labelledby="title">
   <title id="title">TopicConsole</title>
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#f4f8f7"/>
-  <rect x="13" y="14" width="38" height="8" rx="3" fill="#b6c9c5"/>
-  <circle cx="18" cy="18" r="2" fill="#526a6d"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#f5f7f6" stroke="#bac8c5"/>
+  <circle cx="15" cy="14" r="1.25" fill="#f26b4f"/>
+  <circle cx="19" cy="14" r="1.25" fill="#f3c75f"/>
+  <circle cx="23" cy="14" r="1.25" fill="#55bea9"/>
+  <rect x="13" y="19" width="38" height="8" rx="3" fill="#25383c"/>
+  <circle cx="18" cy="23" r="2" fill="#91aaa6"/>
   <rect x="10" y="26" width="44" height="10" rx="3" fill="#18a58f"/>
   <circle cx="16" cy="31" r="2" fill="#ffffff"/>
-  <rect x="13" y="40" width="38" height="8" rx="3" fill="#b6c9c5"/>
-  <path d="M16 51l4 3-4 3" fill="none" stroke="#e85d43" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="23" y="56" width="8" height="2" rx="1" fill="#e85d43"/>
+  <rect x="13" y="40" width="38" height="8" rx="3" fill="#25383c"/>
+  <circle cx="18" cy="44" r="2" fill="#91aaa6"/>
+  <path d="M16 51l4 3-4 3" fill="none" stroke="#f26b4f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="23" y="56" width="8" height="2" rx="1" fill="#f26b4f"/>
   <text x="78" y="42" fill="#f4f8f7" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="27" font-weight="750" letter-spacing="0">TopicConsole</text>
 </svg>
