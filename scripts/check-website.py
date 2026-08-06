@@ -21,6 +21,12 @@ STALE_MARKERS = (
     "kafkalet",
     "screenshots/Screenshot",
 )
+INACTIVE_BLOG_OUTPUTS = (
+    "blog/index.html",
+    "blog/index.xml",
+    "zh-cn/blog/index.html",
+    "zh-cn/blog/index.xml",
+)
 
 
 class HeadParser(HTMLParser):
@@ -306,6 +312,10 @@ def main() -> int:
     parser.add_argument("--site-dir", type=Path, required=True)
     args = parser.parse_args()
     site_dir = args.site_dir.resolve()
+
+    for relative_path in INACTIVE_BLOG_OUTPUTS:
+        if (site_dir / relative_path).exists():
+            fail(f"inactive blog output must not be published: {relative_path}")
 
     english = validate_home(site_dir / "index.html", "en")
     chinese = validate_home(site_dir / "zh-cn" / "index.html", "zh-cn")
