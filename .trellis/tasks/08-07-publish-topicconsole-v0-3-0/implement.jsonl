@@ -1,0 +1,3 @@
+{"file":".trellis/spec/ci/github-actions.md","reason":"Tag build, package naming, version injection, and draft release contract."}
+{"file":".trellis/tasks/08-07-publish-topicconsole-v0-3-0/research/release-inventory.md","reason":"Exact live release IDs, asset set, tag provenance, and workflow run evidence."}
+{"file":".trellis/tasks/archive/2026-08/08-05-rename-pulsardesk-brand/design.md","reason":"Canonical TopicConsole distribution identity and historical-boundary decisions."}
