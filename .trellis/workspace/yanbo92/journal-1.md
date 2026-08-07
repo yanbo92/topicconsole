@@ -641,3 +641,24 @@ Renamed the desktop app, runtime identifiers, storage paths, build and release o
 ### Status
 
 [OK] **Completed**
+
+
+## Session 20: Publish TopicConsole v0.3.0
+
+**Date**: 2026-08-07
+**Task**: Publish TopicConsole v0.3.0
+**Branch**: `main`
+
+### Summary
+
+Published verified TopicConsole v0.3.0 assets, retired three zero-download PulsarDesk draft releases, preserved historical tags, and recorded CI and package verification evidence.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `19530ac` | (see git log) |
+
+### Status
+
+[OK] **Completed**

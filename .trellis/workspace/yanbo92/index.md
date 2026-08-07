@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 19
-- **Last Active**: 2026-08-05
+- **Total Sessions**: 20
+- **Last Active**: 2026-08-07
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~643 | Active |
+| `journal-1.md` | ~664 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 20 | 2026-08-07 | Publish TopicConsole v0.3.0 | `19530ac` | `main` |
 | 19 | 2026-08-05 | Rename product to TopicConsole | `b8c828d`, `a40eda4` | `main` |
 | 18 | 2026-07-31 | Handle settings backup cancellation and no-op results | `02bd6ad` | `main` |
 | 17 | 2026-07-31 | Harden certificate restore during settings import | `7f0a2d4` | `main` |
