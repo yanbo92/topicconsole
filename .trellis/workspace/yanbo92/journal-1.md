@@ -662,3 +662,39 @@ Published verified TopicConsole v0.3.0 assets, retired three zero-download Pulsa
 ### Status
 
 [OK] **Completed**
+
+
+## Session 21: Observer backend filtering and v0.4.0
+
+**Date**: 2026-10-30
+**Task**: Observer backend filtering and v0.4.0
+**Branch**: `main`
+
+### Summary
+
+Move Observer filters before frontend emission; preserve restart and activation lifecycle; prepare v0.4.0 through the existing release-tag pipeline.
+
+### Main Changes
+
+- Share the Go message matcher with Search while preserving existing projection semantics.
+- Apply debounced workspace-owned reader replacement, cancellation and listener-before-activation safeguards; cover A-B-A races.
+- Complete independent sensitive-content review: user configuration and runtime connector remain unstaged; no private config values found in commit candidates.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `177f651` | (see git log) |
+
+### Testing
+
+- [OK] PASS: make check; frontend tests 33/33, lint and build; focused Go race checks; Wails native build/signature; git diff --check.
+- [OK] LIMIT: full make verify blocked by existing Trellis metadata errors; real Pulsar integration not run because Docker Hub image pull timed out; native window not visually verified.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- Push main and annotated v0.4.0 tag, then inspect the draft-release build status.

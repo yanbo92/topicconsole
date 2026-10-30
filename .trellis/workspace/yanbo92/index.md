@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 20
-- **Last Active**: 2026-08-07
+- **Total Sessions**: 21
+- **Last Active**: 2026-10-30
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~664 | Active |
+| `journal-1.md` | ~700 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 21 | 2026-10-30 | Observer backend filtering and v0.4.0 | `177f651` | `main` |
 | 20 | 2026-08-07 | Publish TopicConsole v0.3.0 | `19530ac` | `main` |
 | 19 | 2026-08-05 | Rename product to TopicConsole | `b8c828d`, `a40eda4` | `main` |
 | 18 | 2026-07-31 | Handle settings backup cancellation and no-op results | `02bd6ad` | `main` |
