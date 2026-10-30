@@ -17,6 +17,7 @@ import (
 	"github.com/yanbo92/topicconsole/internal/broker"
 	"github.com/yanbo92/topicconsole/internal/config"
 	"github.com/yanbo92/topicconsole/internal/discovery"
+	"github.com/yanbo92/topicconsole/internal/messagefilter"
 	"github.com/yanbo92/topicconsole/internal/profile"
 	"github.com/yanbo92/topicconsole/internal/pulsaradmin"
 	"github.com/yanbo92/topicconsole/internal/pulsarauth"
@@ -1508,6 +1509,50 @@ func (a *App) StartObserver(profileID, topic, startPosition string, decodeOption
 		SchemaPath:        schemaPath,
 		DecodeOptions:     &decodeOptions,
 	})
+}
+
+// StartObserverWithFilter starts an observer and emits only messages matching filter.
+// timestampMs is required when startPosition is "timestamp" and is ignored otherwise.
+func (a *App) StartObserverWithFilter(profileID, topic, startPosition string, timestampMs int64, filter messagefilter.Filter, decodeOptions schema.DecodeOptions, receiverQueueSize int) (string, error) {
+	if startPosition == "timestamp" {
+		if timestampMs <= 0 {
+			return "", apperr.Positive("timestamp")
+		}
+	} else if startPosition != "" && startPosition != "latest" && startPosition != "earliest" {
+		return "", apperr.Validation("start position", "must be latest, earliest, or timestamp")
+	}
+	resolved, err := a.resolveProfileAuth(profileID)
+	if err != nil {
+		return "", err
+	}
+	if _, _, _, err := pulsartopic.ParseFullName(topic); err != nil {
+		return "", apperr.Validation("topic", err.Error())
+	}
+	schemaPath, err := a.resolveReadableAvroSchemaPath(resolved.profile, topic)
+	if err != nil {
+		return "", err
+	}
+	a.notifyAvroSchemaResolved("observe", topic, schemaPath)
+	var startTime *time.Time
+	if startPosition == "timestamp" {
+		value := time.UnixMilli(timestampMs)
+		startTime = &value
+	}
+	return a.streamMgr.StartObserver(resolved.profile, resolved.clientToken, topic, stream.ObserverOpts{
+		ReceiverQueueSize: receiverQueueSize,
+		StartPosition:     startPosition,
+		StartTime:         startTime,
+		Filter:            filter,
+		StartPaused:       true,
+		Codec:             a.avroCodec,
+		SchemaPath:        schemaPath,
+		DecodeOptions:     &decodeOptions,
+	})
+}
+
+// ActivateObserver releases a filtered observer after its event listener is ready.
+func (a *App) ActivateObserver(sessionID string) error {
+	return a.streamMgr.ActivateObserver(sessionID)
 }
 
 // StartConsumer joins a Pulsar subscription and starts reading a topic.

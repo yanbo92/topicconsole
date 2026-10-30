@@ -1,3 +1,4 @@
+import { toBackendFilter, observerFilterSignature } from '@entities/message'
 import { useState } from 'react'
 import { Loader2, Radio } from 'lucide-react'
 
@@ -12,7 +13,7 @@ import {
 import { DateTimePicker } from '@/shared/ui/date-time-picker'
 import { Label } from '@/shared/ui/label'
 
-import { StartObserver, StartObserverAtTimestamp } from '@shared/api'
+import { StartObserverWithFilter } from '@shared/api'
 import { useSessionStore } from '@entities/session'
 import { useAvroDecodeOptions } from '@/shared/lib/useAvroDecodeOptions'
 import { useStreamBufferLimit } from '@/shared/lib/useStreamBufferLimit'
@@ -55,9 +56,8 @@ export function ObserveDialog({
         return
       }
 
-      const sessionId = startMode === 'timestamp'
-        ? await StartObserverAtTimestamp(profileId, topic, timestampMs!, avroDecodeOptions, streamBufferLimit)
-        : await StartObserver(profileId, topic, startMode, avroDecodeOptions, streamBufferLimit)
+      const filter = useSessionStore.getState().getFilter(topic)
+      const sessionId = await StartObserverWithFilter(profileId, topic, startMode, timestampMs ?? 0, toBackendFilter(filter), avroDecodeOptions, streamBufferLimit)
 
       addSession({
         id: sessionId,
@@ -68,6 +68,7 @@ export function ObserveDialog({
         startMode,
         startTimestampMs: startMode === 'timestamp' ? timestampMs : undefined,
         mode: 'observer',
+        backendFilterSignature: observerFilterSignature(filter),
       })
       onOpenChange(false)
     } catch (err) {

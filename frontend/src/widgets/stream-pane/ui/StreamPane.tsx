@@ -21,8 +21,8 @@ import {
   EventsOn,
   StopSession,
   CommitSession,
-  StartObserver,
-  StartObserverAtTimestamp,
+  StartObserverWithFilter,
+  ActivateObserver,
   StartConsumer,
   StartConsumerAtTimestamp,
 } from '@shared/api'
@@ -41,6 +41,7 @@ import {
   DEFAULT_SORT,
   EMPTY_COLUMN_FILTER,
   getMessageDisplayValue,
+  toBackendFilter,
 } from '@entities/message'
 import { ColumnHeader } from '@features/message-column-header'
 import {
@@ -50,6 +51,9 @@ import {
   type MessageExportFormat,
 } from '@shared/lib/exportMessages'
 import { ProduceDialog } from '@features/message-produce'
+
+import { createObserverLifecycle } from '../lib/observerLifecycle'
+import { subscribeStreams } from '../lib/subscribeStreams'
 
 const ROW_HEIGHT = 36
 
@@ -79,12 +83,43 @@ export function StreamPaneContent({ sessionId, searchId }: StreamPaneContentProp
   return <StreamPaneInner sessionId={sessionId} />
 }
 
+let observerLifecycle: ReturnType<typeof createObserverLifecycle> | undefined
+
 export function StreamEventBridge() {
   const sessions = useSessionStore((s) => s.sessions)
   const mergeMessages = useSessionStore((s) => s.mergeMessages)
   const setMessageLimit = useSessionStore((s) => s.setMessageLimit)
   const [streamBufferLimit] = useStreamBufferLimit()
   const sessionIdsKey = Object.keys(sessions).sort().join('\u0000')
+  const { options: avroDecodeOptions } = useAvroDecodeOptions()
+  const optionsRef = useRef({ avroDecodeOptions, streamBufferLimit })
+  optionsRef.current = { avroDecodeOptions, streamBufferLimit }
+
+  useEffect(() => {
+    const store = () => useSessionStore.getState()
+    const lifecycle = createObserverLifecycle({
+      sessions: () => store().sessions,
+      filter: (topic) => store().getFilter(topic),
+      start: (session, filter) => StartObserverWithFilter(
+        session.profileId, session.topic, session.startMode,
+        session.startMode === 'timestamp' ? requireStartTimestamp(session.startTimestampMs) : 0,
+        toBackendFilter(filter), optionsRef.current.avroDecodeOptions, optionsRef.current.streamBufferLimit,
+      ),
+      stop: StopSession,
+      clear: (id) => store().clearMessages(id),
+      stopped: (id) => store().markSessionStopped(id),
+      state: (id, restarting, error) => store().setSessionRestartState(id, restarting, error),
+      replace: (oldId, newId, signature) => store().replaceSessionId(oldId, newId, signature),
+    })
+    observerLifecycle = lifecycle
+    const unsubscribe = useSessionStore.subscribe(lifecycle.sync)
+    lifecycle.sync()
+    return () => {
+      unsubscribe()
+      lifecycle.dispose()
+      if (observerLifecycle === lifecycle) observerLifecycle = undefined
+    }
+  }, [])
 
   useEffect(() => {
     setMessageLimit(streamBufferLimit)
@@ -109,19 +144,27 @@ export function StreamEventBridge() {
       }
     }
 
-    const unsubscribes = sessionIds.map((sessionId) => (
-      EventsOn(`stream:${sessionId}`, (msg: PulsarMessage) => {
+    const unsubscribe = subscribeStreams(sessionIds, {
+      session: (id) => useSessionStore.getState().sessions[id],
+      subscribe: (sessionId) => EventsOn(`stream:${sessionId}`, (msg: PulsarMessage) => {
         const pending = pendingBySession.get(sessionId) ?? []
         pending.push(msg)
         pendingBySession.set(sessionId, pending)
         if (rafHandle == null) {
           rafHandle = requestAnimationFrame(flush)
         }
-      })
-    ))
+      }),
+      activate: ActivateObserver,
+      failed: (id, error) => {
+        const store = useSessionStore.getState()
+        store.markSessionStopped(id)
+        store.setSessionRestartState(id, false, error)
+        void StopSession(id).catch(() => { /* Activation error is already visible. */ })
+      },
+    })
 
     return () => {
-      for (const unsubscribe of unsubscribes) unsubscribe()
+      unsubscribe()
       if (rafHandle != null) cancelAnimationFrame(rafHandle)
       flush()
     }
@@ -150,7 +193,8 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const isStopped = session?.status === 'stopped'
 
   const [committing, setCommitting] = useState(false)
-  const [starting, setStarting] = useState(false)
+  const [startingConsumer, setStarting] = useState(false)
+  const starting = startingConsumer || session?.restarting === true
   const [commitResult, setCommitResult] = useState<string | null>(null)
   const [sessionError, setSessionError] = useState<string | null>(null)
   const [selectedMessage, setSelectedMessage] = useState<PulsarMessage | null>(null)
@@ -199,34 +243,35 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
   const handleStop = async () => {
     if (!effectiveSessionId || isStopped) return
     setSessionError(null)
-    await StopSession(effectiveSessionId)
     markSessionStopped(effectiveSessionId)
+    try {
+      await StopSession(effectiveSessionId)
+    } catch (err) {
+      setSessionError(String(err))
+    }
   }
 
   const handleStart = async () => {
     if (!effectiveSessionId || !session || !isStopped || starting) return
     if (readOnlyMode && session.mode === 'consumer') return
+    if (session.mode === 'observer') {
+      await observerLifecycle?.start(effectiveSessionId)
+      return
+    }
     setStarting(true)
     setSessionError(null)
     try {
-      let nextSessionId: string
-      if (session.mode === 'observer') {
-        nextSessionId = session.startMode === 'timestamp'
-          ? await StartObserverAtTimestamp(session.profileId, session.topic, requireStartTimestamp(session.startTimestampMs), avroDecodeOptions, streamBufferLimit)
-          : await StartObserver(session.profileId, session.topic, session.startMode, avroDecodeOptions, streamBufferLimit)
-      } else {
-        if (!session.subscriptionName) throw new Error('Subscription name is required')
-        nextSessionId = session.startMode === 'timestamp'
-          ? await StartConsumerAtTimestamp(
-            session.profileId,
-            session.topic,
-            session.subscriptionName,
-            requireStartTimestamp(session.startTimestampMs),
-            avroDecodeOptions,
-            streamBufferLimit,
-          )
-          : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode, avroDecodeOptions, streamBufferLimit)
-      }
+      if (!session.subscriptionName) throw new Error('Subscription name is required')
+      const nextSessionId = session.startMode === 'timestamp'
+        ? await StartConsumerAtTimestamp(
+          session.profileId,
+          session.topic,
+          session.subscriptionName,
+          requireStartTimestamp(session.startTimestampMs),
+          avroDecodeOptions,
+          streamBufferLimit,
+        )
+        : await StartConsumer(session.profileId, session.topic, session.subscriptionName, session.startMode, avroDecodeOptions, streamBufferLimit)
       replaceSessionId(effectiveSessionId, nextSessionId)
     } catch (err) {
       setSessionError(String(err))
@@ -312,7 +357,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
             {commitResult}
           </span>
         )}
-        {sessionError && <span className="ml-1 text-destructive">{sessionError}</span>}
+        {(sessionError || session.error) && <span className="ml-1 text-destructive">{sessionError || session.error}</span>}
 
         <div className="flex-1" />
 
@@ -417,7 +462,7 @@ function StreamPaneInner({ sessionId }: { sessionId?: string | null }) {
               isStopped ? 'text-primary hover:text-primary' : 'text-destructive hover:text-destructive'
             }`}
             onClick={isStopped ? handleStart : handleStop}
-            disabled={starting}
+            disabled={starting && isStopped}
             tooltip={isStopped ? 'Start session' : 'Stop session'}
           >
             {starting ? (

@@ -628,6 +628,37 @@ export namespace main {
 
 }
 
+export namespace messagefilter {
+
+	export class Filter {
+	    partition?: string;
+	    entryIdMin?: string;
+	    entryIdMax?: string;
+	    timestampFrom?: number;
+	    timestampTo?: number;
+	    keyPattern?: string;
+	    valuePattern?: string;
+	    valueMode?: string;
+
+	    static createFrom(source: any = {}) {
+	        return new Filter(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.partition = source["partition"];
+	        this.entryIdMin = source["entryIdMin"];
+	        this.entryIdMax = source["entryIdMax"];
+	        this.timestampFrom = source["timestampFrom"];
+	        this.timestampTo = source["timestampTo"];
+	        this.keyPattern = source["keyPattern"];
+	        this.valuePattern = source["valuePattern"];
+	        this.valueMode = source["valueMode"];
+	    }
+	}
+
+}
+
 export namespace profile {
 	
 	export class AuthConfig {

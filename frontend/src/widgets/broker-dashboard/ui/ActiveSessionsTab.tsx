@@ -14,8 +14,8 @@ export function ActiveSessionsTab({ profileId }: Props) {
   const profileSessions = Object.values(sessions).filter((s) => s.profileId === profileId)
 
   const handleStop = async (sessionId: string) => {
-    await StopSession(sessionId)
     markSessionStopped(sessionId)
+    await StopSession(sessionId)
   }
 
   if (profileSessions.length === 0) {

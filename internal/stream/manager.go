@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/yanbo92/topicconsole/internal/apperr"
+	"github.com/yanbo92/topicconsole/internal/messagefilter"
 	"github.com/yanbo92/topicconsole/internal/profile"
 	"github.com/yanbo92/topicconsole/internal/schema"
 )
@@ -33,6 +34,8 @@ type EmitFunc func(eventName string, data any)
 
 // ObserverOpts configures a new observer session.
 type ObserverOpts struct {
+	// StartPaused waits for the frontend event listener before delivering messages.
+	StartPaused bool
 	// ReceiverQueueSize bounds broker messages buffered before the reader is consumed.
 	ReceiverQueueSize int
 	// StartPosition: "latest" (default) | "earliest"
@@ -47,6 +50,8 @@ type ObserverOpts struct {
 	DecodeOptions *schema.DecodeOptions
 	// DecodeMiss is called once when a matched schema cannot decode a message payload.
 	DecodeMiss func(reason string)
+	// Filter is applied after the message is read and decoded, before it is emitted.
+	Filter messagefilter.Filter
 }
 
 // ConsumerOpts configures a new Pulsar subscription session.
@@ -105,9 +110,13 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 	if err := ValidateReceiverQueueSize(receiverQueueSize); err != nil {
 		return "", err
 	}
+	matcher, startTime, err := observerFilterAndStartTime(opts)
+	if err != nil {
+		return "", fmt.Errorf("invalid observer filter: %w", err)
+	}
 	sessionID := uuid.NewString()
 	cfg := p.EffectivePulsarConfig()
-	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, opts.StartTime, receiverQueueSize,
+	obs, err := newObserver(m.ctx, sessionID, cfg.ServiceURL, authToken, topic, opts.StartPosition, startTime, receiverQueueSize, opts.StartPaused, matcher,
 		buildDecode(opts.Codec, opts.SchemaPath, opts.DecodeOptions, opts.DecodeMiss),
 		func(msg PulsarMessage) { m.emit("stream:"+sessionID, msg) },
 	)
@@ -121,6 +130,43 @@ func (m *Manager) StartObserver(p profile.Profile, authToken, topic string, opts
 	m.mu.Unlock()
 
 	return sessionID, nil
+}
+
+// observerFilterAndStartTime intersects the original start time with the filter.
+// Seeking alone is insufficient: a broker may return earlier messages in a batch.
+func observerFilterAndStartTime(opts ObserverOpts) (*messagefilter.Matcher, *time.Time, error) {
+	filter := opts.Filter
+	startTime := opts.StartTime
+	if startTime != nil && (filter.TimestampFrom == nil || startTime.UnixMilli() > *filter.TimestampFrom) {
+		from := startTime.UnixMilli()
+		filter.TimestampFrom = &from
+	}
+	matcher, err := messagefilter.New(filter)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Empty/default and latest starts must never replay historical messages.
+	if startTime != nil || (opts.StartPosition != "" && opts.StartPosition != "latest") {
+		startTime = matcher.LowerBound()
+	}
+	return matcher, startTime, nil
+}
+
+// ActivateObserver releases a paused observer after its event listener is ready.
+// Legacy observers start immediately, so activation is harmless for those readers.
+func (m *Manager) ActivateObserver(sessionID string) error {
+	m.mu.RLock()
+	session, ok := m.sessions[sessionID]
+	m.mu.RUnlock()
+	if !ok {
+		return apperr.NotFound("session", sessionID)
+	}
+	observer, ok := session.(*ObserverSession)
+	if !ok {
+		return apperr.Validation("session", "not an observer session")
+	}
+	observer.Activate()
+	return nil
 }
 
 // StartConsumer starts a new Pulsar subscription session and returns the session ID.

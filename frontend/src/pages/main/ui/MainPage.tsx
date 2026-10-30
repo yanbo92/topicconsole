@@ -185,11 +185,9 @@ export function MainPage() {
     })
   }, [])
 
-  if (view === 'settings') {
-    return <SettingsPage onBack={() => setView('main')} />
-  }
-
-  return (
+  const content = view === 'settings' ? (
+    <SettingsPage onBack={() => setView('main')} />
+  ) : (
     <div className="flex h-full flex-col">
       <ProfileBar onSettingsClick={() => setView('settings')} />
       <div className="flex flex-1 overflow-hidden">
@@ -213,7 +211,6 @@ export function MainPage() {
             </div>
           ) : profiles.length > 0 ? (
             <div className="flex flex-1 flex-col overflow-hidden">
-              <StreamEventBridge />
               <SearchEventBridge />
 
               {hasWorkspaceTabs && (
@@ -267,5 +264,12 @@ export function MainPage() {
         </main>
       </div>
     </div>
+  )
+
+  return (
+    <>
+      {profiles.length > 0 && <StreamEventBridge />}
+      {content}
+    </>
   )
 }

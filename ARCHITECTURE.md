@@ -16,6 +16,7 @@
 3. Frontend code calls generated Wails bindings through `@shared/api`.
 4. Long-running stream/search sessions and namespace metadata scans emit request-scoped events back to the frontend through `runtime.EventsEmit`.
 5. Frontend Zustand stores and feature UIs reconcile RPC responses plus event streams into visible state.
+6. Filtered Observers start paused. The workspace stream bridge installs message listeners before `ActivateObserver`; it stays mounted during Settings navigation and owns debounced filter restarts for all open Observer tabs.
 
 ## Backend Package Map
 
@@ -28,6 +29,7 @@
 | `internal/profile` | Profile and broker data model plus JSON storage | This is the source of truth for user connection config. |
 | `internal/schema` | Local `.avsc` schema loading plus Avro encode/decode | Stream/search fall back to raw display on decode miss; mapped production validates JSON and emits bare Avro binary. |
 | `internal/search` | Long-running history search sessions | Mirrors stream lifecycle patterns. |
+| `internal/messagefilter` | Shared Observer/Search message matching | Compiles contains, JSONPath, and JMESPath filters; Observer applies before emission. |
 | `internal/stream` | Observer and consumer session lifecycle | Owns streaming session creation, commit, and shutdown. |
 | `internal/updater` | Release update checks | Runs asynchronously after startup. |
 

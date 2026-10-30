@@ -24,6 +24,9 @@ export interface StreamSession {
   status: 'running' | 'stopped'
   subscriptionName?: string
   messages: PulsarMessage[]
+  backendFilterSignature?: string
+  restarting?: boolean
+  error?: string
 }
 
 interface SessionState {
@@ -36,7 +39,8 @@ interface SessionState {
   addSession: (s: Omit<StreamSession, 'messages' | 'status'>) => void
   removeSession: (id: string) => void
   markSessionStopped: (id: string) => void
-  replaceSessionId: (oldId: string, newId: string) => void
+  replaceSessionId: (oldId: string, newId: string, backendFilterSignature?: string) => void
+  setSessionRestartState: (id: string, restarting: boolean, error?: string) => void
   mergeMessages: (sessionId: string, batch: PulsarMessage[]) => void
   setMessageLimit: (messageLimit: number) => void
   setActiveSessionId: (id: string | null) => void
@@ -129,7 +133,7 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       }
     }),
 
-  replaceSessionId: (oldId, newId) =>
+  replaceSessionId: (oldId, newId, backendFilterSignature) =>
     set((state) => {
       const session = state.sessions[oldId]
       if (!session) return state
@@ -138,16 +142,24 @@ export const useSessionStore = create<SessionState>((set, get) => ({
       return {
         sessions: {
           ...rest,
-          [newId]: { ...session, id: newId, status: 'running' },
+          [newId]: { ...session, id: newId, status: 'running', restarting: false, error: undefined, backendFilterSignature },
         },
         activeSessionId: state.activeSessionId === oldId ? newId : state.activeSessionId,
       }
     }),
 
+  setSessionRestartState: (id, restarting, error) =>
+    set((state) => {
+      const session = state.sessions[id]
+      if (!session) return state
+      return { sessions: { ...state.sessions, [id]: { ...session, restarting, error, backendFilterSignature: restarting ? '' : session.backendFilterSignature } } }
+    }),
+
   mergeMessages: (sessionId, batch) =>
     set((state) => {
       const session = state.sessions[sessionId]
-      if (!session || session.status === 'stopped' || batch.length === 0) return state
+      if (!session || session.status === 'stopped' || session.restarting ||
+        (session.mode === 'observer' && session.backendFilterSignature === '') || batch.length === 0) return state
       const sort = state.sortByTopic[session.topic] ?? DEFAULT_SORT
       const compare = getComparator(sort)
       markArrivals(batch)

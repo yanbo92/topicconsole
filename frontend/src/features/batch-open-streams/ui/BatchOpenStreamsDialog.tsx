@@ -1,3 +1,4 @@
+import { toBackendFilter, observerFilterSignature } from '@entities/message'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock3, Layers3, Loader2, Plus, Radio, Trash2, Users, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -43,8 +44,7 @@ import {
   ListTopics,
   StartConsumer,
   StartConsumerAtTimestamp,
-  StartObserver,
-  StartObserverAtTimestamp,
+  StartObserverWithFilter,
   SubscriptionExists,
 } from '@shared/api'
 import type { broker } from '@shared/api'
@@ -405,9 +405,8 @@ export function BatchOpenStreamsDialog({
     const nextResults: BatchStartResult[] = []
     for (const source of sources) {
       try {
-        const sessionId = startMode === 'timestamp'
-          ? await StartObserverAtTimestamp(source.profileId, source.topic, timestampMs!, avroDecodeOptions, streamBufferLimit)
-          : await StartObserver(source.profileId, source.topic, startMode, avroDecodeOptions, streamBufferLimit)
+        const filter = useSessionStore.getState().getFilter(source.topic)
+        const sessionId = await StartObserverWithFilter(source.profileId, source.topic, startMode, timestampMs ?? 0, toBackendFilter(filter), avroDecodeOptions, streamBufferLimit)
         addSession({
           id: sessionId,
           profileId: source.profileId,
@@ -417,6 +416,7 @@ export function BatchOpenStreamsDialog({
           startMode,
           startTimestampMs: startMode === 'timestamp' ? timestampMs : undefined,
           mode: 'observer',
+          backendFilterSignature: observerFilterSignature(filter),
         })
         nextResults.push({ source, ok: true })
       } catch (err) {

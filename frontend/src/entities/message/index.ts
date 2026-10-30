@@ -11,6 +11,9 @@ export {
   EMPTY_COLUMN_FILTER,
   isEntryFilterActive,
   isTimestampFilterActive,
+  isColumnFilterActive,
+  toBackendFilter,
+  observerFilterSignature,
 } from './model/filter'
 export { getComparator } from './lib/compareMessages'
 export { applyColumnFilter, getMessageDisplayValue } from './lib/applyColumnFilter'

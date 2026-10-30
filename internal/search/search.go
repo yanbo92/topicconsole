@@ -3,17 +3,14 @@ package search
 import (
 	"context"
 	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"sort"
-	"strings"
 	"time"
 	"unicode/utf8"
 
-	"github.com/PaesslerAG/jsonpath"
 	"github.com/apache/pulsar-client-go/pulsar"
-	"github.com/jmespath/go-jmespath"
+	"github.com/yanbo92/topicconsole/internal/messagefilter"
 	"github.com/yanbo92/topicconsole/internal/pulsarconn"
 	"github.com/yanbo92/topicconsole/internal/schema"
 )
@@ -34,19 +31,11 @@ type SearchSession struct {
 func (s *SearchSession) ID() string { return s.id }
 func (s *SearchSession) Stop()      { s.cancel() }
 
-type valueMode string
-
-const (
-	valueModeContains valueMode = "contains"
-	valueModeJSONPath valueMode = "jsonpath"
-	valueModeJMESPath valueMode = "jmespath"
-)
-
 // textMatcher checks whether a plain string matches the search pattern.
 type textMatcher func(s string) bool
 
 // valueMatcher checks message value content and returns the value to display.
-type valueMatcher func(rawValue string, displayValue string) (bool, string)
+type valueMatcher = messagefilter.ValueMatcher
 
 type decodedPayload struct {
 	display      string
@@ -87,126 +76,11 @@ func (w publishTimeWindow) afterTo(t time.Time) bool {
 }
 
 func buildTextMatcher(pattern string) textMatcher {
-	if pattern == "" {
-		return nil
-	}
-	lower := strings.ToLower(pattern)
-	return func(s string) bool {
-		return strings.Contains(strings.ToLower(s), lower)
-	}
-}
-
-func normalizeValueMode(mode string) (valueMode, error) {
-	switch valueMode(strings.ToLower(strings.TrimSpace(mode))) {
-	case "", valueModeContains:
-		return valueModeContains, nil
-	case valueModeJSONPath:
-		return valueModeJSONPath, nil
-	case valueModeJMESPath:
-		return valueModeJMESPath, nil
-	default:
-		return "", fmt.Errorf("unsupported value mode %q", mode)
-	}
+	return messagefilter.BuildTextMatcher(pattern)
 }
 
 func buildValueMatcher(pattern string, mode string) (valueMatcher, error) {
-	if pattern == "" {
-		return nil, nil
-	}
-	valueMode, err := normalizeValueMode(mode)
-	if err != nil {
-		return nil, err
-	}
-	if valueMode == valueModeContains {
-		contains := buildTextMatcher(pattern)
-		return func(rawValue string, displayValue string) (bool, string) {
-			if contains(rawValue) || (displayValue != rawValue && contains(displayValue)) {
-				return true, displayValue
-			}
-			return false, ""
-		}, nil
-	}
-	if valueMode == valueModeJSONPath {
-		compiled, err := jsonpath.New(pattern)
-		if err != nil {
-			return nil, fmt.Errorf("invalid JSONPath %q: %w", pattern, err)
-		}
-		return func(rawValue string, displayValue string) (bool, string) {
-			return matchProjectedValue(rawValue, displayValue, func(data any) (any, error) {
-				return compiled(context.Background(), data)
-			})
-		}, nil
-	}
-
-	compiled, err := jmespath.Compile(pattern)
-	if err != nil {
-		return nil, fmt.Errorf("invalid JMESPath %q: %w", pattern, err)
-	}
-	return func(rawValue string, displayValue string) (bool, string) {
-		return matchProjectedValue(rawValue, displayValue, compiled.Search)
-	}, nil
-}
-
-func matchProjectedValue(
-	rawValue string,
-	displayValue string,
-	project func(data any) (any, error),
-) (bool, string) {
-	if matched, projected := projectValue(displayValue, project); matched {
-		return true, projected
-	}
-	if displayValue != rawValue {
-		return projectValue(rawValue, project)
-	}
-	return false, ""
-}
-
-func projectValue(value string, project func(data any) (any, error)) (bool, string) {
-	var data any
-	if err := json.Unmarshal([]byte(value), &data); err != nil {
-		return false, ""
-	}
-	projected, err := project(data)
-	if err != nil || !hasProjectedValue(projected) {
-		return false, ""
-	}
-	return true, formatProjectedValue(projected)
-}
-
-func hasProjectedValue(value any) bool {
-	switch v := value.(type) {
-	case nil:
-		return false
-	case bool:
-		return v
-	case string:
-		return strings.TrimSpace(v) != ""
-	case []any:
-		for _, item := range v {
-			if hasProjectedValue(item) {
-				return true
-			}
-		}
-		return false
-	case map[string]any:
-		return len(v) > 0
-	default:
-		return true
-	}
-}
-
-func formatProjectedValue(value any) string {
-	if items, ok := value.([]any); ok && len(items) == 1 {
-		return formatProjectedValue(items[0])
-	}
-	if s, ok := value.(string); ok {
-		return s
-	}
-	b, err := json.Marshal(value)
-	if err != nil {
-		return fmt.Sprint(value)
-	}
-	return string(b)
+	return messagefilter.BuildValueMatcher(pattern, mode)
 }
 
 // newSearchSession creates and starts a Pulsar reader-backed search session.

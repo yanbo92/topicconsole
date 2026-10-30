@@ -275,9 +275,9 @@ export function SessionTabBar({
       removeSearchSession(tab.id)
       onWorkspaceClose?.({ kind: 'search', id: tab.id })
     } else {
-      await StopSession(tab.id)
       removeSession(tab.id)
       onWorkspaceClose?.({ kind: 'stream', id: tab.id })
+      await StopSession(tab.id)
     }
   }
 

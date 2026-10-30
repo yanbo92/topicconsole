@@ -202,3 +202,20 @@ func encodeSearchTestPayload(t *testing.T, value map[string]any) []byte {
 	}
 	return payload
 }
+
+func TestSearchContainsPreservesWhitespace(t *testing.T) {
+	match := buildTextMatcher(" needle ")
+	if match("needle") || !match("a needle b") {
+		t.Fatal("search text matcher must preserve literal whitespace")
+	}
+	value, err := buildValueMatcher(" ", "contains")
+	if err != nil || value == nil {
+		t.Fatalf("whitespace value matcher = %v", err)
+	}
+	if matched, _ := value("plain", "plain"); matched {
+		t.Fatal("whitespace-only contains pattern must not match every value")
+	}
+	if matched, _ := value("two words", "two words"); !matched {
+		t.Fatal("literal whitespace was not matched")
+	}
+}

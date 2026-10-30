@@ -1,0 +1,6 @@
+{"file": "ARCHITECTURE.md", "reason": "RPC, event ownership, and package boundaries"}
+{"file": ".trellis/spec/frontend/index.md", "reason": "Background stream events, API facade and UI conventions"}
+{"file": ".trellis/spec/backend/stream-session-buffering.md", "reason": "Stream limit and start/restart contract"}
+{"file": ".trellis/spec/guides/reliability-guidelines.md", "reason": "Lifecycle and cancellation invariants"}
+{"file": ".trellis/spec/guides/security-guidelines.md", "reason": "Never disclose local config credentials"}
+{"file": ".trellis/spec/guides/self-test-guide.md", "reason": "Wails browser verification path"}

@@ -7,7 +7,10 @@ import {main} from '../models';
 import {pulsarmeta} from '../models';
 import {discovery} from '../models';
 import {schema} from '../models';
+import {messagefilter} from '../models';
 import {search} from '../models';
+
+export function ActivateObserver(arg1:string):Promise<void>;
 
 export function AddCustomNamespace(arg1:string,arg2:string,arg3:string):Promise<void>;
 
@@ -122,6 +125,8 @@ export function StartConsumerAtTimestamp(arg1:string,arg2:string,arg3:string,arg
 export function StartObserver(arg1:string,arg2:string,arg3:string,arg4:schema.DecodeOptions,arg5:number):Promise<string>;
 
 export function StartObserverAtTimestamp(arg1:string,arg2:string,arg3:number,arg4:schema.DecodeOptions,arg5:number):Promise<string>;
+
+export function StartObserverWithFilter(arg1:string,arg2:string,arg3:string,arg4:number,arg5:messagefilter.Filter,arg6:schema.DecodeOptions,arg7:number):Promise<string>;
 
 export function StartSearch(arg1:string,arg2:search.SearchRequest):Promise<string>;
 
